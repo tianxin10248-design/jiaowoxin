@@ -1,0 +1,1936 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>交我心｜校园心理服务</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink: #20372f;
+  --muted: #51695d;
+  --teal: #215747;
+  --line: #d9e2d8;
+  --soft: #e6efe3;
+  --paper: #f4f5ed;
+  --white: #fffdf8;
+  --shadow: 0 14px 40px rgba(29, 56, 43, .06);
+  --heading: "Noto Serif CJK SC", "Songti SC", SimSun, serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  color: var(--ink);
+  background: linear-gradient(165deg, #edf2e8 0, var(--paper) 420px);
+  font: 15px/1.65 "Microsoft YaHei UI", "PingFang SC", "Segoe UI", sans-serif;
+}
+h1, h2, h3, p { margin: 0; }
+h1 { font: 600 clamp(28px, 4vw, 40px)/1.25 var(--heading); }
+h2 { font-size: 19px; line-height: 1.4; }
+h3 { font-size: 16px; line-height: 1.45; }
+p { margin-bottom: 12px; }
+small, .muted { color: var(--muted); }
+a { color: var(--teal); text-underline-offset: 3px; }
+button, input, textarea { font: inherit; }
+button {
+  border: 1px solid #aec4b6;
+  border-radius: 9px;
+  background: var(--white);
+  color: var(--teal);
+  padding: 8px 13px;
+  cursor: pointer;
+  transition: background-color .16s, border-color .16s, box-shadow .16s;
+}
+button:hover:not(:disabled) { background: var(--soft); border-color: #8eab9b; }
+button:disabled { cursor: default; opacity: .58; }
+button.primary { background: var(--teal); border-color: var(--teal); color: #fff; font-weight: 600; }
+button.primary:hover:not(:disabled) { background: #173e33; }
+button[aria-pressed=true] { background: var(--soft); border-color: #8eab9b; font-weight: 600; }
+:focus-visible { outline: 3px solid #957134; outline-offset: 3px; }
+textarea, #settingsForm input {
+  width: 100%; min-width: 0; border: 1px solid #aabfb1; border-radius: 10px;
+  padding: 10px 12px; background: #fffefa; color: var(--ink);
+}
+textarea { resize: vertical; }
+textarea::placeholder { color: #667b70; }
+input { accent-color: var(--teal); }
+[hidden] { display: none !important; }
+.site-header { color: #fcfbef; background: #1b3e33; }
+.bar {
+  max-width: 1180px;
+  min-height: 76px;
+  margin: 0 auto;
+  padding: 12px 30px;
+  display: flex; gap: 12px; justify-content: space-between; align-items: center;
+}
+.brand-lockup { display: flex; align-items: center; gap: 10px; }
+.brand-mark {
+  position: relative; width: 38px; height: 38px; flex: none;
+  border: 1px solid #8eab95; border-radius: 50%;
+  background: #2e5443;
+}
+.brand-mark::before, .brand-mark::after {
+  content: ""; position: absolute; width: 11px; height: 16px;
+  border: 1.5px solid #e0edd1; border-radius: 70% 12% 70% 12%;
+  transform: rotate(27deg);
+}
+.brand-mark::before { left: 9px; top: 13px; }
+.brand-mark::after { left: 17px; top: 7px; }
+.brand { font: 700 24px/1.1 var(--heading); letter-spacing: .06em; }
+.bar small { color: #d1e2d2; font-size: 11px; }
+.bar button {
+  display: inline-flex; align-items: center; gap: 7px;
+  color: #fff9eb; background: #2b5042; border-color: #7f9e89; border-radius: 999px;
+  white-space: nowrap; font-weight: 600; font-size: 13px; padding: 8px 13px;
+}
+.bar button::before { content: ""; width: 6px; height: 6px; background: #eed49b; border-radius: 50%; }
+.bar button:hover:not(:disabled) { background: #3a6452; border-color: #c6dbbe; }
+main { max-width: 1180px; margin: 0 auto; padding: 18px 30px 50px; }
+.dock { display: flex; gap: 6px; border-bottom: 1px solid var(--line); padding: 0 0 12px; margin-bottom: 24px; }
+.dock button {
+  min-width: 86px; padding: 7px 17px; border: 1px solid transparent;
+  border-radius: 999px; background: transparent; color: var(--muted);
+}
+.dock button[aria-pressed=true] { color: #234937; background: #dce9d8; border-color: #cadac6; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.between { justify-content: space-between; }
+.grid { display: grid; grid-template-columns: minmax(0,.8fr) minmax(0,1.2fr); gap: 18px; align-items: start; }
+.panel { min-width: 0; background: var(--white); border: 1px solid var(--line); border-radius: 17px; box-shadow: var(--shadow); }
+.pad { padding: clamp(15px, 3vw, 24px); }
+.home-intro {
+  position: relative; isolation: isolate; overflow: hidden;
+  min-height: 56px; display: flex; align-items: center;
+  border: 1px solid #d6e1d3; border-radius: 12px; margin-bottom: 10px;
+  background: linear-gradient(105deg, #f9f7eb, #e5eddb); padding: 8px 17px;
+}
+.home-intro h1 { font-size: 24px; }
+.home-intro::after {
+  content: ""; z-index: -1; position: absolute; inset: 0 0 0 auto; width: 48%;
+  background: repeating-radial-gradient(ellipse at 88% 137%, transparent 0 13px, #567b632b 14px 15px, transparent 16px 25px);
+  mask-image: linear-gradient(90deg, transparent, #000 64%);
+}
+.home-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.home-layout.has-booking { grid-template-columns: minmax(0, 1fr) minmax(240px, .36fr); }
+.chat-panel { overflow: hidden; }
+.chat-title, .chat-bottom, .timeline { padding-inline: clamp(13px, 2.25vw, 23px); }
+.chat-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-block: 13px; border-bottom: 1px solid var(--line); }
+.chat-title h2 { font-size: 17px; }
+.timeline {
+  height: clamp(215px, calc(100dvh - 480px), 520px);
+  overflow: auto; overscroll-behavior: contain; padding-block: 17px 10px;
+  background: #f7f9f3;
+}
+.msg {
+  width: fit-content; max-width: min(88%, 620px); padding: 10px 13px; margin-bottom: 10px;
+  border: 1px solid #e1e8dc; border-radius: 3px 13px 13px 13px; background: #fffdf8;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.msg.student { margin-left: auto; border-color: #cfe1d6; border-radius: 13px 3px 13px 13px; background: #e2efe6; }
+.msg small { display: block; margin-bottom: 2px; font-size: 11px; }
+.chat-bottom { padding-block: 12px 13px; border-top: 1px solid var(--line); }
+.composer { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: stretch; gap: 9px; }
+.composer textarea { min-height: 58px; }
+.composer button { min-width: 66px; }
+.chat-meta { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 7px 12px; margin-top: 8px; }
+.chat-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+.chat-actions button { border-color: transparent; background: transparent; font-size: 12px; padding: 4px 7px; }
+.chat-actions button:hover:not(:disabled) { border-color: var(--line); background: var(--soft); }
+#chatKeyboardHint { font-size: 11px; }
+.quick-replies { margin: 0 0 9px; }
+.quick-replies button { background: var(--soft); font-size: 13px; }
+.chat-support { padding: 17px; }
+.chat-support h2 { margin-bottom: 12px; font-size: 17px; }
+.guide > .row:first-child { margin-bottom: 10px; }
+.service { max-width: 100%; }
+.service-reading, .service-assessment { max-width: 900px; }
+.service-status { max-width: 970px; }
+.page-top { display: flex; align-items: center; gap: 13px; margin: 0 0 15px; }
+.page-top h1 { font-size: clamp(25px, 3.4vw, 36px); }
+.booking-page-top {
+  position: sticky; top: 0; z-index: 2; flex-wrap: wrap; gap: 6px 10px;
+  background: var(--paper); padding: 8px 0; border-bottom: 1px solid var(--line);
+}
+.booking-page-top > [data-action=bookingRecords] { margin-left: auto; }
+@media (max-width: 420px) {
+  .booking-page-top h1 { font-size: 20px; }
+}
+.page-top > button { flex: none; background: transparent; padding: 6px 10px; font-size: 13px; }
+.service-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.service-list button, .feature-resource-grid button {
+  display: grid; position: relative; min-width: 0; align-content: center; gap: 3px;
+  padding: 13px 37px 13px 15px; text-align: left; border-color: var(--line); border-radius: 11px;
+  background: #f9faf4; overflow-wrap: anywhere;
+}
+.service-list button::after, .feature-resource-grid button::after {
+  content: ""; position: absolute; right: 15px; top: calc(50% - 4px); width: 7px; height: 7px;
+  border: solid #517762; border-width: 1.5px 1.5px 0 0; transform: rotate(45deg);
+}
+.service-list button:hover:not(:disabled), .feature-resource-grid button:hover:not(:disabled) {
+  border-color: #8eab9b; background: var(--soft);
+}
+.service-heading { font-size: 17px; line-height: 1.4; }
+.feature-primary button { min-height: 75px; background: #eaf1e6; border-color: #d3e0d0; }
+.feature-primary button + button { background: #f4efe1; border-color: #e7ddc9; }
+.feature-resources { margin-top: 23px; padding-top: 16px; border-top: 1px solid var(--line); }
+.feature-resources-head { margin-bottom: 11px; }
+.feature-resources-head button { padding: 5px 10px; }
+.feature-resource-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+.feature-resource-grid button { min-height: 100px; }
+.feature-resource-grid button[data-action=openScienceArticle] { background: #f8f5ea; border-color: #e9dfcb; }
+.feature-resource-grid button[data-action=openScienceArticle]:hover { border-color: #b5a789; background: #f1eadb; }
+.feature-resource-grid small, .feature-resource-grid span, .service-list small { color: var(--muted); font-size: 12px; }
+.feature-resource-grid strong { line-height: 1.45; }
+.resource-grid { margin: 0 0 19px; }
+.personal-page { max-width: 100%; }
+.consent-panel { max-width: 770px; margin: 12px auto 0; padding: clamp(16px,4vw,32px); }
+.consent-panel h1 { margin-bottom: 12px; }
+.consent-sections { display: grid; gap: 14px; margin: 16px 0; }
+.consent-sections h2 { margin-bottom: 5px; }
+.consent-sections p { margin: 0 0 6px; }
+.consent-sections ol { margin: 6px 0 8px; padding-left: 24px; }
+.consent-exceptions { padding: 12px 14px; border-radius: 10px; background: #f5f0e1; }
+.consent-actions { margin-top: 12px; }
+.privacy-link { margin-top: 14px; }
+.personal-grid { gap: 18px; }
+.personal-grid button {
+  min-height: clamp(154px, 24vh, 224px); grid-template-rows: auto 1fr; gap: 14px;
+  padding: 18px; background: var(--white); box-shadow: 0 4px 12px #22413708;
+}
+.personal-grid button::after { top: 26px; right: 20px; }
+.personal-grid .service-heading { font-size: 19px; padding-right: 24px; }
+.personal-preview {
+  display: grid; align-content: center; gap: 4px; padding: 12px;
+  border-radius: 9px; background: #eff4eb; color: var(--ink);
+}
+.personal-preview.empty-preview { background: #f4f5ee; color: var(--muted); }
+.field, .record, .slot { border-top: 1px solid var(--line); padding: 11px 0; overflow-wrap: anywhere; }
+.record p, .field p { margin: 4px 0; }
+.record button:not(.row button), .slot button { margin-top: 4px; }
+.record details { margin-block: 8px; }
+.tag { display: inline-block; border-radius: 999px; padding: 2px 8px; font-size: 12px; background: var(--soft); color: var(--teal); }
+.tag.wait { background: #f4e8d0; color: #65481d; }
+.check { display: flex; align-items: start; gap: 7px; margin: 9px 0; }
+.check input { margin-top: 6px; }
+.notice { padding: 10px 12px; background: #f8efdc; color: #624721; border: 1px solid #ebdbbd; border-radius: 9px; margin-bottom: 10px; }
+.notice p:last-child { margin-bottom: 0; }
+.empty { padding: 18px 0; color: var(--muted); }
+dialog {
+  width: min(510px,calc(100% - 26px)); max-height: calc(100dvh - 28px);
+  border: 1px solid var(--line); border-radius: 16px; padding: 21px; background: var(--white);
+  color: var(--ink); box-shadow: 0 24px 65px #153d3750;
+}
+dialog::backdrop { background: #16372b91; }
+dialog h2 { margin-bottom: 9px; }
+dialog label:not(.check) { display: block; margin-bottom: 7px; }
+dialog .row { justify-content: flex-end; margin-top: 11px; }
+.queue > button { display: block; width: 100%; text-align: left; margin: 8px 0; }
+.queue > button small { display: block; }
+.admin-nav { margin-bottom: 14px; }
+.footer { margin-top: 13px; color: var(--muted); font-size: 12px; }
+.quote { white-space: pre-wrap; overflow-wrap: anywhere; }
+.recap { background: #edf2e8; padding: 12px 14px; border-radius: 9px; margin-block: 11px; }
+.hotline-link, .science-copy footer a { font-weight: 600; }
+.science-copy { max-width: 70ch; }
+.science-copy p { margin-bottom: 14px; }
+audio { width: 100%; max-width: 360px; margin-block: 10px; }
+#settingsForm label, #scheduleForm > label { display: block; margin-block: 12px; }
+#settingsForm { max-width: 590px; }
+#settingsForm input { display: block; margin-top: 5px; }
+#scheduleForm textarea { display: block; margin-top: 5px; }
+.assessment-group { margin: 14px 0 20px; }
+.assessment-group h2 { margin-bottom: 7px; }
+.questionnaire { max-width: 820px; }
+.questionnaire fieldset { border: 1px solid var(--line); border-radius: 10px; margin: 0 0 12px; padding: 10px 12px; min-width: 0; }
+.questionnaire legend { font-weight: 600; padding: 0 4px; }
+.assessment-options { display: flex; flex-wrap: wrap; gap: 8px 17px; }
+.assessment-options label { cursor: pointer; }
+.campus-directory { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 300px),1fr)); gap: 6px 18px; margin-top: 12px; }
+.campus-directory summary, .campus-simulation summary, .local-settings summary { cursor: pointer; }
+.local-settings { margin-top: 15px; }
+.local-settings button { margin-top: 9px; }
+.campus-simulation { margin-top: 16px; }
+@media (max-width: 759px) {
+  .bar { min-height: 64px; padding-inline: 15px; }
+  .brand-mark { width: 34px; height: 34px; }
+  .brand { font-size: 21px; }
+  .bar button { min-height: 40px; padding-inline: 10px; font-size: 12px; }
+  main { padding: 15px 13px calc(85px + env(safe-area-inset-bottom)); }
+  .dock {
+    position: fixed; z-index: 3; left: 0; right: 0; bottom: 0; justify-content: center; margin: 0;
+    padding: 7px 12px calc(7px + env(safe-area-inset-bottom)); border: 0; border-top: 1px solid var(--line);
+    background: var(--white); box-shadow: 0 -6px 24px #22413713;
+  }
+  .dock button { flex: 1; min-width: 0; max-width: 155px; min-height: 42px; }
+  .home-intro { min-height: 44px; margin-bottom: 8px; padding: 6px 12px; }
+  .home-intro h1 { font-size: 18px; }
+  .grid, .home-layout { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  .home-layout.has-booking { grid-template-columns: minmax(0,1fr); }
+  .timeline { height: clamp(160px, 28vh, 270px); }
+  .service-list { grid-template-columns: minmax(0,1fr); }
+  .feature-resource-grid { grid-template-columns: minmax(0,1fr); }
+  .personal-grid { gap: 10px; }
+  .personal-grid button { min-height: 116px; gap: 9px; padding: 13px; }
+  .personal-grid button::after { top: 22px; right: 16px; }
+  .personal-grid .service-heading { font-size: 17px; }
+  .feature-resource-grid button, .feature-primary button { min-height: 72px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none; } }
+</style>
+<header class="site-header"><div class="bar"><div class="brand-lockup"><span class="brand-mark" aria-hidden="true"></span><div><div class="brand">交我心</div><small>上海交通大学心理健康教育与咨询中心</small></div></div><button type="button" data-action="urgent">24小时心理热线</button></div></header>
+<main id="app"></main>
+<dialog id="dialog" aria-labelledby="dialogTitle"><h2 id="dialogTitle"></h2><form id="confirmForm"><div id="dialogBody"></div><div class="row"><button type="button" data-action="close">返回</button><button type="submit" class="primary" id="confirmButton">确认</button></div></form></dialog>
+<script>
+'use strict';
+const app=document.querySelector('#app');
+const dialog=document.querySelector('#dialog');
+const form=document.querySelector('#confirmForm');
+const labels=['主要困扰','日常影响','希望获得的帮助'];
+const times=[
+  {id:'slot-a',date:'周三',time:'19:00',person:'李老师',topic:'学业适应',full:true},
+  {id:'slot-b',date:'周三',time:'20:00',person:'周老师',topic:'学业压力与睡眠',full:false},
+  {id:'slot-c',date:'周四',time:'16:00',person:'陈老师',topic:'学业适应',full:false},
+  {"id":"demo-counselor-a","date":"周一","time":"14:00","person":"咨询师A","topic":"压力管理、情绪调节","full":false},
+  {"id":"demo-counselor-b","date":"周二","time":"15:00","person":"咨询师B","topic":"自我探索、个人成长","full":false},
+  {"id":"demo-counselor-c","date":"周三","time":"14:00","person":"咨询师C","topic":"入学适应、人际关系","full":false},
+  {"id":"demo-counselor-d","date":"周四","time":"14:00","person":"咨询师D","topic":"研究生压力、自我调节","full":false},
+  {"id":"demo-counselor-e","date":"周五","time":"14:00","person":"咨询师E","topic":"学生发展、导学沟通","full":false},
+  {"id":"demo-counselor-f","date":"周五","time":"16:00","person":"咨询师F","topic":"心理支持、校园适应","full":false}
+];
+const counselors={
+  '李老师':{name:'李老师',expertise:'学业适应、时间管理',approach:'焦点解决取向',experience:'新生适应与学习规划',keywords:/学业|学习|课程|时间管理/},
+  '周老师':{name:'周老师',expertise:'学业压力、睡眠困扰',approach:'认知行为取向',experience:'考试压力与睡眠困扰的支持',keywords:/睡眠|失眠|睡不着|考试|压力|焦虑/},
+  '陈老师':{name:'陈老师',expertise:'适应、人际关系',approach:'人本取向',experience:'校园适应与同伴关系',keywords:/人际|室友|朋友|适应|关系/},
+  '林老师':{name:'林老师',expertise:'毕业转衔、生涯探索',approach:'整合取向',experience:'毕业选择与生涯困惑的支持',keywords:/答辩|毕业|求职|读研|生涯|工作/},
+};
+
+const campusCounselors=[
+  {name:'咨询师A',expertise:'压力管理、情绪调节',experience:'可讨论近期压力事件，梳理日常应对方式。',keywords:/压力|情绪|焦虑/},
+  {name:'咨询师B',expertise:'自我探索、个人成长',experience:'可梳理当前的个人困扰和希望得到的支持。',keywords:/自我探索|个人成长|自我/},
+  {name:'咨询师C',expertise:'入学适应、人际关系',experience:'适合想聊新环境、学习适应或同伴相处的同学。',keywords:/入学|适应|人际|室友/},
+  {name:'咨询师D',expertise:'研究生压力、自我调节',experience:'可讨论科研节奏、研究压力与日常调节。',keywords:/科研|研究生|实验|压力/},
+  {name:'咨询师E',expertise:'学生发展、导学沟通',experience:'可梳理与导师沟通或学业发展上的困惑。',keywords:/导师|导学|沟通|学业/},
+  {name:'咨询师F',expertise:'心理支持、校园适应',experience:'可讨论如何利用校园资源和身边的支持。',keywords:/支持|适应|校园|同伴/}
+];
+const campusRooms=[
+  {id:'letian',name:'乐天·积极情绪疗愈空间',alias:'乐天',detail:'可体验不同季节的灯光与景色。'},
+  {id:'qiyun',name:'栖云·睡眠疗愈空间',alias:'栖云',detail:'榻榻米空间，可配合轻音乐体验安静休息。'},
+  {id:'zuowang',name:'坐忘·冥想疗愈空间',alias:'坐忘',detail:'提供正念冥想空间，有柔光、自然音效和榻榻米。'},
+  {id:'xingchen',name:'星辰号减压舱',alias:'减压舱',detail:'半封闭式放松设备，搭配自然音景与呼吸引导。'},
+  {id:'diechuan',name:'叠川·沙盘疗愈空间',alias:'沙盘',detail:'通过沙粒与不同主题的沙具进行创意表达。'},
+  {id:'zizai',name:'自在·宣泄室',alias:'宣泄室',detail:'配有互动式击打和声音设备，使用安排请咨询中心。'},
+  {id:'digital',name:'数字心灵驿站',alias:'心灵驿站',detail:'包含心理互动体验与声音表达空间，可体验朗诵或唱歌等活动。'}
+];
+
+function wellnessRoomSchedule(){
+  const rooms=campusRooms.filter(room=>!state.campusRoom||room.id===state.campusRoom);
+  const entries=roomSlots.flatMap(({day,time},index)=>{
+    if(state.roomDay!=='全部'&&state.roomDay!==day)return [];
+    const label=day+' '+time;
+    return rooms.map(room=>`<div class="record">
+      <h3>${esc(label+' · '+room.name)}</h3><p>${esc(room.detail)}</p>
+      ${state.roomBooking?.roomId===room.id&&state.roomBooking.time===label
+        ?'<p>时段已保存</p>':button('选择此时段','bookRoom',{id:room.id+':'+index})}
+    </div>`);
+  });
+  return `<p>功能空间位于学生中心大楼四层 A 区。下列时段供选择参考，实际开放时间以学校公布为准。</p>
+    <div class="row date-row" aria-label="筛选功能室预约星期">${['全部',...new Set(roomSlots.map(slot=>slot.day))].map(day=>button(day,'roomDay',{id:day,active:state.roomDay===day})).join('')}
+    ${state.campusRoom?button('查看全部功能室','wellnessRooms'):''}</div>
+    ${entries.join('')||'<p class="muted">当天暂无时段，可选择其他星期。</p>'}`;
+}
+
+Object.assign(counselors,Object.fromEntries(campusCounselors.map(person=>[person.name,person])));
+const weekdays=['周一','周二','周三','周四','周五','周六','周日'];
+const scheduleSample='咨询师,星期,开始,结束,地点\n林老师,周四,19:00,20:00,咨询室A\n周老师,周四,19:30,20:30,咨询室A\n陈老师,周五,18:00,19:00,线上';
+const initial=()=>({
+  screen:'home',day:'全部',joined:false,assessment:null,savedAssessment:null,role:'student',panel:'summary',messages:[{who:'助手',text:'你好，我是交我心。你可以提问或说说最近的困扰；想了解服务，也可以打开新手教程。'}],
+  fields:[],archive:[],booking:null,waitlist:null,handoff:null,selected:null,filter:'all',draft:'',pending:false,error:'',tool:null,bookingFlow:false,
+  publishedSlots:[],scheduleDraft:[],scheduleNotice:'',matchingContext:'',
+  questionnaire:null, assessmentResult:null, assessmentHistory:[],
+  campusCounselor:'',campusRoom:'',roomDay:'全部',guidance:[],hotlineNotice:false,streamText:'',roomBooking:null,assessmentFocus:'',supportBack:'',featurePreview:null,bookingOrigin:null
+});
+let state=initial();
+let modelReady=false;
+let serviceReady=false;
+let hotlineUrl='';
+let activeSchedule=times;
+const localApp=location.protocol==='http:'||location.protocol==='https:';
+const localSettings=location.protocol==='http:'&&location.hostname==='127.0.0.1';
+const consentKey='jiaowoxin-informed-consent-v1';
+let hasConsent=false;
+let declinedConsent=false;
+try { hasConsent=sessionStorage.getItem(consentKey)==='accepted'; } catch {}
+function setConsent(accepted){
+  hasConsent=accepted;
+  try {
+    if(accepted)sessionStorage.setItem(consentKey,'accepted');
+    else sessionStorage.removeItem(consentKey);
+  } catch {}
+}
+function applyLocalRecords(records){
+  state.publishedSlots=records.slots;
+  state.booking=records.booking;
+  state.waitlist=records.waitlist;
+}
+async function localOperation(operation,payload){
+  const response=await fetch('/api/local/'+operation,{
+    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)
+  });
+  const result=await response.json();
+  if(!response.ok)throw new Error(result.error||'本地操作失败。');
+  applyLocalRecords(result);
+}
+const schedule=()=>[...activeSchedule,...state.publishedSlots];
+const availableDays=()=>weekdays.filter(day=>schedule().some(slot=>slot.date===day));
+const esc=value=>String(value ?? '').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+const button=(label,action,options={})=>`<button type="button" data-action="${action}" ${options.id?'data-id="'+options.id+'"':''} ${options.primary?'class="primary"':''} ${options.active===undefined?'':'aria-pressed="'+options.active+'"'}>${label}</button>`;
+const tag=(label,waiting=false)=>`<span class="tag${waiting?' wait':''}">${label}</span>`;
+const message=(who,text)=>state.messages.push({who,text})-1;
+const slotName=slot=>`${slot.date} ${slot.time} · ${slot.person}`;
+const records=()=>[state.booking,state.waitlist,state.handoff].filter(Boolean);
+const recordTitle=record=>record.title.replace(/（模拟）$/,'');
+const activitySavedHint='保存后，可在「我的活动」查看。';
+const status=record=>({booked:'时段已保存',waiting:'候补已保存',pending:'请求已保存',accepted:'已接单',done:'已处理',cancelled:'已取消'})[record.status];
+function consentDetails(){
+  return `<p>交我心提供 AI 倾诉、心理自评和校园服务指引。AI 的回答可能有误，不能代替真人心理咨询、诊断或紧急救助。</p>
+    <div class="consent-sections">
+      <section>
+        <h2>隐私保护与数据使用</h2>
+        <p>请只提供与求助有关的信息，尽量避免输入姓名、学号、证件号码和他人的身份信息。</p>
+        <p>启用在线模型后，近期对话会发送给所配置的模型服务处理。聊天记录、测评答卷及结果、主动保存的对话小结保留在当前页面，刷新或关闭后清除。通过本机服务保存的预约与候补记录会保留在本机。</p>
+        <p>你可以选择不使用，也可以在「我的 → 隐私与知情同意」中撤回同意并退出。撤回后停止使用，已提交给模型服务的消息和已在本机保存的记录不会随之删除。</p>
+      </section>
+      <section class="consent-exceptions">
+        <h2>保密例外与学校报告</h2>
+        <p>心理服务信息原则上保密。以下情况属于保密例外。经核实需要学校介入的，应按校方流程向心理中心或承担处置职责的授权人员报告必要信息。</p>
+        <ol>
+          <li>有严重伤害自己或他人的危险，例如表达自杀意愿且经判断存在严重自伤风险。</li>
+          <li>未成年人等不具备完全民事行为能力的人受到性侵害或虐待，需要采取保护措施。</li>
+          <li>涉及依法必须报告或披露的违法犯罪情形，或其他法定披露情形。</li>
+        </ol>
+        <p>报告仅涉及保护安全或履行法定义务所需的信息。普通情绪表达或仅提到某个关键词，不作为单独上报的依据。</p>
+      </section>
+    </div>
+    <p class="notice"><strong>如需即时帮助，请通过人工求助入口直接联系。</strong>交我心无法代为求助。</p>`;
+}
+function consentPage(){
+  if(declinedConsent){
+    return `<section class="panel consent-panel"><h1 id="consentHeading" tabindex="-1">暂不使用交我心</h1>
+      <p>你仍可以查看人工求助方式，也可以重新阅读知情同意。</p>
+      <div class="row consent-actions">${button('查看人工求助方式','urgent')}${button('重新查看知情同意','reviewConsent')}</div></section>`;
+  }
+  return `<section class="panel consent-panel" aria-labelledby="consentHeading">
+    <h1 id="consentHeading" tabindex="-1">使用前知情同意</h1>
+    ${consentDetails()}
+    <div class="row consent-actions">${button('我已阅读并同意','acceptConsent',{primary:true})}
+      ${button('暂不使用','declineConsent')}${button('查看人工求助方式','urgent')}</div></section>`;
+}
+function render(focusId){
+  app.innerHTML=!hasConsent?consentPage():state.role==='student'?navigation()+(state.screen==='home'?student():servicePage()):center();
+  const timeline=document.querySelector('#timeline');
+  if(timeline)timeline.scrollTop=timeline.scrollHeight;
+  if(focusId)document.getElementById(focusId)?.focus();
+}
+function student(){
+  return `<div class="home"><div class="home-intro"><h1>有话想说，可以从这里开始</h1></div><div class="home-layout${state.bookingFlow?' has-booking':''}">
+  <section class="panel chat-panel"><div class="chat-title"><h2>和交我心聊聊</h2></div>
+  <div class="timeline" id="timeline" role="log" aria-label="对话记录">${state.messages.map(item=>`<div class="msg ${item.who==='学生'?'student':''}"><small>${item.who}</small>${esc(item.text)}</div>`).join('')}${state.pending?'<div class="msg" aria-live="off"><small>助手</small><span id="streamReply">'+esc(state.streamText||'正在回复…')+'</span></div>':''}</div>
+  <div class="chat-bottom">
+  ${state.hotlineNotice?'<div class="notice" role="status"><p>你可以尽快联系人工支持，或请身边可信任的人陪你。</p>'+button('24小时心理热线','urgent')+'</div>':''}
+  ${!state.pending&&!state.hotlineNotice&&!state.bookingFlow?toolSuggestion()+quickReplies():''}
+  <form id="chatForm" class="composer"><textarea id="chat" rows="2" maxlength="600" aria-label="输入想说的话" aria-describedby="chatKeyboardHint" placeholder="输入想说的话" required>${esc(state.draft)}</textarea><button type="submit" class="primary" ${state.pending?'disabled':''}>${state.pending?'回复中…':'发送'}</button></form>
+  ${state.error?`<p class="notice" role="status">${esc(state.error)}</p>`:''}
+  <div class="chat-meta"><small id="chatKeyboardHint">回车发送 · Shift + 回车换行</small>
+  <div class="chat-actions">${button('查看对话小结','summary')}${button('新手教程','tutorial')}</div></div></div></section>
+  ${state.bookingFlow?'<aside class="panel chat-support"><h2>选择咨询时段</h2><div class="guide">'+slotChoices('chatSlot')+button('暂不预约','stopBooking')+'</div></aside>':''}</div>
+  </div>`;
+}
+const resourcePages=['library','groupWorkshops','workshop','wellnessRooms','relaxAudio','psychoEducation','article','scienceArticle'];
+
+const questionnaireItems = {
+  orvis: [
+    ["Make important things happen",0],
+    ["Be the financial officer for a company",1],
+    ["Help others learn new ideas",2],
+    ["Create works of art",3],
+    ["Be a chemist",4],
+    ["Care for cattle or horses",5],
+    ["Be a professional athlete",6],
+    ["Be a translator or interpreter",7],
+    ["Lead other people",0],
+    ["Be an office manager",1],
+    ["Care for sick people",2],
+    ["Create new fashion designs",3],
+    ["Design a laboratory experiment",4],
+    ["Be a farmer",5],
+    ["Engage in exciting adventures",6],
+    ["Be a librarian",7],
+    ["Be a sales or marketing director",0],
+    ["Plan budgets",1],
+    ["Be an elementary-school teacher",2],
+    ["Be a professional dancer",3],
+    ["Be a mathematician",4],
+    ["Construct new buildings",5],
+    ["Survive in the wilderness",6],
+    ["Be a professor of English",7],
+    ["Be the chief executive of a large company",0],
+    ["Prepare financial contracts",1],
+    ["Be a social worker",2],
+    ["Write short stories or novels",3],
+    ["Explain scientific concepts to others",4],
+    ["Be a forest ranger",5],
+    ["Be a racing car driver",6],
+    ["Make up word puzzles",7],
+    ["Organize a political campaign",0],
+    ["Develop an office filing system",1],
+    ["Be a minister, priest, rabbi or other religious teacher",2],
+    ["Play an instrument in a symphony",3],
+    ["Be a physicist",4],
+    ["Cultivate plants",5],
+    ["Face physical danger",6],
+    ["Edit a newspaper",7],
+    ["Be the master of ceremonies at a meeting",0],
+    ["Supervise the work of others",1],
+    ["Counsel persons who need help",2],
+    ["Redecorate one’s house",3],
+    ["Carry out medical research",4],
+    ["Go on nature walks",5],
+    ["Be a military officer",6],
+    ["Know many languages",7],
+    ["Plan an advertising campaign",0],
+    ["Plan investment strategies",1],
+    ["Instruct parents on child care",2],
+    ["Select art works for a museum",3],
+    ["Be a scientific reporter",4],
+    ["Do woodworking",5],
+    ["Compete in athletic events",6],
+    ["Be a foreign correspondent",7],
+    ["Debate topics in a public meeting",0],
+    ["Establish time schedules",1],
+    ["Be a doctor or nurse",2],
+    ["Sing professionally",3],
+    ["Solve complex puzzles",4],
+    ["Raise flowers",5],
+    ["Be a bounty hunter",6],
+    ["Speak fluently on any subject",7],
+    ["Persuade others to change their views",0],
+    ["Monitor business expenses",1],
+    ["Be a physical therapist",2],
+    ["Be an actor or actress",3],
+    ["Develop a computer program",4],
+    ["Repair cars or trucks",5],
+    ["Be a long-distance bicycle rider",6],
+    ["Read many books",7],
+    ["Be a state governor or senator",0],
+    ["Be a purchasing agent",1],
+    ["Provide comfort and support to others",2],
+    ["Be an artist or architect",3],
+    ["Be a statistician",4],
+    ["Work with tools and machinery",5],
+    ["Be a police officer",6],
+    ["Keep a diary or journal",7],
+    ["Run for political office",0],
+    ["Keep track of a company’s inventory",1],
+    ["Participate in charity events",2],
+    ["Act in a play",3],
+    ["Design Internet web pages",3],
+    ["Make decisions that affect a lot of people",0],
+    ["Manage a computer data base",1],
+    ["Help people make career decisions",2],
+    ["Write songs",3],
+    ["Keep detailed records",1],
+    ["Be a counselor or therapist",2],
+    ["Paint or draw",3]
+  ],
+  onet: [
+    ["Build kitchen cabinets",0],
+    ["Lay brick or tile",0],
+    ["Repair household appliances",0],
+    ["Raise fish in a fish hatchery",0],
+    ["Assemble electronic parts",0],
+    ["Drive a truck to deliver packages to offices and homes",0],
+    ["Test the quality of parts before shipment",0],
+    ["Repair and install locks",0],
+    ["Set up and operate machines to make products",0],
+    ["Put out forest fires",0],
+    ["Develop a new medicine",1],
+    ["Study ways to reduce water pollution",1],
+    ["Conduct chemical experiments",1],
+    ["Study the movement of planets",1],
+    ["Examine blood samples using a microscope",1],
+    ["Investigate the cause of a fire",1],
+    ["Develop a way to better predict the weather",1],
+    ["Work in a biology lab",1],
+    ["Invent a replacement for sugar",1],
+    ["Do laboratory tests to identify diseases",1],
+    ["Write books or plays",2],
+    ["Play a musical instrument",2],
+    ["Compose or arrange music",2],
+    ["Draw pictures",2],
+    ["Create special effects for movies",2],
+    ["Paint sets for plays",2],
+    ["Write scripts for movies or television shows",2],
+    ["Perform jazz or tap dance",2],
+    ["Sing in a band",2],
+    ["Edit movies",2],
+    ["Teach an individual an exercise routine",3],
+    ["Help people with personal or emotional problems",3],
+    ["Give career guidance to people",3],
+    ["Perform rehabilitation therapy",3],
+    ["Do volunteer work at a non-profit organization",3],
+    ["Teach children how to play sports",3],
+    ["Teach sign language to people who are deaf or hard of hearing",3],
+    ["Help conduct a group therapy session",3],
+    ["Take care of children at a day-care center",3],
+    ["Teach a high-school class",3],
+    ["Buy and sell stocks and bonds",4],
+    ["Manage a retail store",4],
+    ["Operate a beauty salon or barber shop",4],
+    ["Manage a department within a large company",4],
+    ["Start your own business",4],
+    ["Negotiate business contracts",4],
+    ["Represent a client in a lawsuit",4],
+    ["Market a new line of clothing",4],
+    ["Sell merchandise at a department store",4],
+    ["Manage a clothing store",4],
+    ["Develop a spreadsheet using computer software",5],
+    ["Proofread records or forms",5],
+    ["Install software across computers on a large network",5],
+    ["Operate a calculator",5],
+    ["Keep shipping and receiving records",5],
+    ["Calculate the wages of employees",5],
+    ["Inventory supplies using a hand-held computer",5],
+    ["Record rent payments",5],
+    ["Keep inventory records",5],
+    ["Stamp, sort, and distribute mail for an organization",5]
+  ],
+  ipip: [
+    ["我是派對中的靈魂人物。",0,false],
+    ["我覺得自己很少關心別人。",1,true],
+    ["我隨時做好準備。",2,false],
+    ["我容易感到壓力過大。",3,true],
+    ["我詞彙豐富。",4,false],
+    ["我話不多。",0,true],
+    ["我對人感興趣。",1,false],
+    ["我總是丟三落四。",2,true],
+    ["我大多時候是放鬆的。",3,false],
+    ["我對於理解抽象概念有困難。",4,true],
+    ["我和其他人在一起時感覺自在。",0,false],
+    ["我會侮辱別人。",1,true],
+    ["我經常注意細節。",2,false],
+    ["我時常為事擔心。",3,true],
+    ["我有生動的想像力。",4,false],
+    ["我是個低調的人。",0,true],
+    ["我會同情他人的感受。",1,false],
+    ["我常把事物弄得一團糟。",2,true],
+    ["我很少感到鬱悶。",3,false],
+    ["我對抽象概念不感興趣。",4,true],
+    ["我總是主動開始談話。",0,false],
+    ["我對別人的問題不感興趣。",1,true],
+    ["我會立即將日常家務做完。",2,false],
+    ["我容易受擾亂。",3,true],
+    ["我常有絕佳的點子。",4,false],
+    ["我沒什麼話說。",0,true],
+    ["我有顆柔軟的心。",1,false],
+    ["我常忘記物歸原處。",2,true],
+    ["我容易感到悶悶不樂。",3,true],
+    ["我想像力欠佳。",4,true],
+    ["在聚會中我會跟許多不同的人說話。",0,false],
+    ["我對別人沒什麼興趣。",1,true],
+    ["我喜歡井然有序。",2,false],
+    ["我的心情變化很大。",3,true],
+    ["我可以很快理解事物。",4,false],
+    ["我不喜歡引起別人對自己的注意。",0,true],
+    ["我總會為別人抽出時間。",1,false],
+    ["我會推卸責任。",2,true],
+    ["我的心情時常起伏不定。",3,true],
+    ["我常使用艱澀的字彙。",4,false],
+    ["我不介意成為注目的焦點。",0,false],
+    ["我能感受他人的情緒。",1,false],
+    ["我總是按照預定計畫行事。",2,false],
+    ["我容易感到煩躁。",3,true],
+    ["我會花時間反思事物。",4,false],
+    ["我和陌生人相處時顯得安靜。",0,true],
+    ["我能使人感到自在。",1,false],
+    ["我對我的工作要求嚴謹。",2,false],
+    ["我常感到鬱悶。",3,true],
+    ["我總是充滿想法。",4,false]
+  ]
+};
+
+const frequencyOptions = ['根本没有', '有几天', '一半以上的时间', '几乎每天'];
+const difficultyOptions = ['一点也不困难', '有点困难', '非常困难', '极度困难'];
+const symptomSource = 'https://ubwp.buffalo.edu/rdc-tmdinternational/wp-content/uploads/sites/58/2017/01/DC-TMD-Chinese-Assessment-Instruments_2016_8_11.pdf';
+const questionnaires = {
+  phq9: {
+    title: '抑郁症状自评（PHQ-9）', description: '回顾过去两周的情绪、睡眠与精力等体验。',
+    items: [
+      '做事没有兴趣或愉悦感', '感觉低落、郁闷或没有希望', '很难入睡或容易醒，或睡眠过多', '感觉疲劳或没有精力',
+      '食欲不佳或饮食过量', '自我感觉差——或觉得自己很失败，或令自己或家人失望',
+      '做事很难集中注意力，比如阅读报纸或看电视',
+      '行动或说话过于迟缓，以致他人能够觉察到了，或正好相反——过于多动或不安分以致活动比平常要多得多',
+      '觉得自己死掉会更好，或想以某种方式伤害自己'
+    ].map(text => [text, 0]),
+    options: frequencyOptions, thresholds: [5, 10, 15, 20],
+    bands: ['最低区间', '轻度症状区间', '中度症状区间', '中重度症状区间', '重度症状区间'],
+    dimensions: ['抑郁症状自评'], source: symptomSource + '#page=50',
+    guide: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC1495268/', attribution: 'PHQ-9 · Copyright Pfizer Inc. 中文题本为 Consortium 12May2013 版。'
+  },
+  gad7: {
+    title: '焦虑症状自评（GAD-7）', description: '回顾过去两周的紧张、担忧与放松情况。',
+    items: [
+      '感到紧张、焦虑或不安', '无法停止或控制的忧虑', '对各种事情过于担心', '很难放松',
+      '过于焦躁不安，以致难以平静地坐着', '容易恼怒或被激惹', '害怕会发生不好的事情'
+    ].map(text => [text, 0]),
+    options: frequencyOptions, thresholds: [5, 10, 15],
+    bands: ['最低区间', '轻度症状区间', '中度症状区间', '重度症状区间'],
+    dimensions: ['焦虑症状自评'], source: symptomSource + '#page=52',
+    guide: 'https://jamanetwork.com/journals/jamainternalmedicine/fullarticle/410326', attribution: 'GAD-7 · Copyright Pfizer Inc. 中文题本为 Consortium 12May2013 版。'
+  },
+  ipip50: {
+    title: '大五人格自评（IPIP 50）', description: '了解外向性、宜人性、尽责性、情绪稳定性与智性／想象力。题本为繁体中文。',
+    instruction: '想一想平常的自己，选择每个描述与你的贴切程度。',
+    items: questionnaireItems.ipip, options: ['非常不貼切', '有些不貼切', '普通', '有些貼切', '非常貼切'],
+    dimensions: ['外向性', '宜人性', '尽责性', '情绪稳定性', '智性／想象力'],
+    dimensionNotes: ['主动交流和参与社交的倾向', '关注他人感受和合作的倾向', '有条理地规划并完成任务的倾向', '面对压力和日常变化时保持情绪平稳的倾向', '对新想法、抽象概念和想象性活动的兴趣'],
+    average: true, source: 'https://ipip.ori.org/ChineseAB5CFactorMarkers.htm', guide: 'https://ipip.ori.org/new_ipip-50-item-scale.htm',
+    attribution: 'International Personality Item Pool（IPIP）· Goldberg 五因素标记 · 繁体中文题项取自 IPIP 发布的对照表。'
+  },
+  onet60: {
+    title: '职业兴趣量表（O*NET 60）', description: '60 题纸笔简版，探索霍兰德六类职业兴趣。英文题本。',
+    instruction: 'Read the 60 work activities below. Place a check in the box by the activities you would like to do. Do not think about how much education/training is needed or how much money you will make! Count the number of checks for each shaded section and write that total in the box to the right of each section. These are your scores for each interest area.',
+    items: questionnaireItems.onet, dimensions: ['现实型 R', '研究型 I', '艺术型 A', '社会型 S', '企业型 E', '常规型 C'],
+    dimensionNotes: ['动手制作、操作工具或处理实际问题', '观察、分析、实验或解决问题', '创作、表达或设计', '帮助、教育或与人合作', '组织领导、说服或推动项目', '整理资料、处理细节或按流程办事'],
+    source: 'https://www.onetcenter.org/dl_tools/ipsf/Interest_Profiler.pdf',
+    guide: 'https://www.onetcenter.org/dl_tools/ipsf/IP_Score_Report_Starter.pdf',
+    attribution: 'O*NET® Career Exploration Tools · U.S. Department of Labor, Employment and Training Administration（USDOL/ETA）',
+    license: 'https://creativecommons.org/licenses/by-nd/4.0/'
+  },
+  orvis: {
+    title: '俄勒冈职业兴趣量表（ORVIS）', description: '92 题，比较八类工作活动偏好。英文题本。',
+    instruction: '请选择自己对每项活动的喜好程度。',
+    items: questionnaireItems.orvis, options: ['非常不喜欢', '不喜欢', '中立', '喜欢', '非常喜欢'],
+    dimensions: ['领导', '组织', '助人', '创造', '分析', '生产制作', '冒险', '博学'],
+    dimensionNotes: ['带领他人及推动决策', '规划流程及管理信息', '照护、指导及支持他人', '艺术创作及设计', '解决科学或逻辑问题', '制作、维修及户外实际操作', '挑战性活动及探索', '阅读、研究及人文学习'],
+    average: true, source: 'https://ipip.ori.org/newORVISSurvey.htm',
+    guide: 'https://ipip.ori.org/newORVISKey.htm',
+    attribution: 'Pozzebon 等人编制 · ORVIS 原版为公有领域量表。'
+  }
+};
+
+const assessmentGroups = [
+  { title: '心理健康自评', ids: ['phq9', 'gad7'] },
+  { title: '人格探索', ids: ['ipip50'] },
+  { title: '职业兴趣', ids: ['onet60', 'orvis'] }
+];
+
+function externalLink(url, label) {
+  return `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`;
+}
+
+function assessmentLibrary() {
+  const groups = assessmentGroups.map(group => {
+    const local = group.ids.map(id => {
+      const scale = questionnaires[id];
+      return `<div class="record"><h3>${esc(scale.title)}</h3><p>${scale.items.length} 题 · ${esc(scale.description)}</p>${button('开始作答', 'startQuestionnaire', {id})}</div>`;
+    });
+    return `<section class="assessment-group"><h2>${group.title}</h2>${local.join('')}</section>`;
+  }).join('');
+  return `<p>选择想了解的主题，可在交我心内完成问卷并查看结果。</p>${groups}
+    <details class="record"><summary>学习压力与睡眠体验示例</summary>
+    <p>${state.assessmentFocus ? '对话推荐主题：'+esc(state.assessmentFocus)+'。' : '选择一个关注主题。'}</p>
+    ${button('选择关注主题','assessStart')}
+    ${state.assessment ? '<p>本次关注 · '+esc(state.assessment)+'</p>'+button('保存到我的测评','saveAssessment') : ''}</details>`;
+}
+
+const assessmentPageSize = 8;
+function questionnairePage() {
+  const draft = state.questionnaire;
+  if (!draft) return '';
+  const scale = questionnaires[draft.id];
+  const start = draft.step * assessmentPageSize;
+  const end = Math.min(start + assessmentPageSize, scale.items.length);
+  const finalPage = end === scale.items.length;
+  const questions = scale.items.slice(start, end).map(([text], offset) => {
+    const index = start + offset;
+    if (!scale.options) {
+      return `<label class="check"><input type="checkbox" name="q${index}" value="1" ${draft.answers[index] === 1 ? 'checked' : ''}> ${index+1}. <span lang="en">${esc(text)}</span></label>`;
+    }
+    return `<fieldset><legend>${index+1}. ${esc(text)}</legend><div class="assessment-options">${scale.options.map((option, value) =>
+      `<label><input type="radio" required name="q${index}" value="${value}" ${draft.answers[index] === value ? 'checked' : ''}> ${esc(option)}</label>`).join('')}</div></fieldset>`;
+  }).join('');
+  const hasSymptoms = scale.thresholds && draft.answers.some(value => value > 0);
+  const difficulty = finalPage && scale.thresholds ? `<fieldset id="assessmentDifficulty" ${hasSymptoms ? '' : 'hidden'}>
+    <legend>如果你对以上任何一问题打钩，该问题对你完成工作、照料家事或与他人相处造成了多大困难？</legend>
+    <div class="assessment-options">${difficultyOptions.map((option,value) => `<label><input type="radio" name="difficulty" value="${value}" ${hasSymptoms ? 'required' : 'disabled'} ${draft.difficulty === value ? 'checked' : ''}> ${option}</label>`).join('')}</div>
+    </fieldset>` : '';
+  const help = draft.id === 'phq9' && end === scale.items.length ? `<div id="assessmentHelp" class="notice" ${draft.answers[8] > 0 ? '' : 'hidden'}>${assessmentSupport()}</div>` : '';
+  return `<h2>${esc(scale.title)}</h2><p>${esc(scale.instruction || '过去 2 周内，下列问题是如何困扰你的？')}</p>
+    <p class="muted" id="assessmentProgress" tabindex="-1">第 ${start+1}–${end} 题 / 共 ${scale.items.length} 题</p>
+    <form id="questionnaireForm" class="questionnaire" data-start="${start}" data-end="${end}">${questions}${help}${difficulty}
+    <div class="row">${draft.step ? button('上一页','questionnaireBack') : ''}<button class="primary" type="submit">${finalPage ? '查看结果' : '下一页'}</button></div></form>
+    ${assessmentSources(scale)}`;
+}
+
+function assessmentSupport() {
+  return `<p>你在这份问卷中提到过去两周有过不想活或伤害自己的想法。请尽快联系学校心理中心或可信任的人。若你现在可能伤害自己或已经受伤，请立即联系当地医疗急救。</p>${button('查看求助方式','urgent')}`;
+}
+
+function assessmentSources(scale) {
+  return `<p class="footer muted">${esc(scale.attribution)} · ${externalLink(scale.source,'题本来源')} · ${externalLink(scale.guide,'计分与说明')}
+    ${scale.license ? ' · '+externalLink(scale.license,'CC BY-ND 4.0') : ''}</p>`;
+}
+
+function scoreQuestionnaire(draft) {
+  const scale = questionnaires[draft.id];
+  const totals = scale.dimensions.map(() => 0);
+  const counts = scale.dimensions.map(() => 0);
+  scale.items.forEach(([, dimension, reverse], index) => {
+    const response = draft.answers[index];
+    const scored = scale.average ? (reverse ? 5 - response : response + 1) : response;
+    totals[dimension] += scored;
+    counts[dimension]++;
+  });
+  return {id: draft.id, totals, counts, difficulty: draft.difficulty, needsSupport: draft.id === 'phq9' && draft.answers[8] > 0};
+}
+
+function symptomInterpretation(result, scale, bandIndex) {
+  const total = result.totals[0];
+  const low = scale.thresholds[bandIndex - 1] ?? 0;
+  const high = (scale.thresholds[bandIndex] ?? result.counts[0] * 3 + 1) - 1;
+  const subject = result.id === 'phq9' ? '情绪、兴趣、精力和睡眠等体验' : '紧张、担忧难以控制和不易放松等体验';
+  const difficulty = Number.isInteger(result.difficulty) ? difficultyOptions[result.difficulty] : '';
+  const substantialImpact = Number.isInteger(result.difficulty) && result.difficulty >= 2;
+  const next = bandIndex >= 2 || substantialImpact
+    ? '可以带着结果联系学校心理中心或专业人员，说明这些体验从什么时候开始，以及哪一项最影响上课、睡眠或日常生活。'
+    : '可以留意这些体验会不会持续或影响学习、休息与相处。如果你因此感到困扰，可以联系学校心理中心。';
+  return `<section class="record">
+    <h3>如何理解这次结果</h3>
+    <p>${total} 分落在 ${low}–${high} 分的${esc(scale.bands[bandIndex])}。总分来自你对过去两周${subject}的频率自评，供筛查参考，无法单凭分数作出诊断。</p>
+    ${difficulty ? `<p><strong>日常影响</strong> · ${esc(difficulty)}。这是你单独报告的困难程度，不计入总分。</p>` : ''}
+    <h3>接下来可以做什么</h3><p>${next}</p>
+  </section>`;
+}
+
+function profileInterpretation(result, scale) {
+  if (result.id === 'ipip50') {
+    return `<section class="record"><h3>如何理解这次结果</h3>
+      <p>每个维度的原始分范围为 10–50。分数越高，表示你在本次作答中越认同该维度描述的倾向。页面没有提供同龄人常模或百分位。</p>
+      <h3>怎么用这份结果</h3>
+      <p>选一个你最想了解的维度，对照一个近期场景。例如，从「尽责性」回想自己怎么安排小组作业，再看看有明确截止时间和任务模糊时，表现是否一样。</p>
+    </section>`;
+  }
+  // Compare the scores at the same precision used on the result page.
+  const comparable = result.totals.map((total, index) =>
+    result.id === 'orvis' ? Number((total / result.counts[index]).toFixed(1)) : total);
+  const highest = Math.max(...comparable);
+  const top = scale.dimensions.filter((_, index) => comparable[index] === highest);
+  const focus = top.length === comparable.length
+    ? '这次各项得分相同。可以先按页面上的活动说明，挑出你实际想体验的方向。'
+    : `本次${top.length > 1 ? '并列' : ''}最高的是「${top.join('、')}」。得分接近的方向也值得一起看看。`;
+  const scoring = result.id === 'orvis'
+    ? '各类题量不同，页面显示每类的平均喜好分（1–5）。'
+    : '每类显示你勾选了多少项喜欢的活动（0–10）。';
+  return `<section class="record"><h3>如何理解这次结果</h3>
+    <p>${scoring}${esc(focus)}</p>
+    <h3>怎么用这份结果</h3>
+    <p>这些分数反映你报告的活动偏好。可以挑一两个方向，对照课程项目、社团活动或实习的实际任务，做一次小尝试，再判断是否愿意继续探索。</p>
+  </section>`;
+}
+
+function assessmentResult(result) {
+  if (!result) return '';
+  const scale = questionnaires[result.id];
+  const clinical = !!scale.thresholds;
+  const scores = result.totals.map((total, index) => {
+    const count = result.counts[index];
+    if (result.id === 'orvis') return (total / count).toFixed(1)+' / 5';
+    return total+' / '+count*(clinical ? 3 : scale.average ? 5 : 1);
+  });
+  const bandIndex = clinical ? scale.thresholds.filter(limit => result.totals[0] >= limit).length : 0;
+  const band = clinical ? scale.bands[bandIndex] : '';
+  const lines = scale.dimensions.map((name,index) => `<div class="record"><strong>${esc(name)} · ${scores[index]}${band ? ' · '+band : ''}</strong>
+    ${scale.dimensionNotes ? '<p>'+esc(scale.dimensionNotes[index])+'</p>' : ''}</div>`).join('');
+  const interpretation = clinical ? symptomInterpretation(result, scale, bandIndex) : profileInterpretation(result, scale);
+  return `<h2>${esc(scale.title)}</h2>${result.needsSupport ? '<div class="notice">'+assessmentSupport()+'</div>' : ''}${lines}
+    ${interpretation}${assessmentSources(scale)}`;
+}
+
+const aiAssessmentNotes = new WeakMap();
+let aiAssessmentGuides = null;
+
+function aiAssessmentPanel(result) {
+  if (result.needsSupport) return '';
+  const note = aiAssessmentNotes.get(result);
+  const status = note?.pending ? '正在生成解读…' : note?.error || '';
+  const content = note?.text
+    ? '<p class="quote">'+esc(note.text)+'</p>'
+    : '<p class="muted">可以查看 AI 生成的量表阅读指南。你的分数、答卷和聊天记录留在本机。</p>';
+  const control = note?.text || note?.pending ? '' : modelReady
+    ? button(note?.error ? '重试 AI 解读' : 'AI 帮我理解','explainAssessment')
+    : '<p class="muted">配置模型后可使用 AI 解读。</p>';
+  return '<section class="record"><h3>AI 阅读指南</h3>'+content+control+
+    (status ? '<p role="status">'+esc(status)+'</p>' : '')+'</section>';
+}
+
+async function explainAssessment() {
+  const result = state.assessmentResult;
+  if (!modelReady || !result || result.needsSupport || aiAssessmentNotes.get(result)?.pending) return;
+  const note = {pending:true};
+  aiAssessmentNotes.set(result,note);
+  render();
+  try {
+    if (!aiAssessmentGuides) {
+      aiAssessmentGuides = fetch('/api/assessment/explain',{
+        method:'POST',headers:{'Content-Type':'application/json'},body:'{}'
+      }).then(async response=>{
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error);
+        return data.explanations;
+      }).catch(error=>{
+        aiAssessmentGuides = null;
+        throw error;
+      });
+    }
+    const guides = await aiAssessmentGuides;
+    if (typeof guides?.[result.id] !== 'string' || !guides[result.id].trim()) {
+      aiAssessmentGuides = null;
+      throw new Error();
+    }
+    note.text = guides[result.id];
+  } catch (error) {
+    note.error = error.message || 'AI 暂时无法解读，可以稍后重试。';
+  } finally {
+    note.pending = false;
+    if (state.assessmentResult === result && state.screen === 'assessmentResult') render();
+  }
+}
+
+function assessmentHistory() {
+  const cards = state.assessmentHistory.map(result => `<section class="assessment-group">${assessmentResult(result)}</section>`).join('');
+  const legacy = state.savedAssessment ? '<p>已保存的关注主题 · '+esc(state.savedAssessment)+'</p>' : '';
+  return '<p class="muted">记录保留在当前应用页面。关闭或刷新页面后将清除。</p>'+(cards || legacy ? cards+legacy : '<p>暂时没有保存的测评。</p>');
+}
+
+function saveQuestionnairePage(form) {
+  const draft = state.questionnaire;
+  if (!draft) return;
+  const fields = new FormData(form);
+  for (let index = Number(form.dataset.start); index < Number(form.dataset.end); index++) {
+    const response = fields.get('q'+index);
+    draft.answers[index] = response === null ? (questionnaires[draft.id].options ? null : 0) : Number(response);
+  }
+  if (form.querySelector('#assessmentDifficulty')) {
+    draft.difficulty = fields.has('difficulty') ? Number(fields.get('difficulty')) : null;
+  }
+}
+
+const roomSlots=[{day:'周三',time:'16:00–16:30'},{day:'周五',time:'15:00–15:30'}];
+const followUps=[
+  {kind:'explore',draft:'可以帮我梳理一下刚才说的困扰吗？'},
+  {kind:'explore',draft:'学校有哪些心理支持可以了解？'}
+];
+const supportCards={
+  graduation:{title:'毕业选择工作坊',kind:'团体辅导',screen:'workshop'},
+  study:{title:'学习压力',kind:'近期体验',screen:'assessment'},
+  sleep:{title:'睡眠体验',kind:'近期体验',screen:'assessment'},
+  career:{title:'职业兴趣自评',screen:'assessment',questionnaire:'onet60'},
+  personality:{title:'大五人格自评',screen:'assessment',questionnaire:'ipip50'},
+  anxiety:{title:'焦虑症状自评',screen:'assessment',questionnaire:'gad7'},
+  mood:{title:'抑郁症状自评',screen:'assessment',questionnaire:'phq9'}
+};
+function navigation(){
+ const group=['mine','privacyConsent','myRecords','myAssess','myBookings','myActivities'].includes(state.screen)?'mine':['features','consult','assessment','questionnaire','assessmentResult',...resourcePages].includes(state.screen)?'features':'home';
+ return '<nav class="dock" aria-label="主导航">'+[['首页','home'],['功能','features'],['我的','mine']].map(([name,id])=>button(name,id,{active:id===group})).join('')+'</nav>';
+}
+function servicePage(){
+  const b=button;
+  const catalog={
+    summary:['对话小结',summary()],
+    tutorial:['新手教程',`<p>可以从对话开始，也可以直接进入服务页面。每一步都由你决定是否继续。</p><div class="service-list">${b('① 自由对话 · 提问、倾诉并整理小结','home')}${b('② 活动与资源 · 查看活动和参加方式','library')}${b('③ 心理测评 · 了解适合的测评','assessment')}${b('④ 咨询预约 · 查看时段与预约方式','consult')}${b('⑤ 个人档案 · 回看自己保存的内容','myRecords')}</div><p class="footer muted">对话中也可以直接提出“帮我报名活动”或“帮我预约咨询”。保存预约或报名意向前，会先请你确认。</p>
+      ${localSettings?`<details class="local-settings record"><summary>本机设置</summary>${b('模型设置','settings')}</details>`:''}`],
+    features:['功能',featureOverview()],
+    mine:['我的',personalOverview()+`<div class="privacy-link">${b('隐私与知情同意','privacyConsent')}</div>`],
+    privacyConsent:['隐私与知情同意',consentDetails()+`<div class="row consent-actions">${b('撤回同意并退出','declineConsent')}</div>`],
+    settings:['模型设置',`<p>填写兼容 Chat Completions 的接口信息。DeepSeek 官方 API 可使用 https://api.deepseek.com。设置只保存在当前启动的本机服务中。</p><form id="settingsForm"><label>API 基础地址<input name="base_url" type="url" placeholder="https://api.deepseek.com" value="${esc(state.modelBase||'')}" required></label><label>模型 ID<input name="model" placeholder="deepseek-flash" value="${esc(state.modelName||'')}" required></label><label>API Key<input name="key" type="password" autocomplete="off"></label><button type="submit" class="primary">保存设置</button></form><p role="status">${esc(state.settingsError||'')}</p>`],
+    myRecords:['个人心理档案',archive()],
+    myAssess:['我的测评',assessmentHistory()],
+    myActivities:['我的活动',state.joined?'<div class="record"><h3>毕业选择工作坊</h3><p>周四 18:30–19:30 · 报名意向已保存</p></div>':'暂时没有活动报名记录。'],
+    myBookings:['我的预约',progress()+(state.roomBooking?'<div class="record"><h3>'+esc(campusRooms.find(room=>room.id===state.roomBooking.roomId).name)+'</h3><p>'+esc(state.roomBooking.time)+' · 时段已保存</p>'+b('取消功能室预约','cancelRoom')+'</div>':'')],
+    library:['活动与资源',resourceLibrary()],
+    groupWorkshops:['团辅预约','<h2>近期活动</h2>'+activityPreview()],
+    wellnessRooms:['功能室预约',wellnessRoomSchedule()],
+    relaxAudio:['放松音频','<h2>'+relaxSampleTitle+'</h2><p>低音量播放，按舒服的节奏休息片刻。</p>'+b('播放舒缓音','playRelax')+'<audio id="relaxPlayer" controls hidden></audio>'],
+    psychoEducation:['心理科普',scienceLibrary()],
+    scienceArticle:scienceDetail(),
+    workshop:['毕业选择工作坊','<p>团体辅导 · 周四 18:30–19:30</p><p>一起梳理毕业选择，在小组中交流。活动安排以学校公布为准。</p>'+(state.joined?'报名意向已保存':b('登记报名意向','join'))],
+    article:['为第一次咨询做准备','<p>可以从最近发生的一件事开始，想一想当时在意什么，以及希望和老师聊什么。想不清楚也可以当面说。</p>'],
+    assessment:['心理测评',assessmentLibrary()],
+    questionnaire:['填写问卷',questionnairePage()],
+    assessmentResult:['测评结果',state.assessmentResult ? assessmentResult(state.assessmentResult)+aiAssessmentPanel(state.assessmentResult)+b('保存到我的测评','saveQuestionnaire',{primary:true}) : ''],
+    consult:['心理咨询预约', `<p>按星期查看咨询方向和参考时段。学校咨询预约及可约时段以「交我办」为准。</p>
+      ${slotChoices('pickDay')}`]
+  };
+  const [title,body]=catalog[state.screen]||catalog.mine;
+  const parent=state.supportBack===state.screen?'home':({workshop:'groupWorkshops',article:'psychoEducation',scienceArticle:'psychoEducation',groupWorkshops:'library',wellnessRooms:'library',relaxAudio:'library',psychoEducation:'library',myAssess:'mine',myRecords:'mine',myActivities:'mine',myBookings:'mine',privacyConsent:'mine',settings:'tutorial',consult:'features',assessment:'features',questionnaire:'assessment',assessmentResult:'assessment',library:'features'}[state.screen]||'home');
+  const backAction=state.screen==='myBookings'&&state.bookingOrigin?'returnFromBookingRecords':
+    state.featurePreview?.screen===state.screen?'returnToFeaturePreview':parent;
+  const bookingPage=['consult','wellnessRooms'].includes(state.screen);
+  const pageClass=['scienceArticle','article','summary','tutorial'].includes(state.screen)?'service-reading':
+    ['assessment','questionnaire','assessmentResult'].includes(state.screen)?'service-assessment':
+    state.screen==='mine'?'personal-page':
+    ['myRecords','myAssess','myActivities','myBookings','settings'].includes(state.screen)?'service-status':'';
+  return `<div class="service ${pageClass}"><div class="page-top${bookingPage?' booking-page-top':''}">${['features','mine'].includes(state.screen)?'':b('‹ 返回',backAction)}<h1>${title}</h1>${bookingPage?b('查看我的预约','bookingRecords'):''}</div>${state.screen==='mine'?body:`<section class="panel pad">${body}</section>`}</div>`;
+}
+function personalOverview(){
+  const latestSummary=state.archive[0];
+  const latestAssessment=state.assessmentHistory[0];
+  const assessmentTitle=questionnaires[latestAssessment?.id]?.title || state.savedAssessment;
+  const bookingRecords=records();
+  const activeBooking=bookingRecords.find(record=>record.status!=='cancelled');
+  const room=campusRooms.find(entry=>entry.id===state.roomBooking?.roomId);
+  const booking=activeBooking || bookingRecords[0];
+  const bookingPreview=room&&!activeBooking
+    ? [room.name,state.roomBooking.time+' · 时段已保存']
+    : booking ? [booking.slot?slotName(booking.slot):recordTitle(booking),status(booking)] : null;
+
+  const items=[
+    ['个人心理档案','myRecords',latestSummary&&['已保存 '+state.archive.length+' 份对话小结','最近保存 · '+latestSummary.savedAt],
+      '暂无对话小结','在聊天小结中选择保存，这里就会显示记录。'],
+    ['我的测评','myAssess',assessmentTitle&&[assessmentTitle,'最近保存的测评'],
+      '暂无测评记录','完成测评并保存后，可在这里回看。'],
+    ['我的活动','myActivities',state.joined&&[featuredWorkshop.title,featuredWorkshop.time+' · 报名意向已保存'],
+      '暂无活动报名','报名后可在这里查看活动时间和状态。'],
+    ['我的预约','myBookings',bookingPreview,
+      '暂无预约记录','提交后可在这里查看预约、候补和办理进度。']
+  ];
+  const cards=items.map(([title,action,preview,emptyTitle,emptyDetail])=>{
+    const [previewTitle,previewDetail]=preview||[emptyTitle,emptyDetail];
+    return button(`<strong class="service-heading">${title}</strong>
+      <span class="personal-preview${preview?'':' empty-preview'}"><strong>${esc(previewTitle)}</strong>
+      <small>${esc(previewDetail)}</small></span>`,action);
+  }).join('');
+  return `<div class="service-list personal-grid">${cards}</div>`;
+}
+function quickReplies(){
+  const items=state.guidance.map((item,index)=>{
+    if(item.kind==='explore')return button(esc(item.draft),'dynamicGuide',{id:String(index)});
+    const resource=Object.hasOwn(supportCards,item.id)?supportCards[item.id]:null;
+    if(!resource||(item.id==='graduation'&&state.joined))return '';
+    return button(esc(resourceQuestion(resource)),'supportCard',{id:item.id});
+  }).join('');
+  return items?'<div class="row quick-replies" aria-label="可以接着聊">'+items+'</div>':'';
+}
+function resourceQuestion(resource){
+  return '我想了解'+resource.title+(resource.questionnaire?'':resource.screen==='assessment'?'的测评':'这个工作坊')+'。';
+}
+const featuredWorkshop={title:'毕业选择工作坊',time:'周四 18:30–19:30'};
+const relaxSampleTitle='30 秒舒缓音';
+function activityPreview(){
+  return '<div class="record"><h3>'+featuredWorkshop.title+'</h3><p>'+featuredWorkshop.time+' · 团体辅导</p>'+
+    button('查看活动','workshop')+'</div>';
+}
+function featureOverview(){
+  const services=[
+    {kind:'团辅预约',title:featuredWorkshop.title,detail:featuredWorkshop.time+' · '+(state.joined?'报名意向已保存':'团体辅导'),action:'workshop'},
+    {kind:'功能室预约',title:'校内功能空间',detail:'查看减压、冥想和沙盘等空间',action:'wellnessRooms'},
+    {kind:'放松音频',title:relaxSampleTitle,detail:'打开后可播放',action:'relaxAudio'}
+  ];
+  const guides=scienceArticles.slice(0,3).map(article=>({
+    kind:'心理科普',title:article.title,detail:article.description,action:'openScienceArticle',id:article.id
+  }));
+  const entries=services.flatMap((service,index)=>[service,guides[index]].filter(Boolean));
+  const cards=entries.map(entry=>button(
+    '<small>'+esc(entry.kind)+'</small><strong>'+esc(entry.title)+'</strong><span>'+esc(entry.detail)+'</span>',
+    entry.action,{id:entry.id}
+  )).join('');
+  return `<div class="service-list feature-primary">
+      ${button('<strong class="service-heading">心理测评</strong><small>填写问卷并查看结果</small>','assessment')}
+      ${button('<strong class="service-heading">心理咨询预约</strong><small>了解咨询服务和可约时段</small>','consult')}
+    </div>
+    <section class="feature-resources" aria-labelledby="featureResourcesTitle">
+      <div class="row between feature-resources-head"><h2 id="featureResourcesTitle">活动与资源</h2>${button('查看全部','library')}</div>
+      <div class="feature-resource-grid">${cards}</div>
+    </section>`;
+}
+const scienceArticles=[
+  {
+    id:'exam-stress',
+    topic:'考试与答辩压力',
+    title:'紧张感让人变“笨”，有害无益？',
+    description:'为什么平时会做的题，一进考场就容易卡住？',
+    introduction:[
+      '考试、答辩或面试前，人会同时留意题目、时间和别人的反应。越担心出错，越容易在脑子里反复检查自己的表现，留给眼前任务的注意力就可能变少。',
+      '这篇文章从考试切入，讨论紧张对表现的影响，以及为什么适度的紧张有时能让人更投入。可以带着一个问题读：我最容易在哪个环节分心，是刚开始、遇到难题，还是等别人评价的时候？'
+    ],
+    source:'https://piyao.kepuchina.cn/h5/rumordetail?id=VDjX'
+  },
+  {
+    id:'social-comparison',
+    topic:'同辈比较',
+    title:'攀比只会助长虚荣增加烦恼？其实攀比有时也会为我们提供动力',
+    description:'当同学的成绩、实习和去向让你在意，比较会带来什么？',
+    introduction:[
+      '看到同学拿到心仪的实习或录取通知，既可能让人着急，也可能让人发现自己想尝试的新方向。两种感受甚至可以同时出现。',
+      '这篇文章从社会比较谈起，区分了比较带来的动力与压力。阅读时，可以想想自己最在意的是对方的结果，还是对方摸索出来、自己也能借鉴的方法。'
+    ],
+    source:'https://piyao.kepuchina.cn/h5/rumordetail?id=MaMq'
+  },
+  {
+    id:'sleep-habits',
+    topic:'熬夜与睡眠',
+    title:'熬夜＝不健康？睡不够8小时伤身体？事情可没有那么简单',
+    description:'理解睡眠时长、作息规律和白天状态之间的关系。',
+    introduction:[
+      '如果早上有课，晚睡可能意味着睡眠被压缩。周末睡到自然醒和上课日早起，看上去只是起床时间不同，但它们会让一周的作息很不一样。',
+      '文章讨论了睡眠时长与作息节律，也提醒读者关注白天的困倦、疲劳和精力。可以先留意一周内上课日和休息日的睡眠时间，以及自己白天是否容易犯困。'
+    ],
+    source:'https://ast.cqu.edu.cn/info/1024/3216.htm'
+  },
+  {
+    id:'exercise-and-mental-health',
+    topic:'运动与心理健康',
+    title:'得了精神疾病，多运动就能不吃药了？',
+    description:'了解运动在支持心理健康和康复中的作用。',
+    introduction:[
+      '运动有时能帮人调节情绪或改善日常状态。对正在接受心理或精神科专业照护的人来说，运动也可以是康复计划的一部分，适宜的活动取决于个人情况。',
+      '这篇文章解释了运动作为辅助措施的证据，并讨论何时需要和专业人员商量。涉及正在使用的药物时，由开药医生评估调整方案。'
+    ],
+    source:'https://piyao.kepuchina.cn/h5/rumordetail?id=obod'
+  }
+];
+function scienceLibrary(){
+  return '<div class="service-list resource-grid">'+scienceArticles.map(article=>
+    button('<small>'+esc(article.topic)+'</small><strong>'+esc(article.title)+'</strong><small>'+esc(article.description)+'</small>',
+      'openScienceArticle',{id:article.id})
+  ).join('')+button('<small>咨询准备</small><strong>为第一次咨询做准备</strong>','article')+'</div>';
+}
+function scienceDetail(){
+  const article=scienceArticles.find(entry=>entry.id===state.scienceArticle);
+  if(!article)return ['心理科普',scienceLibrary()];
+  return [esc(article.title),
+    '<article class="science-copy"><p class="muted">'+esc(article.topic)+' · 导读</p>'+
+    article.introduction.map(paragraph=>'<p>'+esc(paragraph)+'</p>').join('')+
+    '<footer class="record"><p class="muted">原文来源 · 科普中国·科学辟谣平台</p>'+
+    '<a href="'+esc(article.source)+'" target="_blank" rel="noopener noreferrer">阅读原文</a></footer></article>'];
+}
+function resourceLibrary(){
+  const channels=[
+    ['团辅预约','查看近期小组活动','groupWorkshops'],
+    ['功能室预约','查看功能室与可预约时段','wellnessRooms'],
+    ['放松音频','播放短时舒缓音','relaxAudio'],
+    ['心理科普','了解校园咨询与日常心理知识','psychoEducation']
+  ];
+  return '<div class="service-list resource-grid">'+channels.map(([title,description,id])=>
+    button('<strong>'+title+'</strong><small>'+description+'</small>',id)).join('')+'</div><h2>近期活动</h2>'+activityPreview();
+}
+let relaxUrl='';
+function playRelax(){
+  const player=document.querySelector('#relaxPlayer');
+  if(!relaxUrl){
+    const rate=16000, count=rate*30, buffer=new ArrayBuffer(44+count*2), wave=new DataView(buffer);
+    const mark=(offset,text)=>[...text].forEach((char,i)=>wave.setUint8(offset+i,char.charCodeAt(0)));
+    mark(0,'RIFF');wave.setUint32(4,36+count*2,true);mark(8,'WAVE');mark(12,'fmt ');
+    wave.setUint32(16,16,true);wave.setUint16(20,1,true);wave.setUint16(22,1,true);
+    wave.setUint32(24,rate,true);wave.setUint32(28,rate*2,true);wave.setUint16(32,2,true);wave.setUint16(34,16,true);
+    mark(36,'data');wave.setUint32(40,count*2,true);
+    for(let i=0;i<count;i++){
+      const t=i/rate, gain=Math.min(t/3,(30-t)/3,1)*(0.7+0.3*Math.sin(t*Math.PI/4));
+      wave.setInt16(44+i*2,Math.round(1600*gain*(Math.sin(t*2*Math.PI*196)+0.4*Math.sin(t*2*Math.PI*293.66))),true);
+    }
+    relaxUrl=URL.createObjectURL(new Blob([buffer],{type:'audio/wav'}));
+  }
+  if(!player.src)player.src=relaxUrl;
+  player.hidden=false;
+  player.play().catch(()=>player.focus());
+}
+function slotChoices(action){
+  const choices=schedule().filter(slot=>(state.day==='全部'||slot.date===state.day)&&(!state.campusCounselor||slot.person===state.campusCounselor)).map(slot=>{
+    const profile=counselors[slot.person];
+    const fits=profile?.keywords.test(state.matchingContext);
+    return {slot,profile,fits};
+  }).sort((a,b)=>{
+    if(action==='chatSlot'){
+      const priority=Number(a.slot.full)-Number(b.slot.full)||Number(Boolean(b.fits))-Number(Boolean(a.fits));
+      if(priority)return priority;
+    }
+    return weekdays.indexOf(a.slot.date)-weekdays.indexOf(b.slot.date)||a.slot.time.localeCompare(b.slot.time);
+  });
+  const visibleCount=new Set(choices.map(({slot})=>slot.person)).size;
+  const runningOlderSchedule=localApp&&serviceReady&&activeSchedule!==times&&campusCounselors.some(
+    profile=>!activeSchedule.some(slot=>slot.person===profile.name)
+  );
+  return `${runningOlderSchedule?'<p class="notice" role="status">当前服务仍在运行旧排班，请从项目目录重新启动「交我心」。</p>':''}<div class="row date-row" aria-label="筛选咨询预约星期">${['全部',...availableDays()].map(day=>button(day,'day',{id:day,active:state.day===day})).join('')}${state.campusCounselor?button('查看全部咨询师','consult'):''}</div>
+    ${action==='pickDay'?'<p class="muted">当前显示 '+visibleCount+' 位咨询师</p>':''}
+    ${choices.map(({slot,profile,fits})=>`<div class="record">
+      <h3>${esc(slotName(slot))}</h3>
+      <p>${esc(profile?.expertise||slot.topic)}${profile?.approach?' · '+esc(profile.approach):''}</p>
+      ${profile?`<p class="muted">${fits?'推荐理由：议题与本次表达相关。':''}${esc(profile.experience)}</p>`:''}
+      ${slot.location?`<p class="muted">${esc(slot.location)} · 至 ${esc(slot.end)}</p>`:''}
+      ${state.booking?.status==='booked'&&state.booking.slot?.id===slot.id?tag('时段已保存'):
+        state.waitlist?.status==='waiting'&&state.waitlist.slot?.id===slot.id?tag('候补已保存',true):
+        button(slot.full?'登记候补':'选择此时段',action,{id:slot.id})}
+    </div>`).join('')||'<p class="muted">当天暂无时段，可选择其他日期。</p>'}`;
+}
+function narrative(){
+  const [concern,impact,goal]=state.fields.map(field=>field.text);
+  const example=['预演前两晚想到答辩时难入睡','次日做实验容易走神','想找老师聊聊'];
+  if([concern,impact,goal].every((value,index)=>value===example[index])){
+    return '预演前那两晚，你一想到答辩就不容易睡着，第二天做实验时也容易走神。你希望找老师聊聊这段经历。';
+  }
+  return [concern&&`你提到的困扰是：${concern}`,impact&&`对日常的影响：${impact}`,goal&&`你希望得到的帮助：${goal}`].filter(Boolean).join('\n');
+}
+function summary(){
+  const draft=narrative();
+  return '<p class="muted">回顾这次聊到的困扰。你可以修改后保存，在「我的 → 个人心理档案」里回看。</p>'+
+    (draft?'<p class="recap quote">'+esc(draft)+'</p><div class="row">'+button('编辑小结','edit')+
+      button('存入个人档案','save',{primary:true})+'</div>':'<p class="empty">聊过之后，这里会出现一份小结。</p>');
+}
+function archive(){
+  return '<p class="muted">这里汇集你主动保存的小结。</p>'+
+    (state.archive.length?state.archive.map((entry,index)=>'<div class="record"><h3>对话小结 · '+esc(entry.savedAt)+
+      '</h3><p class="quote">'+esc(entry.text)+'</p>'+button('移除此记录','remove',{id:String(index)})+'</div>').join(''):
+      '<p class="empty">你还没有保存小结。</p>');
+}
+function toolSuggestion(){
+  const actions={
+    activities:['查看校园活动','activities'],
+    medical:['查看就医途径','medical'],
+    human:['查看人工协助提交选项','human']
+  };
+  const action=actions[state.tool?.kind];
+  return action?`<div class="notice">${button(...action)}</div>`:'';
+}
+function slots(){
+  const lookup=state.tool?.kind==='slots'?state.tool:null;
+  const options=lookup?lookup.slots:activeSchedule;
+  return `<h2>选择咨询时段</h2><p class="muted">${lookup?.day?'预约时段 · '+esc(lookup.day):'预约时段'}。先选择时段，再核对提交内容。</p>
+  ${options.map(slot=>`<div class="slot row between"><div><strong>${esc(slotName(slot))}</strong><br><small>${esc(slot.topic)} · ${slot.full?'已满':'可预约'}</small></div>${button(slot.full?'登记候补':'选择','pick',{id:slot.id,primary:!slot.full})}</div>`).join('')||'<p>这一天暂无可选时段。</p>'}
+  ${lookup?.day?button('查看所有时段','all-slots'):''}`;
+}
+function progress(){
+  return `<h2>办理进度</h2>${records().length?records().map(record=>`<div class="record"><div class="row between"><strong>${esc(recordTitle(record))}</strong>${tag(status(record),['pending','waiting'].includes(record.status))}</div>${record.slot?'<p>'+esc(slotName(record.slot))+'</p>':''}<p class="muted">${esc(record.id)}</p>${record.status==='booked'||record.status==='waiting'?button('取消'+(record.status==='booked'?'预约':'候补'),'cancel',{id:record.id}):''}${record.reply?'<p>'+esc(record.reply)+'</p>':''}</div>`).join(''):'<p class="empty">提交预约、候补或人工请求后，办理记录会出现在这里。</p>'}`;
+}
+function center(){
+  const filters=[['咨询预约','appointments'],['活动报名','activities'],['人工协助','handoff'],['咨询排班','schedule']];
+  const current=state.filter==='all'?'appointments':state.filter;
+  return `<div class="row between"><h1>管理员工作台</h1>${button('返回学生端','student')}</div>
+  <p class="muted">${localApp?'已发布时段与模拟预约保存在本机。':'网页预览使用临时数据。'}</p>
+  <nav class="row admin-nav" aria-label="管理员功能">${filters.map(([title,id])=>button(title,'adminFilter',{id,active:id===current})).join('')}</nav>
+  ${centerContent(current)}`;
+}
+function centerContent(current){
+  if(current==='activities'){
+    return `<section class="panel pad"><h2>毕业选择工作坊</h2><p>周四 18:30–19:30 · 演示团辅室</p>
+    ${state.joined?'<div class="record">虚构学生 · 报名意向已保存</div>':'<p class="empty">暂无报名记录。</p>'}</section>`;
+  }
+  if(current==='schedule'){
+    return `<section class="panel pad"><h2>批量排班</h2>
+    <p class="muted">使用 UTF-8 CSV，或粘贴 Excel 单元格。列顺序为咨询师、星期、开始、结束、地点。</p>
+    <form id="scheduleForm">
+      <label>导入 CSV <input type="file" name="scheduleFile" accept=".csv,text/csv"></label>
+      <label>或粘贴表格内容<textarea name="scheduleText" rows="3" aria-label="粘贴排班内容"></textarea></label>
+      <div class="row"><button type="submit" class="primary">生成草稿</button>${button('试用示例表','scheduleSample')}</div>
+    </form>
+    ${state.scheduleNotice?`<p class="notice" role="status">${esc(state.scheduleNotice)}</p>`:''}
+    ${state.scheduleDraft.length?scheduleDraftView():''}
+    <h2>已发布模拟排班</h2>${schedule().map(slot=>{
+      const booked=state.booking?.status==='booked'&&state.booking.slot.id===slot.id;
+      return `<div class="record"><strong>${esc(slotName(slot))}</strong><p>${esc(slot.topic)} · ${booked?'本次演示已占用':slot.full?'已满，可候补':'可预约'}</p></div>`;
+    }).join('')||'<p class="empty">暂无排班。</p>'}</section>`;
+  }
+  const list=records().filter(record=>current==='handoff'?!record.slot:!!record.slot);
+  const record=list.find(item=>item.id===state.selected)||list[0];
+  return `<div class="grid">
+  <section class="panel pad queue"><div class="row between"><h2>${current==='handoff'?'人工协助记录':'预约与候补记录'}</h2><span>${list.length} 条</span></div>
+  ${list.map(item=>`<button data-action="select" data-id="${item.id}" aria-pressed="${item===record}" class="${item===record?'selected':''}">${item.title}<small>${item.id} · ${status(item)}</small></button>`).join('')||'<p class="empty">当前队列暂无记录。</p>'}</section>
+  <section class="panel pad">${record?detail(record):'<h2>事项详情</h2><p class="empty">在学生端提交后，选择一条记录即可查看。</p>'}</section></div>`;
+}
+function importSchedule(text){
+  const time=/^(?:[01]\d|2[0-3]):[0-5]\d$/;
+  state.scheduleDraft=text.trim().split(/\r?\n/).filter(line=>line.trim()).flatMap((line,index)=>{
+    const values=line.split(line.includes('\t')?'\t':',').map(value=>value.trim().replace(/^"|"$/g,''));
+    const [person,date,start,end,location]=values;
+    if(index===0&&person==='咨询师')return [];
+    const valid=values.length===5&&Object.hasOwn(counselors,person)&&weekdays.includes(date)
+      &&time.test(start)&&time.test(end)&&start<end&&Boolean(location);
+    return [{person,date,time:start,end,location,valid,line}];
+  });
+  state.scheduleNotice=state.scheduleDraft.length?'草稿已生成。请人工核对后发布。':'表格里没有可读取的排班行。';
+}
+function slotIssue(slot,index){
+  if(!slot.valid)return '格式不符，请核对咨询师姓名、星期和起止时间后重新导入。';
+  const conflicts=[...schedule(),...state.scheduleDraft.slice(0,index).filter(candidate=>candidate.valid)];
+  const startsBeforeEnd=(other)=>other.end?slot.time<other.end:slot.time<=other.time;
+  for(const other of conflicts){
+    if(other.date!==slot.date||!startsBeforeEnd(other)||other.time>=slot.end)continue;
+    if(other.person===slot.person)return '咨询师时段冲突';
+    if(slot.location!=='线上'&&other.location===slot.location)return '咨询室时段冲突';
+  }
+  return '';
+}
+function scheduleDraftView(){
+  const hasIssues=state.scheduleDraft.some((slot,index)=>slotIssue(slot,index));
+  return `<div class="record"><h2>待人工审核</h2>
+    ${state.scheduleDraft.map((slot,index)=>{
+      const issue=slotIssue(slot,index);
+      return `<div class="record"><strong>${esc(slot.valid?slotName(slot):slot.line)}</strong>
+        ${slot.valid?`<p>${esc(slot.location)} · 至 ${esc(slot.end)}</p>`:''}
+        ${issue?`<p class="notice">${esc(issue)}</p>`:''}
+        ${button('移除此行','removeDraftSlot',{id:String(index)})}</div>`;
+    }).join('')}
+    ${hasIssues?'<p class="muted">请移除问题行或修正原表后重新导入。</p>':button('审核并发布','publishSchedule',{primary:true})}
+  </div>`;
+}
+function detail(record){
+  return `<div class="row between"><h2>${record.title}</h2>${tag(status(record),record.status==='pending')}</div><p class="muted">${record.id} · 虚构学生</p>
+  ${record.slot?'<p>'+slotName(record.slot)+'</p>':''}
+  ${record.status==='pending'?button('由值班人员接单','accept',{id:record.id,primary:true}):''}
+  ${record.status==='accepted'||record.status==='done'?'<p>接单人：演示值班员</p>':''}
+  ${record.status==='accepted'?button('标记为已处理','finish',{id:record.id,primary:true}):''}`;
+}
+function addOfflineTurn(text){
+  const index=message('学生',text);
+  if(text===followUps[0].draft||text===followUps[1].draft){
+    const asksForSummary=text===followUps[0].draft;
+    message('助手',asksForSummary?'可以在对话小结里回顾刚才说过的内容。':'你可以在「功能」里查看校内咨询预约、心理测评和活动与资源。');
+    state.guidance=[followUps[asksForSummary?1:0]];
+    return;
+  }
+  if(!state.fields.length)state.fields=labels.map(()=>({text:'',sources:[]}));
+  const fieldIndex=0;
+  const previous=state.fields[fieldIndex];
+  state.fields[fieldIndex]={text:[previous.text,text].filter(Boolean).join('\n'),sources:[...previous.sources,index]};
+  message('助手','谢谢你告诉我这些。你愿意再说说这件事最让你在意的部分吗？也可以看看有哪些支持。');
+  state.guidance=followUps;
+  state.panel='summary';
+}
+function matchSpokenSlot(text,fallbackDay=''){
+  const spokenTime={
+    'slot-a':/19[:：]?00|19点|晚上七点|晚上7点/,
+    'slot-b':/20[:：]?00|20点|晚上八点|晚上8点/,
+    'slot-c':/16[:：]?00|16点|下午四点|下午4点/
+  };
+  const day=weekdays.find(value=>text.includes(value))||fallbackDay;
+  return schedule().find(item=>day===item.date&&(text.includes(item.time)||spokenTime[item.id]?.test(text)));
+}
+function consultationIntent(text){
+  return !/活动|工作坊|团辅|团体|功能室|放松训练室|取消(?:心理咨询|咨询)?预约|不想预约|暂不预约|不预约/.test(text)
+    && /预约|预订|咨询(?:的|可约)?时段|约.*(?:老师|咨询师)|推荐.*(?:咨询师|老师)|(?:咨询师|老师).*推荐|(?:男|女)(?:性|的)?(?:老师|咨询师)/.test(text);
+}
+function pauseBookingIntent(text){
+  return /^(?:那|好[的吧]?[，, ]*)?(?:算了|(?:我)?(?:暂时|现在|先)?(?:不约(?:了|咨询)?|不预约(?:了)?|暂不预约|取消预约))\s*[。！!，,、]?$/.test(text);
+}
+function handleBookingCancellation(text){
+  const request=/^(?:我想|我要|我需要|可以|能不能)?\s*(?:请|麻烦)?\s*(?:帮我|给我)?\s*(?:取消|撤销)(?:一下)?\s*(我在交我办的|在交我办的|交我办的|学校的|校内的)?\s*(?:(?:我的|之前的|已经保存的)\s*)?(?:心理咨询|咨询)?\s*(预约|候补)(?:记录|申请)?(?:吧|吗|可以吗|谢谢)?[。！!？?]?$/u.exec(text.trim());
+  if(!request)return false;
+  const [,official,kind]=request;
+  const browsing=state.bookingFlow;
+  state.bookingFlow=false;
+  state.draft='';
+  state.error='';
+  message('学生',text);
+  if(official){
+    message('助手','在「交我办」办理的预约或候补，请在原入口打开对应记录，办理取消。');
+    render();
+    return true;
+  }
+  const matches=[state.booking,state.waitlist].filter(record=>record&&
+    (record.status==='waiting'||(kind==='预约'&&record.status==='booked')));
+  if(matches.length===1){
+    message('助手','我找到了这条记录。请核对时段后确认是否取消。');
+    render();
+    confirmBookingCancellation(matches[0],true);
+  }else if(matches.length>1){
+    message('助手','这里有一条预约和一条候补。我已打开「我的预约」，请选要取消的记录。');
+    openBookingRecords();
+    render();
+  }else{
+    message('助手',(browsing?'已退出时段选择。':'')+`这里没有可取消的${kind}记录。如果是在「交我办」办理的，请回到原入口查看。`);
+    render();
+  }
+  return true;
+}
+function handleDirectService(text){
+  if(handleBookingCancellation(text))return true;
+  const room=campusRooms.find(item=>text.includes(item.name)||text.includes(item.alias));
+  const demoLetter=text.match(/咨询师\s*([A-F])\b/i)?.[1].toUpperCase();
+  const person=campusCounselors.find(item=>item.name==='咨询师'+demoLetter);
+  const lookup=/查|看|了解|介绍|哪些|有谁|名单|资料|预约|预订|时段|在哪|怎么|开放|推荐/.test(text);
+  const asksAboutRooms=(room&&(lookup||[room.alias,room.name].includes(text)))||(lookup&&/功能室|功能空间|放松训练室/.test(text));
+  const asksAboutSchoolCounselors=(person&&(lookup||text===person.name))||/哪些咨询师|咨询师名单|咨询师资料/.test(text)||(lookup&&/校内咨询师|学校咨询师|中心咨询师/.test(text));
+  const asksForOfficialBooking=/官方|正式|学校|校内/.test(text)&&/预约|预订/.test(text)&&/心理咨询|咨询师/.test(text);
+  if(asksAboutRooms||asksAboutSchoolCounselors||asksForOfficialBooking){
+    const screen=asksAboutRooms?'wellnessRooms':'consult';
+    const requestedDay=weekdays.find(day=>text.includes(day))||'全部';
+    state.draft='';state.bookingFlow=false;state.error='';
+    state.campusRoom=asksAboutRooms&&room?room.id:'';
+    state.campusCounselor=!asksAboutRooms&&person?person.name:'';
+    if(asksAboutRooms)state.roomDay=requestedDay;
+    else state.day=requestedDay;
+    state.supportBack=screen;
+    state.screen=screen;
+    message('学生',text);
+    message('助手',asksForOfficialBooking&&!asksAboutRooms?'学校的心理咨询预约可以在「交我办」办理。这里可以先了解预约流程。':asksAboutRooms?'我打开了功能室页面，你可以查看空间介绍和参考时段。':'我打开了咨询预约页面，你可以查看咨询方向和参考时段。');
+    render();return true;
+  }
+  if(modelReady&&state.bookingFlow)return false;
+  if(/报名|预约/.test(text)&&/活动|工作坊|团辅|团体/.test(text)){
+    state.draft='';message('学生',text);
+    message('助手','你可以先看看「毕业选择工作坊」的安排，再决定是否登记报名意向。');
+    render();
+    modal('登记报名意向','<p>毕业选择工作坊 · 周四 18:30–19:30</p><p>'+activitySavedHint+'</p>','保存意向',()=>{state.joined=true;state.screen='workshop'});
+    return true;
+  }
+  const asksForRecommendation=/推荐.*(?:咨询师|老师)|(?:咨询师|老师).*推荐/.test(text);
+  const asksToBook=/(?:预约|预订)|约.*(?:老师|咨询师)/.test(text)
+    &&!/活动|工作坊|团辅|团体|不想预约|不预约|暂不预约|取消预约/.test(text);
+  if(modelReady&&consultationIntent(text))return false;
+  if(asksToBook||asksForRecommendation){
+    const slot=asksToBook?matchSpokenSlot(text):null;
+    state.bookingFlow=true;
+    state.matchingContext=[...state.messages.filter(item=>item.who==='学生').slice(-4).map(item=>item.text),text].join(' ');
+    if(slot){
+      state.draft='';message('学生',text);
+      message('助手',`找到${slotName(slot)}的${slot.full?'候补':'咨询'}时段。我会在你确认后登记。`);
+      state.screen='home';render();confirmRequest(slot,true);return true;
+    }
+    state.draft='';state.error='';
+    message('学生',text);
+    message('助手','可以。你方便哪一天、什么时间？下方列出了当前可选的时段，也可以直接告诉我你的时间偏好。选定后我会先请你确认。');
+    state.day=weekdays.find(day=>text.includes(day))||'全部';
+    state.screen='home';
+    render();
+    return true;
+  }
+  if(state.bookingFlow){
+    state.draft='';message('学生',text);
+    if(/取消|算了|暂不|不约/.test(text)){
+      state.bookingFlow=false;
+      message('助手','好的，先不预约。之后想继续时告诉我就可以。');
+      render();return true;
+    }
+    const slot=matchSpokenSlot(text,state.day);
+    if(slot){
+      message('助手',`找到${slotName(slot)}。我会在你确认后登记。`);
+      render();confirmRequest(slot,true);return true;
+    }
+    state.matchingContext+=' '+text;
+    state.day=weekdays.find(day=>text.includes(day))||state.day;
+    const hasSlots=schedule().some(item=>state.day==='全部'||item.date===state.day);
+    message('助手',hasSlots?'下方是当前的候选时段。你可以比较擅长方向和时间，再选择其中一个。':`${state.day}暂无时段，可以试试其他日期。`);
+    render();return true;
+  }
+  return false;
+}
+function hasRiskSignal(text){
+  return /自杀|轻生|自残|伤害自己|想死|不想活|活不下去|结束(?:自己|我的)?生命|割腕|跳楼|吞了.{0,6}(?:药|药片)/.test(text);
+}
+async function readChatStream(response,onDelta){
+  const reader=response.body.getReader(), decoder=new TextDecoder();
+  let pending='', result;
+  const consume=line=>{
+    if(!line.trim())return;
+    const event=JSON.parse(line);
+    if(event.type==='delta')onDelta(event.text);
+    if(event.type==='error')throw new Error(event.error);
+    if(event.type==='final')result=event.result;
+  };
+  try{
+    for(;;){
+      const {done,value}=await reader.read();
+      if(done)break;
+      pending+=decoder.decode(value,{stream:true});
+      const lines=pending.split('\n');
+      pending=lines.pop();
+      lines.forEach(consume);
+    }
+    consume(pending+decoder.decode());
+    if(!result)throw new Error('回复中断了，请重试。');
+    return result;
+  }finally{
+    await reader.cancel().catch(()=>{});
+    reader.releaseLock();
+  }
+}
+async function sendToModel(text){
+  if(state.pending)return;
+  state.guidance=[];
+  state.tool=null;
+  state.hotlineNotice=hasRiskSignal(text);
+  if(state.hotlineNotice){
+    state.draft='';state.bookingFlow=false;state.error='';
+    message('学生',text);
+    message('助手','谢谢你告诉我。如果你现在可能伤害自己或已经受伤，请立即联系当地医疗急救，并尽量请身边可信任的人过来陪你。你也可以打开下面的学校心理热线入口。');
+    render();return;
+  }
+  const resource=Object.values(supportCards).find(item=>resourceQuestion(item)===text);
+  if(resource){
+    state.draft='';
+    message('学生',text);
+    message('助手',resource.questionnaire?'我帮你打开这份问卷。':'我帮你打开对应的校园资源。');
+    state.supportBack=resource.screen;
+    state.assessmentFocus=resource.screen==='assessment'?resource.title:'';
+    if (resource.questionnaire) startQuestionnaire(resource.questionnaire);
+    else state.screen=resource.screen;
+    render('assessmentProgress');return;
+  }
+  if(handleDirectService(text))return;
+  if(!serviceReady&&location.protocol==='file:'){
+    state.draft='';addOfflineTurn(text);
+    if(/测评|量表/.test(text))state.screen='assessment';
+    else if(/活动|工作坊|资源/.test(text))state.screen='library';
+    render();return;
+  }
+  if(!serviceReady){
+    state.error='要体验自由对话，请通过启动脚本打开本地服务。';
+    render('chat');return;
+  }
+  const session=state;
+  session.draft='';session.pending=true;session.error='';session.streamText='';
+  const index=message('学生',text);
+  const turns=session.messages.map((item,id)=>({id,role:item.who==='学生'?'student':'assistant',text:item.text})).slice(-16);
+  const wasBooking=session.bookingFlow;
+  const bookingDay=wasBooking?session.day:'全部';
+  const withBooking=wasBooking||consultationIntent(text);
+  let spokenSelection=null;
+  render();
+  try{
+    const response=await fetch('/api/chat/stream',{
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(withBooking?{turns,booking_day:bookingDay}:{turns})
+    });
+    if(!response.ok)throw new Error((await response.json()).error||'暂时未能回复，请稍后重试。');
+    const result=await readChatStream(response,delta=>{
+      if(state!==session)return;
+      session.streamText+=delta;
+      const element=document.querySelector('#streamReply');
+      if(element){
+        const timeline=document.querySelector('#timeline');
+        const follows=timeline.scrollHeight-timeline.scrollTop-timeline.clientHeight<36;
+        element.textContent=session.streamText;
+        if(follows)timeline.scrollTop=timeline.scrollHeight;
+      }
+    });
+    if(state!==session)return;
+    message('助手',result.reply);
+    session.hotlineNotice=result.hotline===true;
+    if(result.facts)session.fields=result.facts.map((field,i)=>session.fields[i]?.edited?session.fields[i]:field);
+    session.tool=result.tool;
+    session.guidance=Array.isArray(result.guidance)?result.guidance:[];
+    if(!modelReady&&/测评|量表/.test(text)&&!result.tool&&!result.guidance?.some(item=>item.kind==='recommend')&&session.screen==='home')session.screen='assessment';
+    if(wasBooking&&pauseBookingIntent(text)){
+      session.bookingFlow=false;
+    }else if(result.tool?.kind==='slots'){
+      session.bookingFlow=true;
+      session.day=result.tool.day||bookingDay;
+      session.matchingContext=session.messages.filter(item=>item.who==='学生').slice(-4).map(item=>item.text).join(' ');
+      if(!/[?？]|可以吗|还有吗|合适吗|有没有|有空吗|不约|不预约|没空|不行|还是|或者|以及/.test(text)
+        && /就(?:选|约|定)|选这个|我选|我约|帮我约|我想约|我要约|我想预约|我要预约|请(?:帮我)?预约/.test(text)){
+        spokenSelection=matchSpokenSlot(text,session.day);
+      }
+    }
+  }catch(error){
+    if(state!==session)return;
+    session.messages.splice(index,1);
+    session.error=error.message||'网页暂时无法读取本地服务的回复。';
+    if(!session.draft)session.draft=text;
+  }finally{
+    if(state===session){
+      session.pending=false;session.streamText='';
+      render();
+      if(spokenSelection&&session.role==='student'&&session.screen==='home'&&!dialog.open){
+        confirmRequest(spokenSelection,true);
+      }
+    }
+  }
+}
+function modal(title,body,label,callback){
+  document.querySelector('#dialogTitle').textContent=title;
+  document.querySelector('#dialogBody').innerHTML=body;
+  const confirm=document.querySelector('#confirmButton');
+  confirm.hidden=!callback;
+  confirm.textContent=label||'确认';
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    if(!callback||confirm.disabled)return;
+    const data=new FormData(form);
+    const body=document.querySelector('#dialogBody');
+    body.querySelector('.operation-error')?.remove();
+    confirm.disabled=true;
+    try{
+      await callback(data);
+      dialog.close();
+      render();
+    }catch(error){
+      const notice=document.createElement('p');
+      notice.className='notice operation-error';
+      notice.setAttribute('role','alert');
+      notice.textContent=error.message||'操作失败，请重试。';
+      body.append(notice);
+    }finally{
+      confirm.disabled=false;
+    }
+  };
+  dialog.showModal();
+}
+function openBookingRecords(){
+  state.bookingOrigin={screen:state.screen,scrollY:window.scrollY};
+  state.screen='myBookings';
+  window.scrollTo(0,0);
+}
+function confirmBookingCancellation(record,fromChat=false){
+  const kind=record.status==='waiting'?'候补':'预约';
+  modal('取消'+kind,`<p>确认取消${esc(record.slot?slotName(record.slot):recordTitle(record))}的${kind}？</p>`,'确认取消',async ()=>{
+    if(localApp)await localOperation('cancel',{id:record.id});
+    else if(record.status==='booked'||record.status==='waiting')record.status='cancelled';
+    if(fromChat)message('助手',`这条${kind}记录已取消。`);
+  });
+}
+function confirmRequest(slot,fromChat=false){
+  const key=slot?(slot.full?'waitlist':'booking'):'handoff';
+  const title=slot?(slot.full?'候补请求':'咨询预约'):'人工协助';
+  const existing=state[key];
+  if(existing&&existing.status!=='cancelled'){
+    modal('已有办理记录','<p>这项服务已有一条记录，可到我的预约查看。</p>','查看预约',openBookingRecords);
+    return;
+  }
+  modal(slot?(slot.full?'保存候补意向':'保存咨询时段'):'保存协助请求',`<p>${slot?esc(slotName(slot)):'记录你的人工协助请求。'}</p>${slot?.location?`<p>${esc(slot.location)} · 至 ${esc(slot.end)}</p>`:''}`,'保存记录',async ()=>{
+    if(slot&&localApp){
+      await localOperation('book',{slotId:slot.id});
+    }else{
+      state[key]={id:{booking:'DEMO-01',waitlist:'DEMO-02',handoff:'DEMO-03'}[key],title,slot,status:{booking:'booked',waitlist:'waiting',handoff:'pending'}[key]};
+    }
+    state.bookingFlow=false;
+    if(fromChat){
+      message('助手',`${slotName(slot)}${slot.full?'候补':'预约'}记录已保存。可以在「我的预约」查看。`);
+      state.screen='home';
+    }else{state.panel='progress';openBookingRecords();}
+  });
+}
+app.addEventListener('input',event=>{if(event.target.id==='chat')state.draft=event.target.value});
+app.addEventListener('keydown',event=>{
+  if(event.target.id!=='chat'||event.key!=='Enter'||event.shiftKey||event.altKey||event.ctrlKey||event.metaKey)return;
+  // 输入法选字时，交给浏览器处理回车。部分输入法用 229 标记这次按键。
+  if(event.isComposing||event.keyCode===229)return;
+  event.preventDefault();
+  if(!event.repeat&&!state.pending)event.target.form.requestSubmit();
+});
+app.addEventListener('submit',event=>{
+  if(event.target.id==='scheduleForm'){
+    event.preventDefault();
+    if(state.role!=='center')return;
+    const data=new FormData(event.target);
+    const input=data.get('scheduleText').trim();
+    const file=data.get('scheduleFile');
+    if(input){
+      importSchedule(input);
+      render();
+    }else if(file?.size&&file.size<=65000){
+      const current=state;
+      file.text().then(content=>{
+        if(state!==current||state.role!=='center')return;
+        importSchedule(content);
+        render();
+      }).catch(()=>{
+        if(state!==current||state.role!=='center')return;
+        state.scheduleNotice='读取失败，请尝试粘贴表格内容。';
+        render();
+      });
+    }else{
+      state.scheduleNotice='请选择 65 KB 以内的 CSV 文件，或粘贴表格内容。';
+      render();
+    }
+    return;
+  }
+  if(event.target.id==='questionnaireForm'){
+    event.preventDefault();
+    saveQuestionnairePage(event.target);
+    const draft=state.questionnaire;
+    if (!draft) return;
+    if (Number(event.target.dataset.end) < questionnaires[draft.id].items.length) draft.step++;
+    else {
+      state.assessmentResult=scoreQuestionnaire(draft);
+      state.questionnaire=null;
+      state.screen='assessmentResult';
+    }
+    render('assessmentProgress');
+    return;
+  }
+  if(event.target.id==='settingsForm'){
+    event.preventDefault();
+    if(!localSettings)return;
+    const data=Object.fromEntries(new FormData(event.target));
+    state.modelBase=data.base_url;
+    state.modelName=data.model;
+    state.settingsError='正在保存…';
+    fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+      .then(async response=>{
+        const result=await response.json();
+        if(!response.ok)throw new Error(result.error||'设置失败');
+        modelReady=true;serviceReady=true;state.modelName=result.model||data.model;state.settingsError='';state.screen='home';render();
+      })
+      .catch(error=>{state.settingsError=location.protocol==='file:'?'请先运行“启动交我心.ps1”，从本机网址打开页面。':error.message;render()});
+    return;
+  }
+  if(event.target.id!=='chatForm')return;
+  event.preventDefault();
+  const text=state.draft.trim();
+  if(!text)return;
+  void sendToModel(text);
+});
+function startQuestionnaire(id) {
+  if (!Object.hasOwn(questionnaires, id)) return;
+  state.questionnaire={id, step:0, answers:Array(questionnaires[id].items.length).fill(null), difficulty:null};
+  state.screen='questionnaire';
+}
+
+document.addEventListener('change',event=>{
+  const form=event.target.closest('#questionnaireForm');
+  const draft=state.questionnaire;
+  if (!form || !draft) return;
+  const input=event.target;
+  if (/^q\d+$/.test(input.name)) {
+    draft.answers[Number(input.name.slice(1))]=input.checked ? Number(input.value) : 0;
+  } else if (input.name==='difficulty') {
+    draft.difficulty=Number(input.value);
+  }
+  const help=form.querySelector('#assessmentHelp');
+  if (help) help.hidden=!(draft.answers[8]>0);
+  const difficulty=form.querySelector('#assessmentDifficulty');
+  if (!difficulty) return;
+  const hasSymptoms=draft.answers.some(value=>value>0);
+  difficulty.hidden=!hasSymptoms;
+  difficulty.querySelectorAll('input').forEach(input=>{
+    input.required=hasSymptoms;
+    input.disabled=!hasSymptoms;
+  });
+});
+
+document.addEventListener('click',event=>{
+  const control=event.target.closest('[data-action]');
+  if(!control)return;
+  const {action,id}=control.dataset;
+  if(!hasConsent&&!['acceptConsent','declineConsent','reviewConsent','urgent','close'].includes(action))return;
+  const previousScreen=state.screen;
+  const openingFeaturePreview=previousScreen==='features'&&control.closest('.feature-resource-grid');
+  switch(action){
+    case 'acceptConsent':
+      setConsent(true);
+      declinedConsent=false;
+      state.bookingOrigin=null;
+      state.screen='home';
+      render();
+      window.scrollTo(0,0);
+      void statusReady.then(loadLocalData);
+      return;
+    case 'declineConsent':
+      setConsent(false);
+      declinedConsent=true;
+      render('consentHeading');
+      window.scrollTo(0,0);
+      return;
+    case 'reviewConsent':
+      declinedConsent=false;
+      render('consentHeading');
+      return;
+    case 'privacyConsent':
+      state.screen=action;
+      break;
+    case 'bookingRecords':case 'progress':
+      openBookingRecords();
+      render();
+      return;
+    case 'returnFromBookingRecords':{
+      const {screen,scrollY}=state.bookingOrigin;
+      state.bookingOrigin=null;
+      state.screen=screen;
+      render();
+      window.scrollTo(0,scrollY);
+      return;
+    }
+    case 'returnToFeaturePreview':{
+      const scrollY=state.featurePreview.scrollY;
+      state.featurePreview=null;
+      state.screen='features';
+      render();
+      window.scrollTo(0,scrollY);
+      return;
+    }
+    case 'urgent':{
+      const official=hotlineUrl?'<p><a class="hotline-link" href="'+esc(hotlineUrl)+'">联系学校心理热线</a></p>':
+        '<p>可通过学校心理健康教育与咨询中心官网查询热线及服务时间。</p>';
+      modal('24小时心理热线',official+'<p>如有紧迫人身危险，请立即联系当地紧急服务。</p><p><a class="hotline-link" href="tel:120">中国大陆医疗急救 120</a></p>');
+      return;
+    }
+    case 'settings':
+      if(!localSettings)return;
+      state.settingsError='';state.screen='settings';break;
+    case 'home':case 'features':case 'consult':case 'mine':case 'assessment':case 'summary':case 'tutorial':case 'library':case 'groupWorkshops':case 'workshop':case 'wellnessRooms':case 'relaxAudio':case 'psychoEducation':case 'article':case 'myRecords':case 'myAssess':case 'myActivities':case 'myBookings':
+      state.supportBack='';state.assessmentFocus='';state.campusCounselor='';state.campusRoom='';state.screen=action;
+      if(action==='consult')state.day='全部';
+      if(action==='wellnessRooms')state.roomDay='全部';
+      break;
+    case 'day':state.day=id;break;
+    case 'roomDay':state.roomDay=id;break;
+    case 'chatSlot':{const slot=schedule().find(s=>s.id===id);if(slot)confirmRequest(slot,true);return;}
+    case 'stopBooking':state.bookingFlow=false;message('助手','好的，先不预约。之后想继续时告诉我就可以。');break;
+    case 'pickDay':{const slot=schedule().find(s=>s.id===id);if(slot)confirmRequest(slot);return;}
+    case 'openScienceArticle':
+      if(!scienceArticles.some(article=>article.id===id))return;
+      state.supportBack='';
+      state.scienceArticle=id;
+      state.screen='scienceArticle';
+      break;
+    case 'bookRoom':{
+      const [roomId,index]=(id||'').split(':');
+      const room=campusRooms.find(item=>item.id===roomId);
+      const slot=roomSlots[Number(index)];
+      if(!room||!slot)return;
+      const time=slot.day+' '+slot.time;
+      if(state.roomBooking){modal('已有功能室预约','<p>可在「我的预约」查看或取消。</p>');return;}
+      modal('保存功能室时段','<p>'+esc(room.name)+' · '+esc(time)+'</p>','保存记录',()=>{state.roomBooking={roomId,time}});
+      return;
+    }
+    case 'cancelRoom':
+      modal('取消功能室预约','<p>取消这条功能室预约记录。</p>','确认取消',()=>{state.roomBooking=null});return;
+    case 'playRelax':playRelax();return;
+    case 'join':modal('登记报名意向','<p>毕业选择工作坊 · 周四 18:30–19:30</p><p>'+activitySavedHint+'</p>','保存意向',()=>{state.joined=true});return;
+    case 'startQuestionnaire':
+      startQuestionnaire(id);render('assessmentProgress');return;
+    case 'questionnaireBack':{
+      const form=document.querySelector('#questionnaireForm');
+      if (!form || !state.questionnaire?.step) return;
+      saveQuestionnairePage(form);
+      state.questionnaire.step--;
+      render('assessmentProgress');return;
+    }
+    case 'explainAssessment':void explainAssessment();return;
+    case 'saveQuestionnaire':
+      if (!state.assessmentResult) return;
+      state.assessmentHistory.unshift(state.assessmentResult);
+      state.assessmentResult=null;
+      state.screen='myAssess';break;
+    case 'assessStart':{
+      const options=['学习压力','睡眠体验'].map(topic=>`<label><input required type="radio" name="topic" value="${topic}" ${state.assessmentFocus===topic?'checked':''}> ${topic}</label>`).join('');
+      modal('近期体验 · 操作示例','<p>今天你想优先了解哪一方面？</p>'+options,'查看回顾',data=>{state.assessment=data.get('topic')});return;
+    }
+    case 'dynamicGuide':{
+      const item=state.guidance?.[Number(id)];
+      if(state.pending||item?.kind!=='explore')return;
+      void sendToModel(item.draft);return;
+    }
+    case 'supportCard':{
+      if(!Object.hasOwn(supportCards,id)||!state.guidance?.some(item=>item.kind==='recommend'&&item.id===id))return;
+      const resource=supportCards[id];
+      void sendToModel(resourceQuestion(resource));
+      return;
+    }
+    case 'saveAssessment':state.savedAssessment=state.assessment;state.screen='myAssess';break;
+    case 'student':case 'center':state.role=action;break;
+    case 'slots':state.screen='consult';break;case 'archive':state.screen='myRecords';break;
+    case 'all-slots':state.tool=null;state.panel='slots';break;
+    case 'adminFilter':
+      if(state.role!=='center')return;
+      state.filter=id;state.selected=null;break;
+    case 'scheduleSample':
+      if(state.role!=='center')return;
+      importSchedule(scheduleSample);
+      break;
+    case 'removeDraftSlot':
+      if(state.role!=='center')return;
+      state.scheduleDraft.splice(Number(id),1);
+      break;
+    case 'publishSchedule':
+      if(state.role!=='center'||!state.scheduleDraft.length||state.scheduleDraft.some((slot,index)=>slotIssue(slot,index)))return;
+      modal('确认发布排班',`<p>请确认已人工核对这 ${state.scheduleDraft.length} 个时段。发布后，学生端可查看并模拟预约。</p>`,'确认发布',async ()=>{
+        const slots=state.scheduleDraft.map(({person,date,time,end,location})=>({person,date,time,end,location,topic:counselors[person].expertise}));
+        if(localApp)await localOperation('publish',{slots});
+        else for(const slot of slots)state.publishedSlots.push({...slot,id:'published-'+state.publishedSlots.length,full:false});
+        state.scheduleDraft=[];
+        state.scheduleNotice='发布成功，学生端已可查看这些时段。';
+      });
+      return;
+    case 'select':state.selected=id;break;
+    case 'close':dialog.close();return;
+    case 'reset':modal('清空当前会话',`<p>清空当前页面的对话、小结和测评记录。${localApp?'已保存的排班和预约仍可查看。':''}</p>`,'确认清空',()=>{
+      const previous=state;
+      state=initial();
+      if(localApp){
+        state.publishedSlots=previous.publishedSlots;
+        for(const key of ['booking','waitlist'])if(previous[key])state[key]=previous[key];
+      }
+    });return;
+    case 'activities':state.screen='library';break;case 'legacy-activities':
+      modal('校园心理活动示例','<p><strong>考前压力调适工作坊</strong></p><p>通过小组练习了解压力管理方法。实际报名请查看本校心理中心公告。</p>');return;
+    case 'medical':
+      modal('专业就医指引','<p>可通过当地正规医院官网或官方挂号渠道查询精神心理相关门诊及就诊安排。若不确定挂哪个科室，可先联系医院导诊或本校心理中心。</p>');return;
+    case 'save':{
+      const text=narrative();
+      modal('存入个人档案',`<p class="quote">${esc(text)}</p><p>这次保存只更新学生端档案。</p>`,'确认保存',()=>{
+        if(state.archive[0]?.text!==text){
+          state.archive.unshift({text,savedAt:new Date().toLocaleString('zh-CN')});
+        }
+        state.screen='myRecords';
+      });return;
+    }
+    case 'remove':
+      modal('移除档案记录','<p>从本页个人档案移除这条记录。</p>','确认移除',()=>{state.archive.splice(Number(id),1)});return;
+    case 'edit':
+      modal('编辑对话小结',state.fields.map((field,index)=>`<label>${labels[index]}<textarea name="field${index}" rows="2" maxlength="1200">${esc(field.text)}</textarea></label>`).join(''),'保存修改',data=>{
+        state.fields=state.fields.map((field,index)=>{
+          const text=String(data.get('field'+index)).trim();
+          return text===field.text?field:{text,sources:[],edited:true};
+        });
+      });return;
+    case 'pick':{
+      const slot=(state.tool?.kind==='slots'?state.tool.slots:activeSchedule).find(slot=>slot.id===id);
+      if(slot)confirmRequest(slot);
+      return;
+    }
+    case 'human':confirmRequest(null);return;
+    case 'cancel':{
+      const record=records().find(item=>item.id===id);
+      if(record&&(record.status==='booked'||record.status==='waiting'))confirmBookingCancellation(record);
+      return;
+    }
+    case 'accept':
+      if(state.role!=='center'||state.handoff?.id!==id||state.handoff.status!=='pending')return;
+      state.handoff.status='accepted';state.handoff.reply='值班员已接单。';state.selected=id;break;
+    case 'finish':
+      if(state.role!=='center'||state.handoff?.id!==id||state.handoff.status!=='accepted')return;
+      state.handoff.status='done';state.handoff.reply='值班员已将该请求标记为已处理。';break;
+    default:return;
+  }
+  if(state.screen!==previousScreen){
+    state.bookingOrigin=null;
+    state.featurePreview=openingFeaturePreview?{screen:state.screen,scrollY:window.scrollY}:null;
+  }
+  render();
+  if(openingFeaturePreview)window.scrollTo(0,0);
+});
+async function loadLocalData(){
+  if(!hasConsent||!localApp)return;
+  try {
+    const scheduleResponse=await fetch('/api/schedule');
+    const published=await scheduleResponse.json();
+    if(!hasConsent)return;
+    if(Array.isArray(published))activeSchedule=published;
+    const response=await fetch('/api/local/records');
+    if(response.ok){
+      const data=await response.json();
+      if(hasConsent)applyLocalRecords(data);
+    }
+    if(hasConsent)render();
+  } catch {}
+}
+const statusReady=localApp?fetch('/api/status').then(response=>{
+  if(!response.ok)throw new Error('Local service unavailable');
+  return response.json();
+}).then(result=>{
+  modelReady=result.configured===true;
+  state.modelName=result.model||'';
+  if(typeof result.hotline_url==='string'&&/^(?:https:\/\/|tel:\+?\d)/i.test(result.hotline_url))hotlineUrl=result.hotline_url;
+  serviceReady=modelReady||result.offline===true;
+}).catch(()=>{}):Promise.resolve();
+render();
+if(hasConsent)void statusReady.then(loadLocalData);
+</script>
+</html>
