@@ -1,3 +1,5 @@
 openjiuwen==0.1.21
 fastmcp==2.14.7
 mcp>=1.26,<2
+fastapi>=0.115,<1
+uvicorn>=0.30,<1

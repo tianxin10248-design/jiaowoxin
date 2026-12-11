@@ -1,44 +1,56 @@
-# 交我心应用原型 Demo
+# 交我心校园心理服务助手
 
-这是「交我心」校园心理服务应用原型的可上传源码包。项目包含学生端网页、Python 本地服务、咨询时段查询工作流和本地演示数据。
+当前默认启动完整版：心理支持对话、心理测评、咨询师资料与排班快照、校方官方预约入口、活动与资源。模拟咨询预约已移除；查看老师后直接进入学校平台办理。
 
-## 快速启动
+## 本地启动
 
-### Windows
+使用 Python 3.12，在项目目录运行：
 
-1. 安装 Python 3.12。
-2. 在本目录打开 PowerShell，创建环境并安装依赖：
-
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```sh
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+DEMO_PORT=8767 .venv/bin/python start_jiaowoxin.py
 ```
 
-3. 双击 `双击启动交我心.bat`，或运行：
+已安装依赖时只需最后一行。打开 http://127.0.0.1:8767/ 。默认不指定 DEMO_PORT 时尝试 8765、8766 或空闲端口，以启动窗口打印的地址为准。
 
-```powershell
-.\启动交我心.ps1
+Windows 可双击“双击启动交我心.bat”，或运行“启动交我心.ps1”。“配置并启动模型.ps1”也使用同一入口，不再要求逐次输入 API。
+
+## 学校模型配置
+
+默认服务地址为 `https://models.sjtu.edu.cn/api/v1`，模型为 `deepseek-chat`。服务自动读取本机 `交我心数据/model_config.json`，或使用维护人员设置的 LLM_BASE_URL、LLM_MODEL、LLM_API_KEY 环境变量。网页不提供模型配置表单。
+
+私密文件格式（仅占位符）：
+
+```json
+{"base_url":"https://models.sjtu.edu.cn/api/v1","model":"deepseek-chat","key":"在服务器私下填写密钥"}
 ```
 
-4. 浏览器打开 `http://127.0.0.1:8765/`。
+私密配置被 Git 忽略；不要将真实密钥写进源码、前端或分享包。新电脑或服务器需单独配置一次，之后重启自动加载。没有有效配置或请求失败时显示错误，不使用固定模板冒充模型回复。
 
-如果暂时没有模型接口，可以直接双击 `心理中心智能体交互原型.html` 浏览预设交互；完整对话需要启动本地 Python 服务。
+## 咨询师资料
 
-## 模型配置
+`school_consultation_snapshot.json` 收录 2026-12-11 核对的 42 位咨询师和 87 个具体时段。首页聊天可以查询资料；「功能 → 咨询师资料与排班」显示完整目录、筛选和官方预约链接。排班是快照，当前名额以校方系统为准。应用不会提交、占用或确认学校号源。
 
-在应用内配置兼容 OpenAI Chat Completions 的模型基础地址、模型 ID 和 API Key。也可以在启动服务前设置 `LLM_BASE_URL`、`LLM_MODEL` 和 `LLM_API_KEY` 环境变量。不要把真实密钥写入代码或提交到 GitHub。
+首页输入的消息统一经 openJiuwen 调用大模型，不再按关键词直接生成排班表或固定话术。服务端将全部咨询师的结构化资料、采集日期和近期对话提供给模型，让它按需要解释老师推荐和排班追问。功能页仍使用结构化查询展示目录。资料读取失败时模型会收到缺失说明；模型服务异常时显示错误，不冒充生成回答。紧急支持入口可独立显示，不替换模型正文。
 
-## openJiuwen 工作流
+## 验证
 
-咨询时段问答使用 openJiuwen Agent Core 的 `Runner` 执行“读取排班 → 生成回复”工作流。学生选择时段后仍需在页面中核对并确认，模型文字不能直接改变预约状态。详见 `openJiuwen接入说明.md`。
+```sh
+.venv/bin/python -m unittest test_chat_model test_model_settings test_school_consultation test_public
+node --test test_chat_stream.cjs
+```
 
-## 目录说明
+更新和验收详情见 `docs/本轮更新-移除模拟预约与默认模型.md`。
 
-- `心理中心智能体交互原型.html`：网页原型
-- `启动模型演示.py`：本地服务入口
-- `jiaowoxin_workflow.py`：openJiuwen 工作流
-- `local_service_store.py`：本地记录存储
-- `交我心数据/服务记录.json`：空的初始演示数据
-- `交我心首页设计示意.png`：界面示意图
+## 独立公开服务指南
 
-本包不包含虚拟环境、缓存、日志、历史版本和个人服务记录。
+`public_app.py` 和 Dockerfile 保留为独立的公开资料问答版本，不是上述完整版。它不需要模型密钥，模拟预约路由也已移除：
+
+```sh
+.venv/bin/python -m uvicorn public_app:app --host 127.0.0.1 --port 8765 --no-access-log
+docker build -t jiaowoxin-guide .
+docker run --rm -p 127.0.0.1:8765:8765 jiaowoxin-guide
+```
+
+本轮没有部署云主机或推送 GitHub。

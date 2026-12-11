@@ -1,0 +1,99 @@
+import importlib.util
+import io
+import json
+from email.message import Message
+from pathlib import Path
+import unittest
+from datetime import datetime
+from zoneinfo import ZoneInfo
+from unittest.mock import patch
+
+import school_consultation
+
+spec = importlib.util.spec_from_file_location('jwx_chat_server', Path(__file__).with_name('启动模型演示.py'))
+server = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(server)
+
+
+class ChatModelTests(unittest.TestCase):
+    def test_calendar_resolves_next_thursday(self):
+        context = school_consultation.model_context(datetime(2026, 12, 11, tzinfo=ZoneInfo('Asia/Shanghai')))
+        self.assertEqual(context['calendar']['下周']['周四'], '2026-12-17')
+        self.assertEqual(context['calendar']['下周']['周五'], '2026-12-18')
+
+    def post(self, text, *, stream=True, configured=True):
+        handler = object.__new__(server.Handler)
+        handler.path = '/api/chat/stream' if stream else '/api/chat'
+        payload = json.dumps({'turns': [{'id': 0, 'role': 'student', 'text': text}]}).encode()
+        handler.headers = Message()
+        handler.headers['Content-Type'] = 'application/json'
+        handler.headers['Content-Length'] = str(len(payload))
+        handler.rfile, handler.wfile = io.BytesIO(payload), io.BytesIO()
+        handler.local_request = lambda: True
+        handler.send_response = lambda *args: None
+        handler.send_header = lambda *args: None
+        handler.end_headers = lambda: None
+        handler.send_json = lambda status, result: handler.wfile.write(json.dumps(result).encode())
+        reply = '这是模型根据本轮需要生成的回答。'
+
+        def completion(config, payload, emit=None):
+            if emit:
+                emit({'type': 'delta', 'text': reply})
+            return json.dumps({'reply': reply, 'action': 'none', 'guidance': []})
+
+        with patch.object(server, 'configured', return_value=configured), \
+             patch.object(server, 'run_support_workflow', side_effect=lambda callback: callback()), \
+             patch.object(server, 'query_consultation', side_effect=AssertionError('Chat used prewritten directory answer')), \
+             patch.object(server, 'request_completion', side_effect=completion) as model:
+            handler.do_POST()
+        return handler.wfile.getvalue().decode(), model
+
+    def test_all_chat_topics_call_model(self):
+        for text in ('我想找一位擅长解决学业焦虑的老师，有没有什么推荐？',
+                     '那她下周四有号吗？', '我想预约心理咨询', '今天课程展示让我有点紧张',
+                     '我没有伤害自己的想法，只想聊聊课程安排'):
+            for stream in (True, False):
+                with self.subTest(text=text, stream=stream):
+                    output, model = self.post(text, stream=stream)
+                    model.assert_called_once()
+                    if stream:
+                        frames = [json.loads(line) for line in output.splitlines()]
+                        self.assertEqual(frames[0]['text'], frames[-1]['result']['reply'])
+                    else:
+                        self.assertIn('模型根据本轮', json.loads(output)['reply'])
+
+    def test_missing_model_is_error_not_fake_reply(self):
+        output, model = self.post('想找老师预约', configured=False)
+        model.assert_not_called()
+        event = json.loads(output)
+        self.assertEqual(event['type'], 'error')
+        self.assertNotIn('reply', event)
+
+    def test_model_receives_history_and_all_counselors(self):
+        turns = [{'id': 0, 'role': 'student', 'text': '我想了解学业压力相关的老师'},
+                 {'id': 1, 'role': 'assistant', 'text': '你有校区偏好吗？'},
+                 {'id': 2, 'role': 'student', 'text': '闵行，还有其他的吗？'}]
+        with patch.object(server, 'request_completion', return_value='{"reply":"可以一起看看资料。"}') as model:
+            server.generate(turns)
+        payload = model.call_args.args[1]
+        context = json.loads(payload['messages'][1]['content'])
+        self.assertEqual(context['conversation'], turns)
+        data = context['school_consultation']
+        original = school_consultation.catalog()
+        self.assertEqual([p['name'] for p in data['counselors']], [p['name'] for p in original['counselors']])
+        self.assertFalse(data['live'])
+        self.assertEqual(data['observed_on'], original['observed_on'])
+        self.assertNotIn('reply', data)
+        self.assertEqual(sum(len(p['slots']) for p in data['counselors']), 87)
+
+    def test_missing_snapshot_does_not_stop_conversation(self):
+        with patch.object(school_consultation, 'catalog', side_effect=OSError('unavailable')), \
+             patch.object(server, 'request_completion', return_value='{"reply":"资料暂时无法读取，但我们可以继续聊。"}') as model:
+            result = server.generate([{'id': 0, 'role': 'student', 'text': '能推荐老师吗？'}])
+        self.assertIn('继续聊', result['reply'])
+        context = json.loads(model.call_args.args[1]['messages'][1]['content'])
+        self.assertFalse(context['school_consultation']['available'])
+
+
+if __name__ == '__main__':
+    unittest.main()

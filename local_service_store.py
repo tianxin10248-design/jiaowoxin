@@ -25,7 +25,8 @@ class LocalServiceStore:
     def apply(self, operation, payload):
         with self.lock:
             data = self._read()
-            schedule = self.base_schedule + data["slots"]
+            base = self.base_schedule() if callable(self.base_schedule) else self.base_schedule
+            schedule = base + data["slots"]
             if operation == "publish":
                 rows = payload.get("slots")
                 if not isinstance(rows, list) or not 1 <= len(rows) <= 200:

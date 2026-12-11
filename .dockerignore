@@ -1,0 +1,7 @@
+*
+!requirements.txt
+!public_app.py
+!public_guide.py
+!jiaowoxin_workflow.py
+!web/
+!web/*
