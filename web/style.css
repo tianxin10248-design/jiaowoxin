@@ -1,0 +1,23 @@
+:root { color-scheme:light; --ink:#18392e; --green:#215747; --paper:#f5f5ee; --line:#ccd9cd; --white:#fffef9; }
+* {box-sizing:border-box}
+body {margin:0; color:var(--ink); background:linear-gradient(145deg,#e6efe4,var(--paper) 43%); min-height:100vh; font:16px/1.65 "PingFang SC","Microsoft YaHei",sans-serif}
+.wrap {width:min(1050px,calc(100% - 40px));margin:auto}
+header {border-bottom:1px solid var(--line)}
+.top,.toolbar,.slot {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.top {min-height:72px}.brand {font:700 26px "Songti SC",serif;text-decoration:none}
+a {color:var(--green);text-underline-offset:4px}
+h1,h2,h3,p {margin:0}
+h1 {font:600 clamp(32px,5vw,54px)/1.25 "Songti SC",SimSun,serif;margin:52px 0 8px}
+h2 {font-size:21px;margin-bottom:16px}h3 {font-size:18px}
+.intro {color:#4c6358;margin-bottom:28px}
+.layout {display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);align-items:start;gap:22px;padding-bottom:48px}
+section,aside {background:var(--white);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,32px)}
+aside {background:#e6efe4} aside p,ol {margin:14px 0}li {padding:3px 0}ol {padding-left:1.5em}
+label,small {color:#425e50;font-size:14px}
+textarea,select,button {font:inherit}textarea {width:100%;display:block;resize:vertical;margin:6px 0 12px;background:#fff;border:1px solid #91aa9a;border-radius:9px;padding:12px}
+button,select {border:1px solid #9bb5a4;border-radius:8px;padding:6px 12px;background:var(--white);color:var(--green)}
+button {cursor:pointer}button:disabled {cursor:default;opacity:.6}button:hover:enabled {background:#dbe9dc}.primary,.primary:hover:enabled {background:var(--green);color:white}
+.chips {border-top:1px solid var(--line);margin-top:20px;padding-top:16px;display:flex;gap:8px;flex-wrap:wrap}.chips button {font-size:14px}.slot {border-bottom:1px solid var(--line);padding:12px 0}.slot button {flex:none}
+#result:not(:empty),#selection {margin-top:18px;overflow-wrap:anywhere}#result p {white-space:pre-line;margin:8px 0}#result a {font-size:14px}#selection {margin-bottom:14px}hr {border:0;border-top:1px solid var(--line);margin:20px 0}
+:focus-visible {outline:3px solid #b66d29;outline-offset:3px}
+@media(max-width:700px){.layout{grid-template-columns:1fr}.wrap{width:calc(100% - 28px)}h1{margin-top:30px}.top{min-height:58px}.slot{font-size:14px}.toolbar{align-items:flex-end}}
