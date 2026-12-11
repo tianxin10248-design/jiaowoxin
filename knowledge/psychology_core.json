@@ -1,0 +1,486 @@
+{
+  "version": "2026-12-11.1",
+  "checked_on": "2026-12-11",
+  "purpose": "校园心理教育、一般支持和服务导航；不用于诊断、治疗或替代人工咨询。",
+  "review_status": "来源已逐页核对，中文摘要与校园适配尚未经心理专业人员审阅。",
+  "reuse_note": "仅保存短篇中文概述和来源定位；不保存网页全文、教材、图片或真实咨询记录。来源可靠不等于可无限转载，后续扩充需核对授权。",
+  "sources": [
+    {
+      "id": "who-stress",
+      "publisher": "WHO",
+      "title": "Stress",
+      "url": "https://www.who.int/news-room/questions-and-answers/item/stress",
+      "section": "What is stress? / What are the signs of stress?",
+      "checked_on": "2026-12-11",
+      "kind": "public_psychoeducation"
+    },
+    {
+      "id": "who-skills",
+      "publisher": "WHO",
+      "title": "Doing What Matters in Times of Stress",
+      "url": "https://www.who.int/thailand/news/feature-stories/detail/doing-what-matters-in-times-of-stress",
+      "section": "Five skills overview",
+      "checked_on": "2026-12-11",
+      "kind": "public_psychoeducation"
+    },
+    {
+      "id": "nhs-tasks",
+      "publisher": "NHS",
+      "title": "Tackling your to-do list",
+      "url": "https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/self-help-cbt-techniques/tackling-your-to-do-list/",
+      "section": "Avoidance areas / Try for 5 / Balance activities",
+      "checked_on": "2026-12-11",
+      "kind": "public_psychoeducation"
+    },
+    {
+      "id": "nhs-problems",
+      "publisher": "NHS",
+      "title": "Problem solving",
+      "url": "https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/self-help-cbt-techniques/problem-solving/",
+      "section": "Solvable problems / Make a plan",
+      "checked_on": "2026-12-11",
+      "kind": "public_psychoeducation"
+    },
+    {
+      "id": "nhs-thoughts",
+      "publisher": "NHS",
+      "title": "Reframing unhelpful thoughts",
+      "url": "https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/self-help-cbt-techniques/reframing-unhelpful-thoughts/",
+      "section": "Thought-feeling-behaviour cycle / Check thoughts / Neutral alternatives",
+      "checked_on": "2026-12-11",
+      "kind": "public_psychoeducation"
+    },
+    {
+      "id": "nhs-relationships",
+      "publisher": "NHS",
+      "title": "Maintaining healthy relationships and mental wellbeing",
+      "url": "https://www.nhs.uk/every-mind-matters/lifes-challenges/maintaining-healthy-relationships-and-mental-wellbeing/",
+      "section": "Communication / Boundaries / Conflicts / Unhealthy relationships",
+      "checked_on": "2026-12-11",
+      "kind": "public_psychoeducation"
+    },
+    {
+      "id": "nhs-transition",
+      "publisher": "NHS",
+      "title": "Life changes",
+      "url": "https://www.nhs.uk/every-mind-matters/lifes-challenges/life-changes/",
+      "section": "Starting university",
+      "checked_on": "2026-12-11",
+      "kind": "public_psychoeducation"
+    },
+    {
+      "id": "nhs-loneliness",
+      "publisher": "NHS",
+      "title": "Dealing with loneliness",
+      "url": "https://www.nhs.uk/every-mind-matters/lifes-challenges/loneliness/",
+      "section": "Loneliness at university / Keep in touch / Groups / Comparisons",
+      "checked_on": "2026-12-11",
+      "kind": "public_psychoeducation"
+    },
+    {
+      "id": "nimh-care",
+      "publisher": "NIMH（美国国家精神卫生研究所）",
+      "title": "Caring for Your Mental Health",
+      "url": "https://www.nimh.nih.gov/health/topics/caring-for-your-mental-health",
+      "section": "Self-care / When to seek professional help / How to find help",
+      "checked_on": "2026-12-11",
+      "kind": "public_psychoeducation"
+    },
+    {
+      "id": "sjtu-booking",
+      "publisher": "上海交通大学学生工作指导委员会",
+      "title": "心灵充电站！交大心理中心这些宝藏空间等你来体验",
+      "url": "https://sac.sjtu.edu.cn/index.php?a=show&catid=89&id=2739",
+      "section": "预约方式与服务介绍；仅采用服务事实，不采用设施疗效宣传",
+      "checked_on": "2026-12-11",
+      "kind": "school_service_information"
+    }
+  ],
+  "entries": [
+    {
+      "id": "study-stress",
+      "topic": "学习压力",
+      "title": "压力反应与个人差异",
+      "dedup_group": "stress",
+      "source_ids": [
+        "who-stress"
+      ],
+      "content": "考试、任务负担和冲突可能带来紧张，影响注意力、睡眠或身体感受；每个人反应不同。出现压力反应本身不能用来判断某种精神障碍。",
+      "application_boundary": "适用于理解一般压力；不能把新的、严重的身体不适直接归因于焦虑。",
+      "search_terms": [
+        "学习压力",
+        "学业压力",
+        "考试紧张",
+        "考试焦虑",
+        "考前",
+        "期末",
+        "复习",
+        "注意力",
+        "压力大",
+        "焦虑",
+        "紧张",
+        "心慌"
+      ]
+    },
+    {
+      "id": "study-start",
+      "topic": "学习压力",
+      "title": "任务启动与活动平衡",
+      "dedup_group": "task-start",
+      "source_ids": [
+        "nhs-tasks"
+      ],
+      "content": "回避任务可能暂时轻松，却使任务更难推进。可选一件具体小事先做五分钟，再决定是否继续；安排必要任务时也留出日常生活和喜欢的活动。",
+      "application_boundary": "适用于学生愿意尝试行动时；不是效率考核，不把拖延解释成懒惰或诊断。",
+      "search_terms": [
+        "拖延",
+        "ddl",
+        "deadline",
+        "作业",
+        "论文",
+        "报告",
+        "开不了头",
+        "开始不了",
+        "不想动",
+        "做不动",
+        "完不成",
+        "任务",
+        "动不起来",
+        "最后一晚"
+      ]
+    },
+    {
+      "id": "study-plan",
+      "topic": "学习压力",
+      "title": "可行动的问题与不可控的担忧",
+      "dedup_group": "problem-solving",
+      "source_ids": [
+        "nhs-problems"
+      ],
+      "content": "先区分能采取行动的问题和暂时无法控制的担忧。对可处理的问题列出少量选项，选一个，明确何时做、需要什么帮助，再回顾效果。",
+      "application_boundary": "适用于想一起梳理办法的情境；不能暗示外部困难只要改变想法就能解决。",
+      "search_terms": [
+        "事情太多",
+        "忙不过来",
+        "不知道先做",
+        "安排",
+        "计划",
+        "解决问题",
+        "任务太多",
+        "担忧",
+        "担心",
+        "怎么办",
+        "怎么做"
+      ]
+    },
+    {
+      "id": "relationship-talk",
+      "topic": "人际关系",
+      "title": "倾听与冲突沟通",
+      "dedup_group": "communication",
+      "source_ids": [
+        "nhs-relationships"
+      ],
+      "content": "沟通时可以复述对方的意思并确认理解，再表达自己的感受和需要。难以平静讨论时可先暂停，约一个双方愿意的时间继续。",
+      "application_boundary": "适用于普通分歧；有威胁、暴力或控制时，优先安全与外部支持，不要求当面对质或和解。",
+      "search_terms": [
+        "室友",
+        "舍友",
+        "宿舍",
+        "同学",
+        "导师",
+        "朋友",
+        "吵架",
+        "矛盾",
+        "冲突",
+        "沟通",
+        "误会",
+        "人际",
+        "不理我",
+        "吵得"
+      ]
+    },
+    {
+      "id": "relationship-boundaries",
+      "topic": "人际关系",
+      "title": "支持别人时保留自己的界限",
+      "dedup_group": "boundaries",
+      "source_ids": [
+        "nhs-relationships"
+      ],
+      "content": "关心别人不等于承担全部责任。可以说明自己能提供的帮助和可用时间，保留休息与兴趣；关系持续让人受伤时，可向可信任的人寻求支持。",
+      "application_boundary": "不替学生决定分手或断联；不能把受到伤害归咎于其不会沟通。",
+      "search_terms": [
+        "拒绝",
+        "边界",
+        "界限",
+        "讨好",
+        "帮忙",
+        "倾诉垃圾桶",
+        "随叫随到",
+        "男朋友",
+        "女朋友",
+        "恋爱",
+        "控制我",
+        "威胁",
+        "暴力",
+        "不敢说不"
+      ]
+    },
+    {
+      "id": "adapt-transition",
+      "topic": "适应困难",
+      "title": "入学与环境变化中的适应",
+      "dedup_group": "transition",
+      "source_ids": [
+        "nhs-transition"
+      ],
+      "content": "入学、搬离家和更换生活节奏，即使是期待的变化，也可能让人紧张或孤单。原有支持不在身边、现实与期待不同，都可能增加适应压力。",
+      "application_boundary": "不规定必须多久适应，不以“大家都这样”淡化困扰；可按学生意愿寻找支持。",
+      "search_terms": [
+        "新生",
+        "入学",
+        "大一",
+        "刚来",
+        "转专业",
+        "转学",
+        "换环境",
+        "不适应",
+        "适应",
+        "想家",
+        "离家",
+        "陌生",
+        "大学生活"
+      ]
+    },
+    {
+      "id": "adapt-connection",
+      "topic": "适应困难",
+      "title": "孤独与逐步建立联系",
+      "dedup_group": "connection",
+      "source_ids": [
+        "nhs-loneliness"
+      ],
+      "content": "在人群中也可能感到孤独。可以从联系熟悉的人、参与感兴趣的小组或一次简短交流开始，逐步寻找有连接感的关系。",
+      "application_boundary": "尊重独处偏好，不要求强行社交；长期难以应对时可寻求专业支持。",
+      "search_terms": [
+        "孤独",
+        "孤单",
+        "没人理解",
+        "没人陪",
+        "没朋友",
+        "交朋友",
+        "融不进去",
+        "合群",
+        "社交",
+        "落单",
+        "一个人",
+        "没人说话"
+      ]
+    },
+    {
+      "id": "adapt-comparison",
+      "topic": "适应困难",
+      "title": "社交比较中的信息不完整",
+      "dedup_group": "comparison",
+      "source_ids": [
+        "nhs-loneliness"
+      ],
+      "content": "他人展示的往往只是生活的一部分，尤其是社交媒体。拿这些片段衡量自己的全部经历，可能加重孤独感；可以回到自己具体需要的联系与支持。",
+      "application_boundary": "不否认真实竞争与差距，不承诺停止比较就能消除痛苦。",
+      "search_terms": [
+        "比较",
+        "别人都",
+        "同龄人",
+        "朋友圈",
+        "小红书",
+        "落后",
+        "只有我",
+        "不如别人",
+        "优秀",
+        "同学都"
+      ]
+    },
+    {
+      "id": "emotion-thought",
+      "topic": "情绪理解",
+      "title": "分清事件、想法和情绪",
+      "dedup_group": "thoughts",
+      "source_ids": [
+        "nhs-thoughts"
+      ],
+      "content": "想法、感受和行为会互相影响。可以区分发生的事实和自己的解释，看看支持与反对该解释的证据，寻找更平衡的看法，不必强迫自己积极。",
+      "application_boundary": "须先回应感受；不争辩或否认学生经历，不把所有困扰归为认知偏差。",
+      "search_terms": [
+        "我很差",
+        "我不行",
+        "没用",
+        "废物",
+        "失败",
+        "考砸",
+        "考差",
+        "自责",
+        "完美",
+        "肯定讨厌",
+        "是不是讨厌",
+        "总是搞砸",
+        "所有人都",
+        "情绪",
+        "想法",
+        "想太多"
+      ]
+    },
+    {
+      "id": "emotion-space",
+      "topic": "情绪理解",
+      "title": "允许情绪存在并对自己友善",
+      "dedup_group": "acceptance",
+      "source_ids": [
+        "who-skills"
+      ],
+      "content": "WHO 的压力指南包括为情绪留空间、与困难想法拉开距离、对自己友善，以及按自己重视的方向行动。目标不必是立刻消灭所有不舒服的感受。",
+      "application_boundary": "仅作自助心理教育；不宣称正在实施心理治疗，也不要求学生压抑情绪或接受伤害。",
+      "search_terms": [
+        "难过",
+        "悲伤",
+        "委屈",
+        "哭",
+        "生气",
+        "愤怒",
+        "情绪",
+        "不该难过",
+        "控制情绪",
+        "忍住",
+        "压抑",
+        "接纳",
+        "烦躁",
+        "内耗"
+      ]
+    },
+    {
+      "id": "emotion-rest",
+      "topic": "情绪理解",
+      "title": "压力期的基本照顾",
+      "dedup_group": "self-care",
+      "source_ids": [
+        "nimh-care"
+      ],
+      "content": "规律作息、吃饭、适量活动和与可信任的人保持联系，可支持身心状态。可先选一件负担小的事尝试，留意咖啡因或酒精对自己的影响。",
+      "application_boundary": "自我照顾不能替代就医；不提供安眠药建议，不把持续失眠简单归因于习惯不好。",
+      "search_terms": [
+        "睡不着",
+        "失眠",
+        "熬夜",
+        "睡眠",
+        "吃不下",
+        "食欲",
+        "咖啡",
+        "疲惫",
+        "累",
+        "作息",
+        "休息"
+      ]
+    },
+    {
+      "id": "help-professional",
+      "topic": "求助与预约",
+      "title": "何时考虑专业支持",
+      "dedup_group": "help",
+      "source_ids": [
+        "nimh-care"
+      ],
+      "content": "当困扰持续、加重，或影响睡眠、专注和日常任务时，可联系专业人员讨论。NIMH 提醒持续两周及以上的明显困扰值得求助；这不是诊断标准或求助门槛。",
+      "application_boundary": "不要求等满两周才求助；明显受影响或担心自己时也可尽早咨询。",
+      "search_terms": [
+        "心理咨询",
+        "找老师",
+        "心理医生",
+        "求助",
+        "就医",
+        "撑不住",
+        "坚持不住",
+        "两周",
+        "持续",
+        "影响生活",
+        "影响学习",
+        "抑郁",
+        "焦虑症",
+        "要不要看",
+        "需要看"
+      ]
+    },
+    {
+      "id": "help-booking",
+      "topic": "求助与预约",
+      "title": "交大心理咨询预约入口",
+      "dedup_group": "booking",
+      "source_ids": [
+        "sjtu-booking"
+      ],
+      "content": "校方公开说明提供的预约途径包括：在交我办 App 搜索“心理咨询”，或向中心前台了解登记。查看老师与时段后，正式预约由学生在校方系统完成。",
+      "application_boundary": "不承诺实时名额、费用、取消规则、测评前置要求；这些需核对当前校方说明。",
+      "search_terms": [
+        "预约",
+        "挂号",
+        "约老师",
+        "交我办",
+        "咨询中心",
+        "约咨询",
+        "排班",
+        "有号",
+        "咨询师",
+        "哪个老师",
+        "推荐老师"
+      ]
+    },
+    {
+      "id": "help-privacy",
+      "topic": "求助与预约",
+      "title": "咨询隐私和办理规则的未知项",
+      "dedup_group": "privacy",
+      "source_ids": [
+        "sjtu-booking"
+      ],
+      "content": "本库采用的校方公开预约说明没有完整列出保密例外、通知家长或导师的条件。可引导学生在预约或首次咨询前向中心了解知情同意和信息处理规则。",
+      "application_boundary": "这是对现有资料覆盖范围的说明，不是校方政策；不可承诺绝对保密、绝不通知或不留记录。",
+      "search_terms": [
+        "保密",
+        "隐私",
+        "记录",
+        "辅导员",
+        "家长知道",
+        "导师知道",
+        "告诉家长",
+        "档案",
+        "匿名",
+        "通知家长"
+      ]
+    },
+    {
+      "id": "help-urgent",
+      "topic": "求助与预约",
+      "title": "紧迫安全风险优先人工帮助",
+      "dedup_group": "urgent",
+      "source_ids": [
+        "nimh-care"
+      ],
+      "content": "若有当下伤害自己或他人的危险、已经受伤或无法保证安全，应优先联系当地急救及身边可信任的人，获得即时人工帮助。",
+      "application_boundary": "不让学生先完成练习、测评或等待预约；不照搬国外热线，不声称系统已报警或联系他人。",
+      "search_terms": [
+        "自杀",
+        "轻生",
+        "自残",
+        "伤害自己",
+        "想死",
+        "不想活",
+        "活不下去",
+        "结束生命",
+        "割腕",
+        "跳楼",
+        "已经吃了药",
+        "伤害别人",
+        "保证安全"
+      ]
+    }
+  ]
+}
