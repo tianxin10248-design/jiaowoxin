@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 from unittest.mock import patch
 
 import school_consultation
+import psychology_knowledge
 
 spec = importlib.util.spec_from_file_location('jwx_chat_server', Path(__file__).with_name('启动模型演示.py'))
 server = importlib.util.module_from_spec(spec)
@@ -93,6 +94,23 @@ class ChatModelTests(unittest.TestCase):
         self.assertIn('继续聊', result['reply'])
         context = json.loads(model.call_args.args[1]['messages'][1]['content'])
         self.assertFalse(context['school_consultation']['available'])
+
+    def test_retrieved_psychology_is_context_not_prebuilt_reply(self):
+        with patch.object(server, 'request_completion', return_value='{"reply":"我们可以从最难开始的那一步聊起。"}') as model:
+            result = server.generate([{'id': 0, 'role': 'student', 'text': '论文拖延开不了头'}])
+        model.assert_called_once()
+        context = json.loads(model.call_args.args[1]['messages'][1]['content'])
+        self.assertEqual(context['psychology_knowledge']['passages'][0]['id'], 'study-start')
+        self.assertEqual(result['reply'], '我们可以从最难开始的那一步聊起。')
+        self.assertNotIn('retrieval_score', result)
+
+    def test_missing_psychology_does_not_stop_model(self):
+        with patch.object(psychology_knowledge, 'load_catalog', side_effect=OSError('missing')), \
+             patch.object(server, 'request_completion', return_value='{"reply":"我在听，你可以继续说。"}') as model:
+            result = server.generate([{'id': 0, 'role': 'student', 'text': '今天很难过'}])
+        self.assertIn('继续说', result['reply'])
+        context = json.loads(model.call_args.args[1]['messages'][1]['content'])
+        self.assertFalse(context['psychology_knowledge']['available'])
 
 
 if __name__ == '__main__':

@@ -34,10 +34,18 @@ Windows 可双击“双击启动交我心.bat”，或运行“启动交我心.p
 
 首页输入的消息统一经 openJiuwen 调用大模型，不再按关键词直接生成排班表或固定话术。服务端将全部咨询师的结构化资料、采集日期和近期对话提供给模型，让它按需要解释老师推荐和排班追问。功能页仍使用结构化查询展示目录。资料读取失败时模型会收到缺失说明；模型服务异常时显示错误，不冒充生成回答。紧急支持入口可独立显示，不替换模型正文。
 
+## 心理知识库
+
+首页模型对话已接入精简心理知识库：15 条知识卡、10 个 WHO、NHS、NIMH 与交大官方来源，覆盖学习压力、人际关系、适应困难、情绪理解、求助与预约。中文摘要与校园适配尚未经心理专业人员审阅；用于一般支持与心理教育，不用于诊断或治疗。
+
+每轮在本地使用中文双字切分、BM25 和维护的检索词选出最多 3 条相关资料，连同使用边界、来源和对话交给当前模型生成回答。简短追问可承接学生前文；没有相关资料时不强行引用。此过程不会训练或修改模型参数，也不需要额外向量服务；措辞差异较大的问题可能漏检。
+
+可读内容及选材说明见 [心理知识库-精简版与来源](docs/心理知识库-精简版与来源.md)，维护文件为 `knowledge/psychology_core.json`。咨询师排班仍使用独立资料，实时名额以校方系统为准。
+
 ## 验证
 
 ```sh
-.venv/bin/python -m unittest test_chat_model test_model_settings test_school_consultation test_public
+.venv/bin/python -m unittest test_psychology_knowledge test_chat_model test_model_settings test_school_consultation test_public
 node --test test_chat_stream.cjs
 ```
 
@@ -53,4 +61,4 @@ docker build -t jiaowoxin-guide .
 docker run --rm -p 127.0.0.1:8765:8765 jiaowoxin-guide
 ```
 
-本轮没有部署云主机或推送 GitHub。
+此仓库更新不代表云主机已部署；云端服务需要单独更新和重启。
