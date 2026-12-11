@@ -108,8 +108,20 @@ main { max-width: 1180px; margin: 0 auto; padding: 18px 30px 50px; }
   background: repeating-radial-gradient(ellipse at 88% 137%, transparent 0 13px, #567b632b 14px 15px, transparent 16px 25px);
   mask-image: linear-gradient(90deg, transparent, #000 64%);
 }
-.home-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
-.home-layout.has-booking { grid-template-columns: minmax(0, 1fr) minmax(240px, .36fr); }
+.home-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr); gap: 16px; align-items: start; }
+.school-consult { padding: clamp(16px, 2.5vw, 24px); scroll-margin-block: 16px; }
+.school-consult.is-recommended { border-color: #8eab9b; }
+.school-consult h2 { margin-bottom: 10px; }
+.school-consult p { margin-bottom: 14px; }
+.school-consult-actions { gap: 8px 14px; }
+.school-consult-actions a { padding-block: 8px; }
+.school-consult-actions .school-consult-link {
+  padding: 8px 13px; border: 1px solid var(--teal); border-radius: 9px;
+  background: var(--teal); color: #fff; text-decoration: none; font-weight: 600;
+}
+.school-consult-actions .school-consult-link:hover { background: #173e33; }
+.school-consult-status:not(:empty) { display: block; margin-top: 8px; }
+.school-consult-reply { display: block; margin-top: 8px; white-space: normal; }
 .chat-panel { overflow: hidden; }
 .chat-title, .chat-bottom, .timeline { padding-inline: clamp(13px, 2.25vw, 23px); }
 .chat-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-block: 13px; border-bottom: 1px solid var(--line); }
@@ -137,8 +149,6 @@ main { max-width: 1180px; margin: 0 auto; padding: 18px 30px 50px; }
 #chatKeyboardHint { font-size: 11px; }
 .quick-replies { margin: 0 0 9px; }
 .quick-replies button { background: var(--soft); font-size: 13px; }
-.chat-support { padding: 17px; }
-.chat-support h2 { margin-bottom: 12px; font-size: 17px; }
 .guide > .row:first-child { margin-bottom: 10px; }
 .service { max-width: 100%; }
 .service-reading, .service-assessment { max-width: 900px; }
@@ -168,6 +178,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 18px 30px 50px; }
   border-color: #8eab9b; background: var(--soft);
 }
 .service-heading { font-size: 17px; line-height: 1.4; }
+.feature-primary { grid-template-columns: repeat(3,minmax(0,1fr)); }
 .feature-primary button { min-height: 75px; background: #eaf1e6; border-color: #d3e0d0; }
 .feature-primary button + button { background: #f4efe1; border-color: #e7ddc9; }
 .feature-resources { margin-top: 23px; padding-top: 16px; border-top: 1px solid var(--line); }
@@ -263,7 +274,6 @@ audio { width: 100%; max-width: 360px; margin-block: 10px; }
   .home-intro { min-height: 44px; margin-bottom: 8px; padding: 6px 12px; }
   .home-intro h1 { font-size: 18px; }
   .grid, .home-layout { grid-template-columns: minmax(0,1fr); gap: 12px; }
-  .home-layout.has-booking { grid-template-columns: minmax(0,1fr); }
   .timeline { height: clamp(160px, 28vh, 270px); }
   .service-list { grid-template-columns: minmax(0,1fr); }
   .feature-resource-grid { grid-template-columns: minmax(0,1fr); }
@@ -342,10 +352,10 @@ const weekdays=['周一','周二','周三','周四','周五','周六','周日'];
 const scheduleSample='咨询师,星期,开始,结束,地点\n林老师,周四,19:00,20:00,咨询室A\n周老师,周四,19:30,20:30,咨询室A\n陈老师,周五,18:00,19:00,线上';
 const initial=()=>({
   screen:'home',day:'全部',joined:false,assessment:null,savedAssessment:null,role:'student',panel:'summary',messages:[{who:'助手',text:'你好，我是交我心。你可以提问或说说最近的困扰；想了解服务，也可以打开新手教程。'}],
-  fields:[],archive:[],booking:null,waitlist:null,handoff:null,selected:null,filter:'all',draft:'',pending:false,error:'',tool:null,bookingFlow:false,
-  publishedSlots:[],scheduleDraft:[],scheduleNotice:'',matchingContext:'',
+  fields:[],archive:[],booking:null,waitlist:null,handoff:null,selected:null,filter:'all',draft:'',pending:false,error:'',tool:null,
+  publishedSlots:[],scheduleDraft:[],scheduleNotice:'',
   questionnaire:null, assessmentResult:null, assessmentHistory:[],
-  campusCounselor:'',campusRoom:'',roomDay:'全部',guidance:[],hotlineNotice:false,streamText:'',roomBooking:null,assessmentFocus:'',supportBack:'',featurePreview:null,bookingOrigin:null
+  campusRoom:'',roomDay:'全部',guidance:[],hotlineNotice:false,streamText:'',roomBooking:null,assessmentFocus:'',supportBack:'',featurePreview:null,bookingOrigin:null
 });
 let state=initial();
 let modelReady=false;
@@ -383,10 +393,14 @@ const availableDays=()=>weekdays.filter(day=>schedule().some(slot=>slot.date===d
 const esc=value=>String(value ?? '').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const button=(label,action,options={})=>`<button type="button" data-action="${action}" ${options.id?'data-id="'+options.id+'"':''} ${options.primary?'class="primary"':''} ${options.active===undefined?'':'aria-pressed="'+options.active+'"'}>${label}</button>`;
 const tag=(label,waiting=false)=>`<span class="tag${waiting?' wait':''}">${label}</span>`;
-const message=(who,text)=>state.messages.push({who,text})-1;
+const message=(who,text,schoolConsult=false)=>state.messages.push({who,text,schoolConsult})-1;
+const schoolConsultKeyword='心理咨询';
+const schoolConsultBookingUrl='https://cps.sjtu.edu.cn/';
+const schoolConsultSource='https://sac.sjtu.edu.cn/index.php?a=show&catid=89&id=2739';
+const schoolConsultReply='你可以通过预约指引里的「打开预约」进入学校系统，查看可约时段。手机上也可以在「交我办」App 搜索“心理咨询”。';
 const slotName=slot=>`${slot.date} ${slot.time} · ${slot.person}`;
 const records=()=>[state.booking,state.waitlist,state.handoff].filter(Boolean);
-const recordTitle=record=>record.title.replace(/（模拟）$/,'');
+const recordTitle=record=>record.title;
 const activitySavedHint='保存后，可在「我的活动」查看。';
 const status=record=>({booked:'时段已保存',waiting:'候补已保存',pending:'请求已保存',accepted:'已接单',done:'已处理',cancelled:'已取消'})[record.status];
 function consentDetails(){
@@ -429,18 +443,49 @@ function render(focusId){
   if(timeline)timeline.scrollTop=timeline.scrollHeight;
   if(focusId)document.getElementById(focusId)?.focus();
 }
+function schoolConsultCard(){
+  return `<aside class="panel school-consult${state.messages.at(-1)?.schoolConsult?' is-recommended':''}" id="schoolConsult" tabindex="-1" aria-labelledby="schoolConsultTitle">
+    <h2 id="schoolConsultTitle">找学校心理咨询</h2>
+    <p>手机上也可以在交我办 App 搜索<strong>“${schoolConsultKeyword}”</strong>。</p>
+    <div class="row school-consult-actions">
+      <a class="school-consult-link" href="${esc(schoolConsultBookingUrl)}" target="_blank" rel="noopener noreferrer">打开预约</a>
+      ${button('复制搜索词','copySchoolConsult')}
+      <a href="${esc(schoolConsultSource)}" target="_blank" rel="noopener noreferrer">查看预约说明</a>
+    </div>
+    <small class="school-consult-status" id="schoolConsultCopyStatus" role="status"></small>
+  </aside>`;
+}
+function focusSchoolConsult(){
+  if(state.screen!=='home'){
+    state.screen='home';
+    state.featurePreview=null;
+    render();
+  }
+  const card=document.querySelector('#schoolConsult');
+  card?.focus({preventScroll:true});
+  card?.scrollIntoView({block:'nearest'});
+}
+async function copySchoolConsult(){
+  const status=document.querySelector('#schoolConsultCopyStatus');
+  try{
+    await navigator.clipboard.writeText(schoolConsultKeyword);
+    status.textContent='已复制“心理咨询”。';
+  }catch{
+    status.textContent='复制失败，请手动复制“心理咨询”。';
+  }
+}
 function student(){
-  return `<div class="home"><div class="home-intro"><h1>有话想说，可以从这里开始</h1></div><div class="home-layout${state.bookingFlow?' has-booking':''}">
+  return `<div class="home"><div class="home-intro"><h1>有话想说，可以从这里开始</h1></div><div class="home-layout">
   <section class="panel chat-panel"><div class="chat-title"><h2>和交我心聊聊</h2></div>
-  <div class="timeline" id="timeline" role="log" aria-label="对话记录">${state.messages.map(item=>`<div class="msg ${item.who==='学生'?'student':''}"><small>${item.who}</small>${esc(item.text)}</div>`).join('')}${state.pending?'<div class="msg" aria-live="off"><small>助手</small><span id="streamReply">'+esc(state.streamText||'正在回复…')+'</span></div>':''}</div>
+  <div class="timeline" id="timeline" role="log" aria-label="对话记录">${state.messages.map(item=>`<div class="msg ${item.who==='学生'?'student':''}"><small>${item.who}</small>${esc(item.text)}${item.schoolConsult?`<span class="school-consult-reply">${button('查看学校预约指引','schoolConsult')}</span>`:''}</div>`).join('')}${state.pending?'<div class="msg" aria-live="off"><small>助手</small><span id="streamReply">'+esc(state.streamText||'正在回复…')+'</span></div>':''}</div>
   <div class="chat-bottom">
   ${state.hotlineNotice?'<div class="notice" role="status"><p>你可以尽快联系人工支持，或请身边可信任的人陪你。</p>'+button('24小时心理热线','urgent')+'</div>':''}
-  ${!state.pending&&!state.hotlineNotice&&!state.bookingFlow?toolSuggestion()+quickReplies():''}
+  ${!state.pending&&!state.hotlineNotice?toolSuggestion()+quickReplies():''}
   <form id="chatForm" class="composer"><textarea id="chat" rows="2" maxlength="600" aria-label="输入想说的话" aria-describedby="chatKeyboardHint" placeholder="输入想说的话" required>${esc(state.draft)}</textarea><button type="submit" class="primary" ${state.pending?'disabled':''}>${state.pending?'回复中…':'发送'}</button></form>
   ${state.error?`<p class="notice" role="status">${esc(state.error)}</p>`:''}
   <div class="chat-meta"><small id="chatKeyboardHint">回车发送 · Shift + 回车换行</small>
   <div class="chat-actions">${button('查看对话小结','summary')}${button('新手教程','tutorial')}</div></div></div></section>
-  ${state.bookingFlow?'<aside class="panel chat-support"><h2>选择咨询时段</h2><div class="guide">'+slotChoices('chatSlot')+button('暂不预约','stopBooking')+'</div></aside>':''}</div>
+  ${schoolConsultCard()}</div>
   </div>`;
 }
 const resourcePages=['library','groupWorkshops','workshop','wellnessRooms','relaxAudio','psychoEducation','article','scienceArticle'];
@@ -945,7 +990,7 @@ function servicePage(){
   const b=button;
   const catalog={
     summary:['对话小结',summary()],
-    tutorial:['新手教程',`<p>可以从对话开始，也可以直接进入服务页面。每一步都由你决定是否继续。</p><div class="service-list">${b('① 自由对话 · 提问、倾诉并整理小结','home')}${b('② 活动与资源 · 查看活动和参加方式','library')}${b('③ 心理测评 · 了解适合的测评','assessment')}${b('④ 咨询预约 · 查看时段与预约方式','consult')}${b('⑤ 个人档案 · 回看自己保存的内容','myRecords')}</div><p class="footer muted">对话中也可以直接提出“帮我报名活动”或“帮我预约咨询”。保存预约或报名意向前，会先请你确认。</p>
+    tutorial:['新手教程',`<p>可以从对话开始，也可以直接进入服务页面。每一步都由你决定是否继续。</p><div class="service-list">${b('① 自由对话 · 提问、倾诉并整理小结','home')}${b('② 活动与资源 · 查看活动和参加方式','library')}${b('③ 心理测评 · 了解适合的测评','assessment')}${b('④ 学校心理咨询 · 查看预约方式','schoolConsult')}${b('⑤ 个人档案 · 回看自己保存的内容','myRecords')}</div><p class="footer muted">对话中可以询问学校心理咨询怎么约，也可以了解活动。</p>
       ${localSettings?`<details class="local-settings record"><summary>本机设置</summary>${b('模型设置','settings')}</details>`:''}`],
     features:['功能',featureOverview()],
     mine:['我的',personalOverview()+`<div class="privacy-link">${b('隐私与知情同意','privacyConsent')}</div>`],
@@ -966,8 +1011,8 @@ function servicePage(){
     assessment:['心理测评',assessmentLibrary()],
     questionnaire:['填写问卷',questionnairePage()],
     assessmentResult:['测评结果',state.assessmentResult ? assessmentResult(state.assessmentResult)+aiAssessmentPanel(state.assessmentResult)+b('保存到我的测评','saveQuestionnaire',{primary:true}) : ''],
-    consult:['心理咨询预约', `<p>按星期查看咨询方向和参考时段。学校咨询预约及可约时段以「交我办」为准。</p>
-      ${slotChoices('pickDay')}`]
+    consult:['模拟咨询预约', `<p>以下是演示排班。选择时段只会保存模拟记录，正式预约请通过交我办办理。</p>
+      ${slotChoices()}`]
   };
   const [title,body]=catalog[state.screen]||catalog.mine;
   const parent=state.supportBack===state.screen?'home':({workshop:'groupWorkshops',article:'psychoEducation',scienceArticle:'psychoEducation',groupWorkshops:'library',wellnessRooms:'library',relaxAudio:'library',psychoEducation:'library',myAssess:'mine',myRecords:'mine',myActivities:'mine',myBookings:'mine',privacyConsent:'mine',settings:'tutorial',consult:'features',assessment:'features',questionnaire:'assessment',assessmentResult:'assessment',library:'features'}[state.screen]||'home');
@@ -978,7 +1023,7 @@ function servicePage(){
     ['assessment','questionnaire','assessmentResult'].includes(state.screen)?'service-assessment':
     state.screen==='mine'?'personal-page':
     ['myRecords','myAssess','myActivities','myBookings','settings'].includes(state.screen)?'service-status':'';
-  return `<div class="service ${pageClass}"><div class="page-top${bookingPage?' booking-page-top':''}">${['features','mine'].includes(state.screen)?'':b('‹ 返回',backAction)}<h1>${title}</h1>${bookingPage?b('查看我的预约','bookingRecords'):''}</div>${state.screen==='mine'?body:`<section class="panel pad">${body}</section>`}</div>`;
+  return `<div class="service ${pageClass}"><div class="page-top${bookingPage?' booking-page-top':''}">${['features','mine'].includes(state.screen)?'':b('‹ 返回',backAction)}<h1>${title}</h1>${bookingPage?b(state.screen==='consult'?'查看模拟预约记录':'查看我的预约','bookingRecords'):''}</div>${state.screen==='mine'?body:`<section class="panel pad">${body}</section>`}</div>`;
 }
 function personalOverview(){
   const latestSummary=state.archive[0];
@@ -1044,7 +1089,8 @@ function featureOverview(){
   )).join('');
   return `<div class="service-list feature-primary">
       ${button('<strong class="service-heading">心理测评</strong><small>填写问卷并查看结果</small>','assessment')}
-      ${button('<strong class="service-heading">心理咨询预约</strong><small>了解咨询服务和可约时段</small>','consult')}
+      ${button('<strong class="service-heading">找学校心理咨询</strong><small>查看交我办预约方式</small>','schoolConsult')}
+      ${button('<strong class="service-heading">模拟咨询预约</strong><small>体验演示排班和确认流程</small>','consult')}
     </div>
     <section class="feature-resources" aria-labelledby="featureResourcesTitle">
       <div class="row between feature-resources-head"><h2 id="featureResourcesTitle">活动与资源</h2>${button('查看全部','library')}</div>
@@ -1142,33 +1188,26 @@ function playRelax(){
   player.hidden=false;
   player.play().catch(()=>player.focus());
 }
-function slotChoices(action){
-  const choices=schedule().filter(slot=>(state.day==='全部'||slot.date===state.day)&&(!state.campusCounselor||slot.person===state.campusCounselor)).map(slot=>{
-    const profile=counselors[slot.person];
-    const fits=profile?.keywords.test(state.matchingContext);
-    return {slot,profile,fits};
-  }).sort((a,b)=>{
-    if(action==='chatSlot'){
-      const priority=Number(a.slot.full)-Number(b.slot.full)||Number(Boolean(b.fits))-Number(Boolean(a.fits));
-      if(priority)return priority;
-    }
-    return weekdays.indexOf(a.slot.date)-weekdays.indexOf(b.slot.date)||a.slot.time.localeCompare(b.slot.time);
-  });
-  const visibleCount=new Set(choices.map(({slot})=>slot.person)).size;
+function slotChoices(){
+  const choices=schedule().filter(slot=>state.day==='全部'||slot.date===state.day)
+    .sort((a,b)=>weekdays.indexOf(a.date)-weekdays.indexOf(b.date)||a.time.localeCompare(b.time));
+  const visibleCount=new Set(choices.map(slot=>slot.person)).size;
   const runningOlderSchedule=localApp&&serviceReady&&activeSchedule!==times&&campusCounselors.some(
     profile=>!activeSchedule.some(slot=>slot.person===profile.name)
   );
-  return `${runningOlderSchedule?'<p class="notice" role="status">当前服务仍在运行旧排班，请从项目目录重新启动「交我心」。</p>':''}<div class="row date-row" aria-label="筛选咨询预约星期">${['全部',...availableDays()].map(day=>button(day,'day',{id:day,active:state.day===day})).join('')}${state.campusCounselor?button('查看全部咨询师','consult'):''}</div>
-    ${action==='pickDay'?'<p class="muted">当前显示 '+visibleCount+' 位咨询师</p>':''}
-    ${choices.map(({slot,profile,fits})=>`<div class="record">
+  return `${runningOlderSchedule?'<p class="notice" role="status">当前服务仍在运行旧排班，请从项目目录重新启动「交我心」。</p>':''}<div class="row date-row" aria-label="筛选咨询预约星期">${['全部',...availableDays()].map(day=>button(day,'day',{id:day,active:state.day===day})).join('')}</div>
+    <p class="muted">当前显示 ${visibleCount} 位演示咨询师</p>
+    ${choices.map(slot=>{
+    const profile=counselors[slot.person];
+    return `<div class="record">
       <h3>${esc(slotName(slot))}</h3>
       <p>${esc(profile?.expertise||slot.topic)}${profile?.approach?' · '+esc(profile.approach):''}</p>
-      ${profile?`<p class="muted">${fits?'推荐理由：议题与本次表达相关。':''}${esc(profile.experience)}</p>`:''}
+      ${profile?`<p class="muted">${esc(profile.experience)}</p>`:''}
       ${slot.location?`<p class="muted">${esc(slot.location)} · 至 ${esc(slot.end)}</p>`:''}
       ${state.booking?.status==='booked'&&state.booking.slot?.id===slot.id?tag('时段已保存'):
         state.waitlist?.status==='waiting'&&state.waitlist.slot?.id===slot.id?tag('候补已保存',true):
-        button(slot.full?'登记候补':'选择此时段',action,{id:slot.id})}
-    </div>`).join('')||'<p class="muted">当天暂无时段，可选择其他日期。</p>'}`;
+        button(slot.full?'模拟候补':'选择此时段','pickDay',{id:slot.id})}
+    </div>`}).join('')||'<p class="muted">当天暂无时段，可选择其他日期。</p>'}`;
 }
 function narrative(){
   const [concern,impact,goal]=state.fields.map(field=>field.text);
@@ -1198,13 +1237,6 @@ function toolSuggestion(){
   };
   const action=actions[state.tool?.kind];
   return action?`<div class="notice">${button(...action)}</div>`:'';
-}
-function slots(){
-  const lookup=state.tool?.kind==='slots'?state.tool:null;
-  const options=lookup?lookup.slots:activeSchedule;
-  return `<h2>选择咨询时段</h2><p class="muted">${lookup?.day?'预约时段 · '+esc(lookup.day):'预约时段'}。先选择时段，再核对提交内容。</p>
-  ${options.map(slot=>`<div class="slot row between"><div><strong>${esc(slotName(slot))}</strong><br><small>${esc(slot.topic)} · ${slot.full?'已满':'可预约'}</small></div>${button(slot.full?'登记候补':'选择','pick',{id:slot.id,primary:!slot.full})}</div>`).join('')||'<p>这一天暂无可选时段。</p>'}
-  ${lookup?.day?button('查看所有时段','all-slots'):''}`;
 }
 function progress(){
   return `<h2>办理进度</h2>${records().length?records().map(record=>`<div class="record"><div class="row between"><strong>${esc(recordTitle(record))}</strong>${tag(status(record),['pending','waiting'].includes(record.status))}</div>${record.slot?'<p>'+esc(slotName(record.slot))+'</p>':''}<p class="muted">${esc(record.id)}</p>${record.status==='booked'||record.status==='waiting'?button('取消'+(record.status==='booked'?'预约':'候补'),'cancel',{id:record.id}):''}${record.reply?'<p>'+esc(record.reply)+'</p>':''}</div>`).join(''):'<p class="empty">提交预约、候补或人工请求后，办理记录会出现在这里。</p>'}`;
@@ -1303,121 +1335,48 @@ function addOfflineTurn(text){
   state.guidance=followUps;
   state.panel='summary';
 }
-function matchSpokenSlot(text,fallbackDay=''){
-  const spokenTime={
-    'slot-a':/19[:：]?00|19点|晚上七点|晚上7点/,
-    'slot-b':/20[:：]?00|20点|晚上八点|晚上8点/,
-    'slot-c':/16[:：]?00|16点|下午四点|下午4点/
-  };
-  const day=weekdays.find(value=>text.includes(value))||fallbackDay;
-  return schedule().find(item=>day===item.date&&(text.includes(item.time)||spokenTime[item.id]?.test(text)));
+function declinesSchoolConsult(text){
+  return /不(?:想|打算|需要)(?:.{0,4})?(?:预约|找.{0,5}(?:老师|咨询师))|暂不预约/.test(text);
 }
-function consultationIntent(text){
-  return !/活动|工作坊|团辅|团体|功能室|放松训练室|取消(?:心理咨询|咨询)?预约|不想预约|暂不预约|不预约/.test(text)
-    && /预约|预订|咨询(?:的|可约)?时段|约.*(?:老师|咨询师)|推荐.*(?:咨询师|老师)|(?:咨询师|老师).*推荐|(?:男|女)(?:性|的)?(?:老师|咨询师)/.test(text);
+function schoolConsultIntent(text){
+  if(declinesSchoolConsult(text))return false;
+  if(/交我办|^(?:心理咨询|心理中心|咨询师|值班|排班|预约)[。？?]?$/.test(text))return true;
+  if(/心理咨询|咨询师|心理中心/.test(text)&&/想|希望|需要|怎么|如何|预约|推荐|查询|时段|地址|名单|哪里|谁|哪些|[？?]/.test(text))return true;
+  if(/活动|工作坊|团辅|团体|功能室|功能空间|放松训练室|挂号/.test(text))return false;
+  return /(?:想|能不能|可以).{0,8}找(?:个|位|学校的|心理)?老师.{0,6}(?:聊|谈)/
+    .test(text)||/(?:查|看|问|想|有没有|哪些|谁|怎么|如何).{0,10}(?:值班|排班)|有号|号源|约满|(?:今天|明天|周[一二三四五六日天末]).{0,8}(?:有空|能约|可约)|预约|预订|怎么约|如何约|约.*(?:老师|咨询师)/.test(text);
 }
-function pauseBookingIntent(text){
-  return /^(?:那|好[的吧]?[，, ]*)?(?:算了|(?:我)?(?:暂时|现在|先)?(?:不约(?:了|咨询)?|不预约(?:了)?|暂不预约|取消预约))\s*[。！!，,、]?$/.test(text);
-}
-function handleBookingCancellation(text){
-  const request=/^(?:我想|我要|我需要|可以|能不能)?\s*(?:请|麻烦)?\s*(?:帮我|给我)?\s*(?:取消|撤销)(?:一下)?\s*(我在交我办的|在交我办的|交我办的|学校的|校内的)?\s*(?:(?:我的|之前的|已经保存的)\s*)?(?:心理咨询|咨询)?\s*(预约|候补)(?:记录|申请)?(?:吧|吗|可以吗|谢谢)?[。！!？?]?$/u.exec(text.trim());
-  if(!request)return false;
-  const [,official,kind]=request;
-  const browsing=state.bookingFlow;
-  state.bookingFlow=false;
-  state.draft='';
-  state.error='';
-  message('学生',text);
-  if(official){
-    message('助手','在「交我办」办理的预约或候补，请在原入口打开对应记录，办理取消。');
-    render();
-    return true;
-  }
-  const matches=[state.booking,state.waitlist].filter(record=>record&&
-    (record.status==='waiting'||(kind==='预约'&&record.status==='booked')));
-  if(matches.length===1){
-    message('助手','我找到了这条记录。请核对时段后确认是否取消。');
-    render();
-    confirmBookingCancellation(matches[0],true);
-  }else if(matches.length>1){
-    message('助手','这里有一条预约和一条候补。我已打开「我的预约」，请选要取消的记录。');
-    openBookingRecords();
-    render();
-  }else{
-    message('助手',(browsing?'已退出时段选择。':'')+`这里没有可取消的${kind}记录。如果是在「交我办」办理的，请回到原入口查看。`);
-    render();
-  }
-  return true;
+function replyWithSchoolConsult(){
+  message('助手',schoolConsultReply,true);
 }
 function handleDirectService(text){
-  if(handleBookingCancellation(text))return true;
   const room=campusRooms.find(item=>text.includes(item.name)||text.includes(item.alias));
-  const demoLetter=text.match(/咨询师\s*([A-F])\b/i)?.[1].toUpperCase();
-  const person=campusCounselors.find(item=>item.name==='咨询师'+demoLetter);
   const lookup=/查|看|了解|介绍|哪些|有谁|名单|资料|预约|预订|时段|在哪|怎么|开放|推荐/.test(text);
+  const asksForSchoolConsult=schoolConsultIntent(text);
   const asksAboutRooms=(room&&(lookup||[room.alias,room.name].includes(text)))||(lookup&&/功能室|功能空间|放松训练室/.test(text));
-  const asksAboutSchoolCounselors=(person&&(lookup||text===person.name))||/哪些咨询师|咨询师名单|咨询师资料/.test(text)||(lookup&&/校内咨询师|学校咨询师|中心咨询师/.test(text));
-  const asksForOfficialBooking=/官方|正式|学校|校内/.test(text)&&/预约|预订/.test(text)&&/心理咨询|咨询师/.test(text);
-  if(asksAboutRooms||asksAboutSchoolCounselors||asksForOfficialBooking){
-    const screen=asksAboutRooms?'wellnessRooms':'consult';
-    const requestedDay=weekdays.find(day=>text.includes(day))||'全部';
-    state.draft='';state.bookingFlow=false;state.error='';
-    state.campusRoom=asksAboutRooms&&room?room.id:'';
-    state.campusCounselor=!asksAboutRooms&&person?person.name:'';
-    if(asksAboutRooms)state.roomDay=requestedDay;
-    else state.day=requestedDay;
-    state.supportBack=screen;
-    state.screen=screen;
+  if(asksAboutRooms){
+    state.draft='';state.error='';
+    state.campusRoom=room?room.id:'';
+    state.roomDay=weekdays.find(day=>text.includes(day))||'全部';
+    state.supportBack='wellnessRooms';
+    state.screen='wellnessRooms';
     message('学生',text);
-    message('助手',asksForOfficialBooking&&!asksAboutRooms?'学校的心理咨询预约可以在「交我办」办理。这里可以先了解预约流程。':asksAboutRooms?'我打开了功能室页面，你可以查看空间介绍和参考时段。':'我打开了咨询预约页面，你可以查看咨询方向和参考时段。');
+    message('助手','我打开了功能室页面，你可以查看空间介绍和参考时段。');
     render();return true;
   }
-  if(modelReady&&state.bookingFlow)return false;
-  if(/报名|预约/.test(text)&&/活动|工作坊|团辅|团体/.test(text)){
+  if(/报名|预约/.test(text)&&/活动|工作坊|团辅|团体/.test(text)&&!asksForSchoolConsult){
     state.draft='';message('学生',text);
     message('助手','你可以先看看「毕业选择工作坊」的安排，再决定是否登记报名意向。');
     render();
     modal('登记报名意向','<p>毕业选择工作坊 · 周四 18:30–19:30</p><p>'+activitySavedHint+'</p>','保存意向',()=>{state.joined=true;state.screen='workshop'});
     return true;
   }
-  const asksForRecommendation=/推荐.*(?:咨询师|老师)|(?:咨询师|老师).*推荐/.test(text);
-  const asksToBook=/(?:预约|预订)|约.*(?:老师|咨询师)/.test(text)
-    &&!/活动|工作坊|团辅|团体|不想预约|不预约|暂不预约|取消预约/.test(text);
-  if(modelReady&&consultationIntent(text))return false;
-  if(asksToBook||asksForRecommendation){
-    const slot=asksToBook?matchSpokenSlot(text):null;
-    state.bookingFlow=true;
-    state.matchingContext=[...state.messages.filter(item=>item.who==='学生').slice(-4).map(item=>item.text),text].join(' ');
-    if(slot){
-      state.draft='';message('学生',text);
-      message('助手',`找到${slotName(slot)}的${slot.full?'候补':'咨询'}时段。我会在你确认后登记。`);
-      state.screen='home';render();confirmRequest(slot,true);return true;
-    }
+  if(asksForSchoolConsult){
     state.draft='';state.error='';
     message('学生',text);
-    message('助手','可以。你方便哪一天、什么时间？下方列出了当前可选的时段，也可以直接告诉我你的时间偏好。选定后我会先请你确认。');
-    state.day=weekdays.find(day=>text.includes(day))||'全部';
-    state.screen='home';
-    render();
+    replyWithSchoolConsult();
+    render('chat');
     return true;
-  }
-  if(state.bookingFlow){
-    state.draft='';message('学生',text);
-    if(/取消|算了|暂不|不约/.test(text)){
-      state.bookingFlow=false;
-      message('助手','好的，先不预约。之后想继续时告诉我就可以。');
-      render();return true;
-    }
-    const slot=matchSpokenSlot(text,state.day);
-    if(slot){
-      message('助手',`找到${slotName(slot)}。我会在你确认后登记。`);
-      render();confirmRequest(slot,true);return true;
-    }
-    state.matchingContext+=' '+text;
-    state.day=weekdays.find(day=>text.includes(day))||state.day;
-    const hasSlots=schedule().some(item=>state.day==='全部'||item.date===state.day);
-    message('助手',hasSlots?'下方是当前的候选时段。你可以比较擅长方向和时间，再选择其中一个。':`${state.day}暂无时段，可以试试其他日期。`);
-    render();return true;
   }
   return false;
 }
@@ -1457,7 +1416,7 @@ async function sendToModel(text){
   state.tool=null;
   state.hotlineNotice=hasRiskSignal(text);
   if(state.hotlineNotice){
-    state.draft='';state.bookingFlow=false;state.error='';
+    state.draft='';state.error='';
     message('学生',text);
     message('助手','谢谢你告诉我。如果你现在可能伤害自己或已经受伤，请立即联系当地医疗急救，并尽量请身边可信任的人过来陪你。你也可以打开下面的学校心理热线入口。');
     render();return;
@@ -1488,14 +1447,10 @@ async function sendToModel(text){
   session.draft='';session.pending=true;session.error='';session.streamText='';
   const index=message('学生',text);
   const turns=session.messages.map((item,id)=>({id,role:item.who==='学生'?'student':'assistant',text:item.text})).slice(-16);
-  const wasBooking=session.bookingFlow;
-  const bookingDay=wasBooking?session.day:'全部';
-  const withBooking=wasBooking||consultationIntent(text);
-  let spokenSelection=null;
   render();
   try{
     const response=await fetch('/api/chat/stream',{
-      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(withBooking?{turns,booking_day:bookingDay}:{turns})
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({turns})
     });
     if(!response.ok)throw new Error((await response.json()).error||'暂时未能回复，请稍后重试。');
     const result=await readChatStream(response,delta=>{
@@ -1510,23 +1465,15 @@ async function sendToModel(text){
       }
     });
     if(state!==session)return;
-    message('助手',result.reply);
+    const schoolConsult=result.tool?.kind==='slots';
+    if(schoolConsult&&declinesSchoolConsult(text))message('助手','可以先不预约。你可以继续聊，也可以随时查看学校心理咨询的预约指引。');
+    else if(schoolConsult)replyWithSchoolConsult();
+    else message('助手',result.reply);
     session.hotlineNotice=result.hotline===true;
     if(result.facts)session.fields=result.facts.map((field,i)=>session.fields[i]?.edited?session.fields[i]:field);
-    session.tool=result.tool;
-    session.guidance=Array.isArray(result.guidance)?result.guidance:[];
+    session.tool=schoolConsult?null:result.tool;
+    session.guidance=!schoolConsult&&Array.isArray(result.guidance)?result.guidance:[];
     if(!modelReady&&/测评|量表/.test(text)&&!result.tool&&!result.guidance?.some(item=>item.kind==='recommend')&&session.screen==='home')session.screen='assessment';
-    if(wasBooking&&pauseBookingIntent(text)){
-      session.bookingFlow=false;
-    }else if(result.tool?.kind==='slots'){
-      session.bookingFlow=true;
-      session.day=result.tool.day||bookingDay;
-      session.matchingContext=session.messages.filter(item=>item.who==='学生').slice(-4).map(item=>item.text).join(' ');
-      if(!/[?？]|可以吗|还有吗|合适吗|有没有|有空吗|不约|不预约|没空|不行|还是|或者|以及/.test(text)
-        && /就(?:选|约|定)|选这个|我选|我约|帮我约|我想约|我要约|我想预约|我要预约|请(?:帮我)?预约/.test(text)){
-        spokenSelection=matchSpokenSlot(text,session.day);
-      }
-    }
   }catch(error){
     if(state!==session)return;
     session.messages.splice(index,1);
@@ -1536,9 +1483,6 @@ async function sendToModel(text){
     if(state===session){
       session.pending=false;session.streamText='';
       render();
-      if(spokenSelection&&session.role==='student'&&session.screen==='home'&&!dialog.open){
-        confirmRequest(spokenSelection,true);
-      }
     }
   }
 }
@@ -1576,33 +1520,29 @@ function openBookingRecords(){
   state.screen='myBookings';
   window.scrollTo(0,0);
 }
-function confirmBookingCancellation(record,fromChat=false){
+function confirmBookingCancellation(record){
   const kind=record.status==='waiting'?'候补':'预约';
   modal('取消'+kind,`<p>确认取消${esc(record.slot?slotName(record.slot):recordTitle(record))}的${kind}？</p>`,'确认取消',async ()=>{
     if(localApp)await localOperation('cancel',{id:record.id});
     else if(record.status==='booked'||record.status==='waiting')record.status='cancelled';
-    if(fromChat)message('助手',`这条${kind}记录已取消。`);
   });
 }
-function confirmRequest(slot,fromChat=false){
+function confirmRequest(slot){
   const key=slot?(slot.full?'waitlist':'booking'):'handoff';
-  const title=slot?(slot.full?'候补请求':'咨询预约'):'人工协助';
+  const title=slot?(slot.full?'模拟候补':'模拟咨询预约'):'人工协助';
   const existing=state[key];
   if(existing&&existing.status!=='cancelled'){
     modal('已有办理记录','<p>这项服务已有一条记录，可到我的预约查看。</p>','查看预约',openBookingRecords);
     return;
   }
-  modal(slot?(slot.full?'保存候补意向':'保存咨询时段'):'保存协助请求',`<p>${slot?esc(slotName(slot)):'记录你的人工协助请求。'}</p>${slot?.location?`<p>${esc(slot.location)} · 至 ${esc(slot.end)}</p>`:''}`,'保存记录',async ()=>{
+  modal(slot?(slot.full?'保存模拟候补':'确认模拟预约'):'保存协助请求',`<p>${slot?esc(slotName(slot)):'记录你的人工协助请求。'}</p>${slot?.location?`<p>${esc(slot.location)} · 至 ${esc(slot.end)}</p>`:''}`,'保存记录',async ()=>{
     if(slot&&localApp){
       await localOperation('book',{slotId:slot.id});
     }else{
       state[key]={id:{booking:'DEMO-01',waitlist:'DEMO-02',handoff:'DEMO-03'}[key],title,slot,status:{booking:'booked',waitlist:'waiting',handoff:'pending'}[key]};
     }
-    state.bookingFlow=false;
-    if(fromChat){
-      message('助手',`${slotName(slot)}${slot.full?'候补':'预约'}记录已保存。可以在「我的预约」查看。`);
-      state.screen='home';
-    }else{state.panel='progress';openBookingRecords();}
+    state.panel='progress';
+    openBookingRecords();
   });
 }
 app.addEventListener('input',event=>{if(event.target.id==='chat')state.draft=event.target.value});
@@ -1764,14 +1704,14 @@ document.addEventListener('click',event=>{
       if(!localSettings)return;
       state.settingsError='';state.screen='settings';break;
     case 'home':case 'features':case 'consult':case 'mine':case 'assessment':case 'summary':case 'tutorial':case 'library':case 'groupWorkshops':case 'workshop':case 'wellnessRooms':case 'relaxAudio':case 'psychoEducation':case 'article':case 'myRecords':case 'myAssess':case 'myActivities':case 'myBookings':
-      state.supportBack='';state.assessmentFocus='';state.campusCounselor='';state.campusRoom='';state.screen=action;
+      state.supportBack='';state.assessmentFocus='';state.campusRoom='';state.screen=action;
       if(action==='consult')state.day='全部';
       if(action==='wellnessRooms')state.roomDay='全部';
       break;
     case 'day':state.day=id;break;
     case 'roomDay':state.roomDay=id;break;
-    case 'chatSlot':{const slot=schedule().find(s=>s.id===id);if(slot)confirmRequest(slot,true);return;}
-    case 'stopBooking':state.bookingFlow=false;message('助手','好的，先不预约。之后想继续时告诉我就可以。');break;
+    case 'schoolConsult':focusSchoolConsult();return;
+    case 'copySchoolConsult':void copySchoolConsult();return;
     case 'pickDay':{const slot=schedule().find(s=>s.id===id);if(slot)confirmRequest(slot);return;}
     case 'openScienceArticle':
       if(!scienceArticles.some(article=>article.id===id))return;
@@ -1826,7 +1766,6 @@ document.addEventListener('click',event=>{
     case 'saveAssessment':state.savedAssessment=state.assessment;state.screen='myAssess';break;
     case 'student':case 'center':state.role=action;break;
     case 'slots':state.screen='consult';break;case 'archive':state.screen='myRecords';break;
-    case 'all-slots':state.tool=null;state.panel='slots';break;
     case 'adminFilter':
       if(state.role!=='center')return;
       state.filter=id;state.selected=null;break;
@@ -1880,11 +1819,6 @@ document.addEventListener('click',event=>{
           return text===field.text?field:{text,sources:[],edited:true};
         });
       });return;
-    case 'pick':{
-      const slot=(state.tool?.kind==='slots'?state.tool.slots:activeSchedule).find(slot=>slot.id===id);
-      if(slot)confirmRequest(slot);
-      return;
-    }
     case 'human':confirmRequest(null);return;
     case 'cancel':{
       const record=records().find(item=>item.id===id);

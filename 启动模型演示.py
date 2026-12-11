@@ -336,6 +336,12 @@ def generate(turns, emit=None, booking=None):
     if booking is not None:
         system_prompt += "\n" + BOOKING_PROMPT
         context["booking"] = booking
+    else:
+        system_prompt += (
+            "\n学生询问学校心理咨询预约、排班或余量时，提示在交我办 App 搜索“心理咨询”，"
+            "将 action 设为 slots 以展示官方预约指引。不要给出具体排班、人名或余量。"
+            "学生明确表示暂不预约时，将 action 设为 none。"
+        )
     payload = {
         "model": config["model"],
         "messages": [
