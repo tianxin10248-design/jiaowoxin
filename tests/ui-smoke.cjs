@@ -84,7 +84,7 @@ async function inspect(browser, width, height, colorScheme, enlarged = false) {
     assert.ok(brandBox.x+brandBox.width<=dockBox.x && dockBox.x+dockBox.width<=helpBox.x,scenario+' desktop header nav overlap');
   }
   if(width===1280){
-    for(const selector of ['.composer button','.chat-actions button','.school-consult-link']){
+    for(const selector of ['.composer [type=submit]','.chat-actions button','.school-consult-link']){
       const box=await page.locator(selector).first().boundingBox();
       assert.ok(box.y>=0 && box.y+box.height<=height,selector+' below fold');
     }

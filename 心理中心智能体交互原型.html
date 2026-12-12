@@ -73,7 +73,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 12px clamp(20px, 4vw, 40px) 4
   display: flex; align-items: center;
 }
 
-.home-layout { display: grid; grid-template-columns: minmax(0, 2.15fr) minmax(260px, 1fr); gap: 24px; align-items: start; }
+.home-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(268px, 316px); gap: 36px; align-items: start; }
 .school-consult { padding: clamp(16px, 2.5vw, 24px); scroll-margin-block: 16px; }
 .school-consult.is-recommended { border-color: var(--border-hover); }
 .school-consult h2 { margin-bottom: 10px; }
@@ -105,30 +105,31 @@ main { max-width: 1180px; margin: 0 auto; padding: 12px clamp(20px, 4vw, 40px) 4
 .school-slot { background: var(--paper); padding: 9px; border-radius: 6px; }
 .school-booking-notes { border-top: 1px solid var(--line); padding-top: 12px; }
 .school-consult-reply { display: block; margin-top: 8px; white-space: normal; }
-.chat-panel { overflow: hidden; display: flex; flex-direction: column; }
-.chat-title, .chat-bottom, .timeline { padding-inline: clamp(13px, 2.25vw, 23px); }
-.chat-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-block: 13px; border-bottom: 1px solid var(--line); }
-.chat-title h2 { font-size:1.075rem; }
+.chat-panel { overflow: visible; display: flex; flex-direction: column; background: transparent; border: 0; border-radius: 0; }
+.chat-title, .chat-bottom, .timeline { padding-inline: 0; }
+.chat-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-block: 0 10px; border-bottom: 0; }
+.chat-title h2 { font-size:.875rem; font-weight: 500; color: var(--muted); }
 .timeline {
-  height: clamp(215px, calc(100dvh - 480px), 520px);
-  overflow: auto; overscroll-behavior: contain; padding-block: 17px 10px;
-  background: var(--paper);
+  height: clamp(220px, calc(100dvh - 440px), 520px);
+  overflow: auto; overscroll-behavior: contain; padding-block: 10px 16px;
+  background: transparent;
 }
 .msg {
-  width: fit-content; max-width: min(88%, 620px); padding: 10px 13px; margin-bottom: 10px;
-  border: 1px solid var(--paper); border-radius: 3px 13px 13px 13px; background: var(--paper);
+  width: fit-content; max-width: min(100%, 66ch); padding: 4px 2px 12px; margin-bottom: 10px;
+  border: 0; border-radius: 0; background: transparent;
   white-space: pre-wrap; overflow-wrap: anywhere;
 }
-.msg.student { margin-left: auto; border-color: var(--paper); border-radius: 13px 3px 13px 13px; background: var(--paper); }
-.msg small { display: block; margin-bottom: 2px; font-size:0.875rem; }
-.chat-bottom { padding-block: 12px 13px; border-top: 1px solid var(--line); }
-.composer { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: stretch; gap: 9px; }
-.composer textarea { min-height: 58px; }
-.composer button { min-width: 66px; }
-.chat-meta { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 7px 12px; margin-top: 8px; }
-.chat-actions { display: flex; flex-wrap: wrap; gap: 5px; }
-.chat-actions button { border-color: transparent; background: transparent; color: var(--muted); font-size:0.875rem; padding: 4px 10px; border-radius: 999px; }
+.msg.student { margin-left: auto; border: 1px solid var(--line); border-radius: 20px 20px 6px 20px; background: var(--soft); }
+.msg small { display: block; margin-bottom: 4px; font-size:0.875rem; }
+.chat-bottom { padding-block: 8px 0; border-top: 0; }
+.composer { display: grid; grid-template-columns: minmax(0,1fr); align-items: stretch; gap: 6px; }
+.composer textarea { min-height: 52px; }
+.composer-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; padding-top: 2px; }
+.composer-send { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 78px; }
+.composer-bar .chat-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+.chat-actions button { border-color: transparent; background: transparent; color: var(--muted); font-size:0.875rem; padding: 4px 10px; border-radius: 999px; font-weight: 500; }
 .chat-actions button:hover:not(:disabled) { border-color: transparent; background: var(--soft); color: var(--teal); }
+.composer-meta { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 8px; }
 #chatKeyboardHint { font-size:0.875rem; }
 .quick-replies { margin: 0 0 10px; }
 .quick-replies button { background: var(--white); border-color: var(--line); color: var(--ink); border-radius: 999px; font-size:0.875rem; padding: 6px 14px; }
@@ -287,53 +288,56 @@ main:has(.welcome) {padding:0 clamp(20px,4vw,40px) 38px;max-width:1180px}
 .welcome-copy {padding:0}
 .welcome-copy p {font-family:var(--display);font-size:clamp(2.5rem,4vw,3.75rem);font-weight:600;letter-spacing:-.03em;line-height:1.18;margin:0 0 16px}
 .welcome-copy span {font-size:clamp(1rem,1.25vw,1.125rem);color:var(--muted);letter-spacing:0}
-.consent-panel {padding:clamp(24px,2.5vw,36px) clamp(24px,2.8vw,38px) 20px;background:var(--white);border:1px solid var(--line);border-radius:26px;}
-.consent-panel h1 {font-size:1.55rem;font-weight:600;letter-spacing:-.025em;margin-bottom:20px}
+.consent-panel {padding:clamp(24px,2.5vw,34px) clamp(24px,2.8vw,36px) 20px;background:var(--white);border:1px solid var(--line);border-radius:24px;}
+.consent-panel h1 {font-size:1.5rem;font-weight:600;letter-spacing:-.025em;margin-bottom:18px}
 .consent-sections {display:grid;gap:14px}
-.consent-sections section {display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start}
-.seal {display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:var(--soft);color:var(--teal);font-size:1.05rem}
-.consent-sections h2 {font-size:1rem;font-weight:600;margin-bottom:2px}
+.consent-sections section {display:grid;grid-template-columns:24px 1fr;gap:12px;align-items:start}
+.seal {display:grid;place-items:center;width:24px;height:24px;margin-top:2px;border-radius:0;background:transparent;color:var(--teal);font-size:1rem}
+.consent-sections h2 {font-size:.98rem;font-weight:600;margin-bottom:2px}
 .consent-sections p {color:var(--muted);font-size:.92rem;line-height:1.58;margin:0}
 .consent-actions {display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
-.consent-actions button {min-height:48px;font-weight:600}
+.consent-actions button {min-height:46px;font-weight:600}
 .consent-actions button.primary {display:flex;align-items:center;justify-content:center;gap:10px;flex:1 1 10rem}
-.consent-actions button:not(.primary) {background:var(--paper);color:var(--muted);border-color:var(--control-border);flex:1 1 10rem}
+.consent-actions button:not(.primary) {background:var(--paper);color:var(--ink);border-color:var(--control-border);flex:1 1 10rem}
 .help-note {font-size:.875rem;color:var(--muted);text-align:center;margin:8px 0 0}
 .help-note button {padding:0;background:none;border:0;text-decoration:underline;text-underline-offset:3px}
-.dock {width:fit-content;border:1px solid var(--line);padding:3px;background:var(--white);margin:0 auto 16px;border-radius:999px;}
-.dock button {display:flex;align-items:center;justify-content:center;gap:7px;min-width:92px;padding:6px 14px;font-size:.92rem}
+.dock {width:fit-content;border:0;padding:3px;background:transparent;margin:0 auto 16px;border-radius:999px;}
+.dock button {display:flex;align-items:center;justify-content:center;gap:7px;min-width:90px;padding:6px 14px;font-size:.92rem}
 .dock button[aria-pressed=true] {color:var(--teal);background:var(--soft);border:0}
 @media(min-width:760px) {
-  .dock {position:fixed;top:5px;left:50%;transform:translateX(-50%);z-index:11;margin:0}
-  main:not(:has(.welcome)) {padding-top:20px}
-  .chat-panel {min-height:clamp(460px,calc(100dvh - 156px),700px)}
+  .dock {position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:11;margin:0}
+  main:not(:has(.welcome)) {padding-top:22px}
+  .chat-panel {min-height:clamp(460px,calc(100dvh - 154px),720px)}
   .timeline {flex:1 1 auto;height:auto;max-height:none;min-height:200px}
 }
-.home-intro {background:transparent;border:none;padding:0 2px 14px;margin-bottom:0}
-.home-intro h1 {font-size:clamp(1.45rem,2.1vw,1.8rem);letter-spacing:-.02em;font-weight:650}
-.home-layout {gap:24px}
-.chat-title h2 {display:flex;align-items:center;gap:8px;font-size:.95rem;font-weight:600;color:var(--muted)}
-.school-consult h2 {display:flex;align-items:center;gap:8px;font-size:1.05rem;font-weight:600}
+.home-intro {background:transparent;border:none;padding:0 0 12px;margin-bottom:0}
+.home-intro h1 {font-size:clamp(1.45rem,2vw,1.75rem);letter-spacing:-.025em;font-weight:600}
+.home-layout {gap:36px}
+.chat-title h2 {display:flex;align-items:center;gap:7px;font-size:.875rem;font-weight:500;color:var(--muted)}
+.school-consult h2 {display:flex;align-items:center;gap:8px;font-size:1rem;font-weight:600;margin-bottom:10px}
 .chat-title .icon,.school-consult .icon,.feature-primary .icon {color:var(--teal)}
-.chat-title {border-bottom:1px solid var(--line);padding-block:12px}
-.chat-bottom {border:0;padding-block:12px 16px}
-.timeline {background:var(--white);height:clamp(220px,calc(100dvh - 460px),520px);padding-block:16px 8px}
-.msg {border:0;background:transparent;border-radius:0;padding:4px 2px 10px;max-width:min(100%,66ch);margin-bottom:8px;line-height:1.65}
-.msg.student {background:var(--soft);border-radius:20px 20px 6px 20px;padding:11px 16px;max-width:min(82%,520px);margin-bottom:14px}
+.chat-title {border:0;padding-block:0 8px}
+.chat-bottom {border:0;padding-block:10px 0}
+.timeline {background:transparent;height:clamp(220px,calc(100dvh - 440px),520px);padding-block:10px 14px}
+.msg {border:0;background:transparent;border-radius:0;padding:4px 2px 12px;max-width:min(100%,66ch);margin-bottom:8px;line-height:1.65}
+.msg.student {background:var(--soft);border:1px solid var(--line);border-radius:20px 20px 6px 20px;padding:11px 16px;max-width:min(82%,520px);margin-bottom:14px}
 .msg small {font-weight:500;margin-bottom:4px;letter-spacing:.01em}
 .school-days,.school-slot,#assessmentProgress,#chatKeyboardHint,.tag,.record h3 {font-variant-numeric:tabular-nums}
 .school-slot small,#chatKeyboardHint {font-family:var(--heading)}
 .msg small,.chat-actions button,#chatKeyboardHint,.feature-resource-grid small,.feature-resource-grid span,.service-list small {font-size:.875rem}
-.composer {border:1px solid var(--control-border);border-radius:22px;background:var(--paper);padding:8px 8px 8px 14px;align-items:end;transition:background-color .15s,border-color .15s}
-.composer:focus-within {background:var(--white);border-color:var(--teal);outline:3px solid var(--focus-ring);outline-offset:2px}
-.composer textarea {background:none;border:none;outline:0;min-height:44px;padding:8px 4px}
-.composer button {border-radius:999px;min-width:72px;padding:8px 18px}
+.composer {border:1px solid var(--control-border);border-radius:20px;background:var(--white);padding:10px 12px 10px 14px;transition:border-color .16s cubic-bezier(.2,.8,.2,1)}
+.composer:focus-within {border-color:var(--teal);outline:3px solid var(--focus-ring);outline-offset:2px}
+.composer textarea {background:none;border:none;outline:0;min-height:48px;padding:4px 2px}
+.composer-send {border-radius:999px;padding:8px 16px}
 textarea, .school-filters input,.school-filters select {background:var(--white);font:inherit;color:var(--ink)}
 textarea::placeholder {color:var(--muted)}
-.school-consult {max-height:none;overflow:visible;padding:22px;background:transparent;border:1px solid var(--line)}
+.school-consult {max-height:none;overflow:visible;padding:4px 0 4px 28px;background:transparent;border:0;border-left:1px solid var(--line);border-radius:0}
+.school-consult p {font-size:.92rem;color:var(--muted);line-height:1.6}
+.school-consult strong {color:var(--ink);font-weight:600}
 .school-consult-actions {margin-bottom:18px;border-bottom:1px solid var(--line);padding-bottom:16px}
 .school-consult-actions a {display:inline-flex;align-items:center;min-height:44px}
 .school-consult-link {justify-content:center;width:100%}
+.school-consult > [data-action=schoolConsult] {width:100%}
 .service {margin-inline:auto}
 .page-top {flex-wrap:wrap}
 .feature-primary {gap:14px}
@@ -356,7 +360,8 @@ input[type=radio],input[type=checkbox] {width:20px;height:20px;flex:none}
   .welcome-copy span {font-size:.94rem;letter-spacing:0}
   .consent-panel {border-radius:24px;padding:24px 22px 14px}
 
-  .home-layout {grid-template-columns:minmax(0,1fr)}
+  .home-layout {grid-template-columns:minmax(0,1fr);gap:24px}
+  .school-consult {border-left:0;border-top:1px solid var(--line);padding:20px 0 0}
 }
 @media(max-width:759px) {
   main:not(:has(.welcome)) {padding-bottom:calc(5rem + 24px + env(safe-area-inset-bottom))}
@@ -367,11 +372,11 @@ input[type=radio],input[type=checkbox] {width:20px;height:20px;flex:none}
   .bar small {display:none}
   .bar button {font-size:.875rem;padding-inline:12px}
   .bar .brand {font-size:1.3rem}
-  .dock {margin:0 auto;bottom:max(10px,env(safe-area-inset-bottom));width:min(94%,410px);border:1px solid var(--line);box-shadow:var(--shadow-overlay)}
+  .dock {margin:0 auto;bottom:max(10px,env(safe-area-inset-bottom));width:min(94%,410px);background:var(--white);border:1px solid var(--line);box-shadow:var(--shadow-overlay)}
   .dock button {flex-wrap:wrap;min-width:0;min-height:48px;font-size:.94rem;gap:5px;padding:6px 4px}
-  .home-intro {padding:4px 2px 14px}
+  .home-intro {padding:4px 0 10px}
   .home-intro h1 {max-width:100%;font-size:1.45rem}
-  .chat-meta {justify-content:flex-end}
+  .composer-meta {display:none}
   #chatKeyboardHint {display:none}
   .personal-grid,.feature-primary,.service-list {grid-template-columns:minmax(0,1fr)}
   .personal-grid button {min-height:120px}
@@ -402,6 +407,8 @@ input[type=radio],input[type=checkbox] {width:20px;height:20px;flex:none}
 .answer-error {padding:8px;border-radius:10px;margin-top:10px}
 #chat {max-height:9rem}
 .school-filters :is(input,select) {height:2.75rem}
+.school-filters [type=submit] {background:var(--soft);border-color:var(--teal);color:var(--teal);font-weight:600}
+.school-filters [type=submit]:hover:not(:disabled) {background:var(--teal);color:var(--on-accent)}
 #schoolData {margin-top:16px}
 .profile-links {display:grid;gap:10px;min-width:0}
 .profile-links button[aria-pressed=true] {background:var(--soft);border-color:var(--teal)}
@@ -428,8 +435,8 @@ progress::-moz-progress-bar {background:var(--teal);border-radius:999px}
   .school-consult strong {display:inline-block;max-width:100%;white-space:normal}
   .bar button {white-space:normal}
   .school-directory .school-profile {padding:14px}
-  .composer {grid-template-columns:minmax(0,1fr) auto}
-  .composer button {min-width:0;padding-inline:10px}
+  .composer {grid-template-columns:minmax(0,1fr)}
+  .composer-send {min-width:0;padding-inline:14px}
 }
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
   .bar button,.dock {background:var(--white);backdrop-filter:none;-webkit-backdrop-filter:none}
@@ -546,6 +553,7 @@ const paths={
   features:'M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z',
   mine:'M8 8a4 4 0 1 0 8 0 4 4 0 1 0-8 0ZM4 21a8 7 0 0 1 16 0',
   arrow:'M4 12h16m-7-7 7 7-7 7',
+  up:'M12 19V5m-6 6 6-6 6 6',
   back:'M20 12H4m7-7-7 7 7 7',
   clipboard:'M9 3h6v4H9ZM7 5H5v16h14V5h-2M9 13l2 2 4-4',
   group:'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3 20a6 6 0 0 1 12 0M16 5a3 3 0 0 1 0 6m1.5 3a5 5 0 0 1 3.5 6',
@@ -721,10 +729,9 @@ function student(){
   <div class="chat-bottom">
   ${state.hotlineNotice?'<div class="notice" role="status"><p><strong>人工求助</strong><br>你可以尽快联系人工支持，或请身边可信任的人陪你。</p>'+button('人工求助方式','urgent')+button('收起提示','dismissNotice')+'</div>':''}
   ${!state.pending&&!state.hotlineNotice&&!state.suppressSuggestions?toolSuggestion()+quickReplies():''}
-  <form id="chatForm" class="composer"><textarea id="chat" rows="2" maxlength="600" aria-label="输入想说的话" aria-describedby="chatKeyboardHint" placeholder="输入想说的话" required>${esc(state.draft)}</textarea><button type="submit" class="primary" ${state.pending?'disabled':''}>${state.pending?'回复中…':'发送'}</button></form>
+  <form id="chatForm" class="composer"><textarea id="chat" rows="2" maxlength="600" aria-label="输入想说的话" aria-describedby="chatKeyboardHint" placeholder="输入想说的话" required>${esc(state.draft)}</textarea><div class="composer-bar"><div class="chat-actions">${button('查看对话小结','summary')}${button('新手教程','tutorial')}</div><button type="submit" class="primary composer-send" ${state.pending?'disabled':''}>${state.pending?'回复中…':icon('up')+'发送'}</button></div></form>
   ${state.error?`<p class="notice" role="alert">${esc(state.error)}</p>`:''}
-  <div class="chat-meta"><small id="chatKeyboardHint">回车发送 · Shift + 回车换行</small>
-  <div class="chat-actions">${button('查看对话小结','summary')}${button('新手教程','tutorial')}</div></div></div></section>
+  <div class="composer-meta"><small id="chatKeyboardHint">回车发送 · Shift + 回车换行</small></div></div></section>
   ${schoolConsultCard()}</div>
   </div>`;
 }

@@ -24,9 +24,9 @@ h1 {font-family:var(--font-display);font-size:clamp(1.75rem,3.2vw,2.15rem);font-
 h2 {font-size:1.18rem;font-weight:600;letter-spacing:-.015em;margin-bottom:16px}
 h3 {font-size:1.075rem}
 .intro,small,aside p,textarea::placeholder {color:var(--muted)}
-.layout {display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);align-items:start;gap:24px;padding-bottom:48px}
-section,aside {background:var(--white);border:1px solid var(--line);border-radius:22px;padding:clamp(20px,2.8vw,28px)}
-aside {background:transparent}
+.layout {display:grid;grid-template-columns:minmax(0,1fr) minmax(268px,320px);align-items:start;gap:36px;padding-bottom:48px}
+section {background:var(--white);border:1px solid var(--line);border-radius:20px;padding:clamp(20px,2.8vw,28px)}
+aside {background:transparent;border:0;border-left:1px solid var(--line);border-radius:0;padding:4px 0 4px 28px}
 aside p {border-top:1px solid var(--line);padding-top:18px;font-size:.94rem}
 ol {list-style:none;padding:0;counter-reset:steps;margin:0 0 22px}
 li {position:relative;padding-left:42px;margin:0 0 18px}
@@ -48,7 +48,8 @@ button:active:enabled {transform:scale(.98)}
 #result a {font-size:.9rem}
 :focus-visible {outline:3px solid var(--focus-ring);outline-offset:3px}
 @media(max-width:800px){
-  .layout {grid-template-columns:1fr;gap:16px}
+  .layout {grid-template-columns:1fr;gap:24px}
+  aside {border-left:0;border-top:1px solid var(--line);padding:20px 0 0}
   .wrap {width:calc(100% - 28px)}
   .top {min-height:64px;gap:6px}
   .brand {gap:7px;font-size:1.25rem}
