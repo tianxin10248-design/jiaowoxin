@@ -6,17 +6,18 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 
 async function inspect(browser, width, height, colorScheme, enlarged = false) {
-  const page = await browser.newPage({
+  const context = await browser.newContext({
     viewport:{width,height}, colorScheme, reducedMotion:'reduce',
     deviceScaleFactor:width>600 ? 0.65 : 1
   });
+  const page = await context.newPage();
   page.setDefaultTimeout(4000);
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   // Serve only local files. No school or model requests leave the browser.
   const files = {'/':'心理中心智能体交互原型.html','/guide/':'web/index.html',
     '/guide/assets/style.css':'web/style.css','/guide/assets/guide.js':'web/guide.js'};
-  await page.route('**/*', route => {
+  await page.context().route('**/*', route => {
     const url = new URL(route.request().url());
     if (url.origin !== 'http://localhost') return route.abort();
     if (files[url.pathname]) return route.fulfill({path:path.join(root,files[url.pathname])});
@@ -57,10 +58,13 @@ async function inspect(browser, width, height, colorScheme, enlarged = false) {
   await click('urgent');
   await page.locator('dialog[open]').waitFor();
   const links=page.locator('dialog .hotline-link');
-  assert.equal(await links.count(),[320,390].includes(width)?2:1);
+  assert.equal(await links.count(),[320,390].includes(width)?4:3);
+  for(const number of ['12356','021962525','120']){
+    assert.equal(await page.locator('dialog a[href="tel:'+number+'"]').count(),1);
+  }
   assert.ok((await links.first().boundingBox()).height>=44,scenario+' hotline link target');
-  if(width===390)assert.equal(await links.first().getAttribute('target'),'_blank');
-  if(width===320)assert.equal(await links.first().getAttribute('href'),'tel:000000');
+  if(width===390)assert.equal(await page.locator('dialog a[href^="https:"]').getAttribute('target'),'_blank');
+  if(width===320)assert.equal(await page.locator('dialog a[href="tel:000000"]').count(),1);
   await page.keyboard.press('Escape');
   await page.locator('dialog').waitFor({state:'hidden'});
   assert.equal(await page.locator(':focus').getAttribute('data-action'),'urgent',scenario+' focus after Esc');
@@ -68,6 +72,7 @@ async function inspect(browser, width, height, colorScheme, enlarged = false) {
   await click('reviewConsent');
   await click('acceptConsent');
   await check('home');
+  assert.equal(await page.locator('[data-action=newChat]').count(),1);
   // UI-21: header help is always solid; the phone tab bar may blur unless contrast is raised.
   const urgentBg=await page.locator('.bar [data-action=urgent]').evaluate(el=>getComputedStyle(el).backgroundColor);
   assert.doesNotMatch(urgentBg,/rgba\(.*,\s*0?\.\d+\)|transparent/,scenario+' header help background '+urgentBg);
@@ -180,6 +185,8 @@ async function inspect(browser, width, height, colorScheme, enlarged = false) {
   await click('features');
   await click('assessment');
   await check('assessment');
+  assert.deepEqual(await page.locator('[data-action=startQuestionnaire]').evaluateAll(nodes=>nodes.map(n=>n.dataset.id)),['phq9','gad7','ipip50']);
+  assert.equal(await page.locator('[data-action=assessStart]').count(),0);
   if(width===390){
     await click('startQuestionnaire');
     const next=page.locator('#questionnaireForm [type=submit]');
@@ -195,9 +202,41 @@ async function inspect(browser, width, height, colorScheme, enlarged = false) {
     await next.click();
     assert.equal(await page.locator('[data-action=explainAssessment]').count(),0);
     await check('result');
+    await click('saveQuestionnaire');
+    await page.reload();
+    await click('mine');
+    await click('myAssess');
+    assert.equal(await page.locator('.assessment-group').count(),1);
+    const peer=await page.context().newPage();
+    peer.setDefaultTimeout(4000);
+    await peer.goto('http://localhost/');
+    await peer.locator('[data-action=acceptConsent]').click();
+    await peer.locator('[data-action=mine]').click();
+    await peer.locator('[data-action=clearLocalProfile]').click();
+    await peer.locator('#confirmButton').click();
+    await page.getByText('暂时没有保存的测评。').waitFor();
+    await peer.close();
   }
   await click('mine');
   await check('mine');
+  if(width===1360){
+    await click('features');
+    await click('relaxAudio');
+    await page.clock.install();
+    await click('toggleBreathing');
+    const stage=page.locator('#breathingStage');
+    assert.match(await stage.innerText(),/缓慢吸气/);
+    await page.clock.runFor(4000);
+    assert.match(await stage.innerText(),/轻轻屏息/);
+    await page.clock.runFor(7000);
+    assert.match(await stage.innerText(),/缓缓呼气/);
+    await page.clock.runFor(8000);
+    assert.match(await stage.innerText(),/缓慢吸气/);
+    await click('playRelax');
+    await page.waitForFunction(()=>document.querySelector('#relaxPlayer').duration===60);
+    await click('mine');
+    assert.equal(await page.evaluate(()=>breathingTimer),null);
+  }
   const recordIcons=await page.locator('.personal-grid .service-heading svg path').evaluateAll(paths=>paths.map(p=>p.getAttribute('d')));
   assert.equal(new Set(recordIcons).size,4,'distinct record icons');
   assert.equal(await page.locator('[data-action=privacyConsent] svg').count(),1);
@@ -223,7 +262,7 @@ async function inspect(browser, width, height, colorScheme, enlarged = false) {
   await page.locator('.chips button').first().click();
   await page.getByText('测试回答').waitFor();
   assert.deepEqual(errors,[]);
-  await page.close();
+  await context.close();
   console.log('OK',scenario);
 }
 

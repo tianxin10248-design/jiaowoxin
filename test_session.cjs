@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-function page(fetch) {
+function page(fetch, storage=new Map()) {
   const html = fs.readFileSync(path.join(__dirname, '心理中心智能体交互原型.html'), 'utf8');
   const elements = new Map();
   const listeners = {};
@@ -16,14 +16,20 @@ function page(fetch) {
     getElementById(){},
     addEventListener(name, handler) { listeners[name] = handler; },
   };
-  const context = vm.createContext({document, FormData:class {}, location:{protocol:'http:'}, window:{scrollTo(){}},
+  const localStorage={
+    getItem:key=>storage.get(key)??null,
+    setItem:(key,value)=>storage.set(key,value),
+    removeItem:key=>storage.delete(key)
+  };
+  const context = vm.createContext({document, localStorage, FormData:class {}, location:{protocol:'http:'},
+    window:{scrollTo(){},addEventListener(name,handler){listeners[name]=handler;}},
     AbortController, setTimeout, clearTimeout, TextDecoder, fetch:(url,options)=>url==='/api/status'?new Promise(()=>{}):fetch(url,options)});
   const run = script => vm.runInContext(script, context);
   run(html.split('<script>')[1].split('</script>')[0]);
   const click = action => listeners.click({target:{closest:()=>({dataset:{action}})}});
   click('acceptConsent');
   run('serviceReady=modelReady=true');
-  return {run, click};
+  return {run, click, listeners};
 }
 
 function stream(...events) {
@@ -100,11 +106,11 @@ test('cleared summary remains editable, saved archive survives', () => {
 
 test('local activity can be withdrawn and room and handoff appear together', async () => {
   const {run, click} = page();
-  run("state.joined=true;state.roomBooking={roomId:'letian',time:'周四'};state.handoff={title:'人工协助意向',status:'pending'}");
+  run("persistProfile({joined:true,roomBooking:{roomId:'letian',time:'周四'}});state.handoff={title:'人工协助意向',status:'pending'}");
   click('myActivities');
   assert.match(run('app.innerHTML'), /未向学校提交/);
   assert.match(run('app.innerHTML'), /leaveWorkshop/);
-  assert.match(run('app.innerHTML'),/本页意向已保存，未向学校提交/);
+  assert.match(run('app.innerHTML'),/意向已保存在本机，未向学校提交/);
   click('leaveWorkshop');
   assert.ok(run('dialog.open && state.joined'));
   click('close');
@@ -117,7 +123,7 @@ test('local activity can be withdrawn and room and handoff appear together', asy
 
 test('local handoff and room can be removed independently after confirmation', async () => {
   const {run,click}=page();
-  run("state.roomBooking={roomId:'letian',time:'周四'};state.handoff={title:'人工协助意向',status:'pending'}");
+  run("persistProfile({roomBooking:{roomId:'letian',time:'周四'}});state.handoff={title:'人工协助意向',status:'pending'}");
   click('myBookings');
   assert.match(run('app.innerHTML'),/仅本页保存.*未向学校提交/);
   assert.doesNotMatch(run('app.innerHTML'),/等待中|办理进度|已接单/);
@@ -142,6 +148,44 @@ test('questionnaire language and optional checklists follow the selected instrum
   assert.doesNotMatch(checklist,/required/);
   assert.match(questions('ipip50'),/lang="zh-Hant">非常不貼切/);
   assert.match(questions('orvis'),/lang="en"/);
+});
+
+test('explicit saves survive reload and withdrawal, clearing propagates without deleting chat', async () => {
+  const storage=new Map();
+  const {run,click,listeners}=page(undefined,storage);
+  run("state.fields=[{text:'已核对的小结'}];state.draft='私人草稿';state.handoff={title:'人工协助意向',status:'pending'}");
+  const confirm=()=>run('form.onsubmit({preventDefault(){}})');
+  click('save');
+  await confirm();
+  click('join');
+  await confirm();
+  run("state.assessmentResult=scoreQuestionnaire({id:'gad7',answers:Array(7).fill(1),difficulty:0})");
+  click('saveQuestionnaire');
+  assert.doesNotMatch([...storage.values()].join(''),/私人草稿|人工协助意向|answers|messages/);
+  const other=page(undefined,storage);
+  assert.ok(other.run('state.archive.length===1 && state.joined && state.assessmentHistory[0].totals[0]===7'));
+  other.click('declineConsent');
+  assert.equal(other.run('state.archive.length'),0);
+  other.click('acceptConsent');
+  assert.equal(other.run('state.archive.length'),1);
+  other.click('clearLocalProfile');
+  await other.run('form.onsubmit({preventDefault(){}})');
+  listeners.storage({key:run('profileStorageKey')});
+  assert.ok(run("!state.joined && !state.archive.length && !state.assessmentHistory.length && state.draft==='私人草稿' && state.handoff"));
+  assert.equal(storage.size,0);
+});
+
+test('new chat aborts old stream and keeps saved records', async () => {
+  let finish;
+  const {run,click}=page(url=>url==='/api/chat/stream'?new Promise(resolve=>{finish=resolve}):Promise.reject(new Error('offline')));
+  run("persistProfile({archive:[{text:'之前的小结'}]});state.fields=[{text:'草稿'}]");
+  const pending=run("sendToModel('旧对话')");
+  run('const previousSignal=state.controller.signal');
+  click('newChat');
+  await run('form.onsubmit({preventDefault(){}})');
+  finish(stream({type:'final',result:{reply:'延迟返回'}}));
+  await pending;
+  assert.ok(run('previousSignal.aborted && state.messages.length===1 && !state.pending && !state.fields.length && state.archive.length===1'));
 });
 
 test('AI assessment failure preserves local result, announces warm notice and restores retry', async () => {
