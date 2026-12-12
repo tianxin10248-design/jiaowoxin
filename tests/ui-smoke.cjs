@@ -20,9 +20,11 @@ async function inspect(browser, width, height, colorScheme, enlarged = false) {
     const url = new URL(route.request().url());
     if (url.origin !== 'http://localhost') return route.abort();
     if (files[url.pathname]) return route.fulfill({path:path.join(root,files[url.pathname])});
-    if (url.pathname === '/api/status') return route.fulfill({json:{offline:true}});
+    if (url.pathname === '/api/status') return route.fulfill({json:{offline:true,hotline_url:width===390?'https://example.org/help':width===320?'tel:000000':''}});
     if (url.pathname === '/guide/api/guide') return route.fulfill({json:{answer:'测试回答',sources:[]}});
-    return route.fulfill({json:{counselors:[],filters:{},booking_notes:[]}});
+    return route.fulfill({json:{observed_on:'2026-12-11',schedule_expired:true,
+      counselors:['甲','乙'].map(name=>({name,expertise:'学习',intro:'测试简介'.repeat(15),
+        daily_counts:[],slots:[],campuses:[],modes:[]})),filters:{},booking_notes:[]}});
   });
   const click = action => page.locator('[data-action="'+action+'"]').first().click();
   const scenario = `${width}×${height} ${colorScheme} ${enlarged?'200%':'100%'}`;
@@ -50,25 +52,79 @@ async function inspect(browser, width, height, colorScheme, enlarged = false) {
   if (width<=900) assert.ok(panel.y-copy.y-copy.height>=100, 'Missing campus artwork');
   await page.keyboard.press('Tab');
   assert.equal(await page.locator(':focus-visible').count(),1);
+  const consentWidths=await page.locator('.consent-actions button').evaluateAll(nodes=>nodes.map(n=>n.offsetWidth));
+  assert.equal(consentWidths[0],consentWidths[1]);
   await click('urgent');
   await page.locator('dialog[open]').waitFor();
+  const links=page.locator('dialog .hotline-link');
+  assert.equal(await links.count(),[320,390].includes(width)?2:1);
+  if(width===390)assert.equal(await links.first().getAttribute('target'),'_blank');
+  if(width===320)assert.equal(await links.first().getAttribute('href'),'tel:000000');
   await page.keyboard.press('Escape');
   await page.locator('dialog').waitFor({state:'hidden'});
   await click('declineConsent');
   await click('reviewConsent');
   await click('acceptConsent');
   await check('home');
+  if(width===1280){
+    for(const selector of ['.composer button','.chat-actions button','.school-consult-link']){
+      const box=await page.locator(selector).first().boundingBox();
+      assert.ok(box.y>=0 && box.y+box.height<=height,selector+' below fold');
+    }
+  }
+  if(width<=390 && !enlarged){
+    const lines=await page.locator('.home-intro h1').evaluate(h=>h.offsetHeight/parseFloat(getComputedStyle(h).lineHeight));
+    assert.ok(Math.abs(lines-2)<0.05,scenario);
+  }
+  await click('schoolConsult');
+  await page.locator('[data-action=viewProfile]').first().waitFor();
+  await page.locator('#schoolFilterForm input[name=name]').fill('甲');
+  await click('viewProfile');
+  await check('profile');
+  assert.equal(await page.locator('.profile-links').isVisible(),width>900);
+  assert.match(await page.locator('.school-profile').innerText(),/排班已过期/);
+  await click('closeProfile');
+  assert.equal(await page.locator('#schoolFilterForm input[name=name]').inputValue(),'甲');
+  assert.equal(await page.locator(':focus').getAttribute('data-action'),'viewProfile');
   await click('features');
   await check('features');
   await click('assessment');
   await check('assessment');
+  if(width===390){
+    await click('startQuestionnaire');
+    const next=page.locator('#questionnaireForm [type=submit]');
+    await next.click();
+    assert.equal(await page.locator('[aria-invalid=true]').count(),8);
+    for(let i=0;i<8;i++)await page.locator('input[name=q'+i+']').first().check();
+    await next.click();
+    assert.match(await page.locator('#assessmentProgress').innerText(),/第 9 题/);
+    await page.locator('input[name=q8]').nth(1).check();
+    await next.click();
+    assert.equal(await page.locator('#assessmentDifficulty [aria-invalid]').count(),1);
+    await page.locator('[name=difficulty]').first().check();
+    await next.click();
+    assert.equal(await page.locator('[data-action=explainAssessment]').count(),0);
+    await check('result');
+  }
   await click('mine');
   await check('mine');
+  if(width<=759){
+    const privacy=page.locator('[data-action=privacyConsent]');
+    await privacy.evaluate(el=>el.scrollIntoView({block:'end'}));
+    const last=await privacy.boundingBox();
+    assert.ok(last.y+last.height <= (await page.locator('.dock').boundingBox()).y,scenario+' dock overlap');
+  }
   await click('privacyConsent');
   await click('declineConsent');
   assert.equal(await page.locator('.dock').count(),0);
   await openPage('http://localhost/guide/');
   await check('guide');
+  const question=page.locator('#question');
+  const initial=(await question.boundingBox()).height;
+  await question.fill('提问\n'.repeat(18));
+  assert.ok((await question.boundingBox()).height>initial);
+  await question.fill('');
+  assert.equal((await question.boundingBox()).height,initial);
   await page.locator('.chips button').first().click();
   await page.getByText('测试回答').waitFor();
   assert.deepEqual(errors,[]);
@@ -82,7 +138,7 @@ async function inspect(browser, width, height, colorScheme, enlarged = false) {
     // UI-02 checks each width at the default root size, then repeats 375px at 200%.
     for (const view of [
       [320,700,'dark'], [375,812,'light'], [390,844,'light'], [768,1024,'light'],
-      [1024,768,'dark'], [1280,800,'light'], [1360,840,'light'], [375,812,'light',true]
+      [900,900,'light'], [901,900,'light'], [1024,768,'dark'], [1280,800,'light'], [1360,840,'light'], [375,812,'light',true]
     ]) {
       await inspect(browser,...view);
     }

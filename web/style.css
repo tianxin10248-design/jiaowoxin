@@ -1,11 +1,12 @@
 :root {
   color-scheme:light dark;
+  --control-border:#5e7a7a; --focus-ring:var(--teal); --border-hover:var(--teal);
   --paper:#f1f6f6; --white:#fff; --ink:#143739; --muted:#496366;
   --teal:#006e65; --soft:#e0f3ee; --line:#d8e5e4; --on-accent:white;
   --sky:linear-gradient(155deg,#d3efed,#fcf7e9 68%,#fae5c8);
 }
 * {box-sizing:border-box}
-body {margin:0;color:var(--ink);background:var(--paper);font:1rem/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+body {margin:0;color:var(--ink);background:var(--paper);font:1rem/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
 .wrap {width:min(1100px,calc(100% - 56px));margin:auto}
 .top,.toolbar,.brand {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .top {min-height:88px;padding-block:14px}
@@ -16,18 +17,18 @@ a {color:var(--teal);text-underline-offset:4px;display:inline-flex;align-items:c
 h1,h2,h3,p {margin:0}
 .vista {position:relative;isolation:isolate;overflow:hidden;border-radius:28px;background:var(--sky);padding:52px 4%;margin:12px 0 24px}
 .vista svg {position:absolute;right:0;bottom:0;width:59%;height:100%;z-index:-1;mask-image:linear-gradient(to right,transparent,#000 32%)}
-h1 {font-size:clamp(1.8rem,3.5vw,2.65rem);line-height:1.32;margin-bottom:10px}
+h1 {font-size:clamp(1.8rem,3.5vw,2.25rem);line-height:1.32;margin-bottom:10px}
 h2 {font-size:1.32rem;margin-bottom:18px}
 h3 {font-size:1.1rem}
 .intro,small,aside p,textarea::placeholder {color:var(--muted)}
 .layout {display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);align-items:start;gap:22px;padding-bottom:48px}
-section,aside {background:var(--white);border-radius:24px;box-shadow:0 10px 32px #214d500b;padding:clamp(20px,3vw,32px)}
+section,aside {background:var(--white);border-radius:24px;padding:clamp(20px,3vw,32px)}
 aside p {border-top:1px solid var(--line);padding-top:18px;font-size:.94rem}
 ol {list-style:none;padding:0;counter-reset:steps;margin:0 0 22px}
 li {position:relative;padding-left:42px;margin:0 0 18px}
 li::before {counter-increment:steps;content:counter(steps);position:absolute;left:0;top:-1px;display:grid;place-items:center;width:30px;height:30px;color:var(--teal);background:var(--soft);border-radius:50%;font-weight:600}
 textarea,button {font:inherit}
-textarea {width:100%;display:block;resize:vertical;margin-bottom:14px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:14px}
+textarea {width:100%;display:block;max-height:12rem;resize:vertical;margin-bottom:14px;background:var(--paper);color:var(--ink);border:1px solid var(--control-border);border-radius:16px;padding:14px}
 small {font-size:.9rem;flex:1 1 150px}
 button {border:0;border-radius:24px;padding:8px 16px;min-height:44px;background:var(--paper);color:var(--teal);cursor:pointer}
 button:disabled {cursor:default;opacity:.6}
@@ -38,7 +39,7 @@ button:active:enabled {filter:brightness(.91)}
 #result:not(:empty) {margin-top:22px;padding:18px;background:var(--soft);border-radius:16px}
 #result p {white-space:pre-line;margin:8px 0}
 #result a {font-size:.9rem}
-:focus-visible {outline:3px solid var(--teal);outline-offset:3px}
+:focus-visible {outline:3px solid var(--focus-ring);outline-offset:3px}
 @media(max-width:800px){
   .layout {grid-template-columns:1fr;gap:16px}
   .wrap {width:calc(100% - 28px)}
@@ -51,7 +52,7 @@ button:active:enabled {filter:brightness(.91)}
   .intro {font-size:.94rem}
 }
 @media(prefers-color-scheme:dark){
-  :root {--paper:#102326;--ink:#edf9f6;--white:#193135;--teal:#7cded0;--muted:#bbd0d0;--soft:#22494a;--line:#365457;--on-accent:#0f322f;--sky:linear-gradient(140deg,#102b37,#203940 68%,#554739)}
+  :root {--control-border:#90b3b3;--paper:#102326;--ink:#edf9f6;--white:#193135;--teal:#7cded0;--muted:#bbd0d0;--soft:#22494a;--line:#365457;--on-accent:#0f322f;--sky:linear-gradient(140deg,#102b37,#203940 68%,#554739)}
   .vista svg {filter:brightness(.54) saturate(.82) hue-rotate(22deg)}
 }
 @media(prefers-contrast:more){:root {--muted:var(--ink);--line:var(--muted)}}

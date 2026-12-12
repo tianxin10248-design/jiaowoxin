@@ -10,13 +10,13 @@ function page(fetch) {
   const listeners = {};
   const document = {
     querySelector(id) {
-      if (!elements.has(id)) elements.set(id, {addEventListener(){}, replaceChildren(){}});
+      if (!elements.has(id)) elements.set(id, {addEventListener(){}, replaceChildren(){},showModal(){this.open=true},close(){this.open=false},querySelector(){}});
       return elements.get(id);
     },
     getElementById(){},
     addEventListener(name, handler) { listeners[name] = handler; },
   };
-  const context = vm.createContext({document, location:{protocol:'http:'}, window:{scrollTo(){}},
+  const context = vm.createContext({document, FormData:class {}, location:{protocol:'http:'}, window:{scrollTo(){}},
     AbortController, setTimeout, clearTimeout, TextDecoder, fetch:(url,options)=>url==='/api/status'?new Promise(()=>{}):fetch(url,options)});
   const run = script => vm.runInContext(script, context);
   run(html.split('<script>')[1].split('</script>')[0]);
@@ -73,16 +73,18 @@ test('public guide timeout restores controls and shows fallback', async () => {
   const button = {};
   const result = {};
   const form = {addEventListener(name, callback){submit=callback;}};
-  const elements = {'#result':result, '#ask':form, '#question':{value:'测试'}, '.chips':{addEventListener(){}}};
+  const elements = {'#result':result, '#ask':form, '#ask .primary':button,'#question':{value:'测试',style:{},addEventListener(){}}, '.chips':{addEventListener(){}}};
   const context = {AbortController, document:{querySelector:id=>elements[id], querySelectorAll:()=>[button]},
     setTimeout(callback){timeout=callback;},clearTimeout(){},
     fetch:(url,{signal})=>new Promise((resolve,reject)=>signal.addEventListener('abort',()=>reject(signal.reason)))};
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,'web/guide.js'),'utf8'), context);
   const pending = submit({preventDefault(){}});
   assert.ok(button.disabled);
+  assert.equal(button.textContent,'查询中…');
   timeout();
   await pending;
   assert.equal(button.disabled,false);
+  assert.equal(button.textContent,'提问');
   assert.match(result.textContent,/交我办/);
 });
 
@@ -96,13 +98,48 @@ test('cleared summary remains editable, saved archive survives', () => {
   }
 });
 
-test('local activity can be withdrawn and room and handoff appear together', () => {
+test('local activity can be withdrawn and room and handoff appear together', async () => {
   const {run, click} = page();
   run("state.joined=true;state.roomBooking={roomId:'letian',time:'周四'};state.handoff={title:'人工协助意向',status:'pending'}");
   click('myActivities');
   assert.match(run('app.innerHTML'), /未向学校提交/);
   assert.match(run('app.innerHTML'), /leaveWorkshop/);
+  assert.match(run('app.innerHTML'),/本页意向已保存，未向学校提交/);
   click('leaveWorkshop');
+  assert.ok(run('dialog.open && state.joined'));
+  click('close');
+  assert.ok(run('state.joined'));
+  click('leaveWorkshop');
+  await run('form.onsubmit({preventDefault(){}})');
   assert.ok(run('!state.joined'));
   assert.match(run('personalOverview()'), /乐天.*周四.*人工协助意向/s);
+});
+
+test('local handoff and room can be removed independently after confirmation', async () => {
+  const {run,click}=page();
+  run("state.roomBooking={roomId:'letian',time:'周四'};state.handoff={title:'人工协助意向',status:'pending'}");
+  click('myBookings');
+  assert.match(run('app.innerHTML'),/仅本页保存.*未向学校提交/);
+  assert.doesNotMatch(run('app.innerHTML'),/等待中|办理进度|已接单/);
+  for(const action of ['cancelHandoff','cancelRoom']){
+    click(action);
+    click('close');
+    assert.ok(run('state.roomBooking'));
+    if(action==='cancelHandoff')assert.ok(run('state.handoff'));
+    click(action);
+    await run('form.onsubmit({preventDefault(){}})');
+    assert.equal(run('state.handoff'),null);
+    assert.equal(run('!!state.roomBooking'),action==='cancelHandoff');
+  }
+});
+
+test('questionnaire language and optional checklists follow the selected instrument', () => {
+  const {run}=page();
+  const questions=id=>run("startQuestionnaire('"+id+"');questionnairePage()");
+  const checklist=questions('onet60');
+  assert.match(checklist,/<p lang="en">Read/);
+  assert.match(checklist,/type="checkbox"/);
+  assert.doesNotMatch(checklist,/required/);
+  assert.match(questions('ipip50'),/lang="zh-Hant">非常不貼切/);
+  assert.match(questions('orvis'),/lang="en"/);
 });

@@ -3,16 +3,28 @@ const question = document.querySelector('#question');
 const result = document.querySelector('#result');
 const buttons = document.querySelectorAll('button');
 
+const submitButton = document.querySelector('#ask .primary');
+function fitQuestion() {
+  question.style.height = 'auto';
+  if (question.value) question.style.height = question.scrollHeight + 2 + 'px';
+  question.style.resize = 'none';
+}
+question.addEventListener('input',fitQuestion);
+fitQuestion();
+
 document.querySelector('.chips').addEventListener('click', event => {
   if (event.target.tagName !== 'BUTTON') return;
   question.value = event.target.textContent;
+  fitQuestion();
   form.requestSubmit();
 });
 
 form.addEventListener('submit', async event => {
   event.preventDefault();
+  if (submitButton.disabled) return;
   const text = question.value.trim();
   if (!text) { question.focus(); return; }
+  submitButton.textContent = '查询中…';
   buttons.forEach(button => { button.disabled = true; });
   result.textContent = '正在查找校方说明…';
   const controller = new AbortController();
@@ -41,6 +53,7 @@ form.addEventListener('submit', async event => {
     result.textContent = '暂时无法读取指南。你仍可以打开「交我办」，搜索“心理咨询”。';
   } finally {
     clearTimeout(timeout);
+    submitButton.textContent = '提问';
     buttons.forEach(button => { button.disabled = false; });
   }
 });
