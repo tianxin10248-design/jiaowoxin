@@ -62,4 +62,4 @@ button:active:enabled {transform:scale(.98)}
   :root {--control-border:#8a8a86;--paper:#131314;--ink:#ececeb;--white:#1c1d1e;--teal:#7cd4c8;--muted:#a3a3a0;--soft:#212d2c;--line:#2d2e30;--on-accent:#111918;--sky:linear-gradient(180deg,#131314,#18191b)}
 }
 @media(prefers-contrast:more){:root {--muted:var(--ink);--line:var(--muted)}}
-@media(prefers-reduced-motion:reduce){*{transition:none}button:active:enabled{transform:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none !important;animation:none !important}button:active:enabled{transform:none}}

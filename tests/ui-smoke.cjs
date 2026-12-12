@@ -88,6 +88,21 @@ async function inspect(browser, width, height, colorScheme, enlarged = false) {
       const box=await page.locator(selector).first().boundingBox();
       assert.ok(box.y>=0 && box.y+box.height<=height,selector+' below fold');
     }
+    const sendBtn=page.locator('.composer [type=submit]');
+    assert.equal(await sendBtn.getAttribute('aria-label'),'发送');
+    assert.equal(await sendBtn.evaluate(el=>getComputedStyle(el).borderRadius),'50%','circular send button');
+    const idleBg=await sendBtn.evaluate(el=>getComputedStyle(el).backgroundColor);
+    await page.locator('#chat').fill('你好');
+    const activeBg=await sendBtn.evaluate(el=>getComputedStyle(el).backgroundColor);
+    assert.notEqual(activeBg,idleBg,'send button activates when typing');
+    await page.locator('#chat').fill('');
+    const consultLink=await page.locator('.school-consult-link').first().boundingBox();
+    const consultRail=await page.locator('.school-consult').boundingBox();
+    assert.ok(consultLink.height>=44 && consultLink.width<consultRail.width-20,'booking link is compact, not full-width banner');
+    const [linkColor,iconColor]=await page.locator('.school-consult-link').first().evaluate(el=>[
+      getComputedStyle(el).color, getComputedStyle(el.querySelector('.icon')).color
+    ]);
+    assert.equal(iconColor,linkColor,'booking icon inherits button text color');
   }
   if(enlarged){
     const sizes=await page.evaluate(()=>[
