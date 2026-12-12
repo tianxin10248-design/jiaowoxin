@@ -9,6 +9,7 @@ const html = path.resolve('心理中心智能体交互原型.html');
 const snapshots = process.env.UI_SNAPSHOTS;
 const today = '2026-12-12';
 const note = '仅在自己的档案里查看的随记';
+const happyMoment = '散步时看见晚霞';
 const smallStep = '按章节把答辩材料拆成小段';
 const concern = '下周的实验展示还没准备好';
 
@@ -107,13 +108,16 @@ async function inspect(browser,width,height){
     await click('maskProfile');
     await click('toggleBackup');
     await click('backupExport');
+    assert.match(await page.locator('#dialogBody').innerText(),/开心时刻.*私密文字.*未加密/);
     const download=page.waitForEvent('download');
     await confirm.click();
     const file=await download;
     assert.match(file.suggestedFilename(),/\.json$/);
     const bytes=await fs.promises.readFile(await file.path());
     const backup=JSON.parse(bytes.toString());
+    assert.equal(backup.version,2);
     assert.equal(backup.checkins.length,5);
+    assert.deepEqual(backup.checkins.map(item=>item.happyMoment),[happyMoment,'','','','']);
     assert.equal(backup.archive.length,2);
     assert.equal(backup.assessmentHistory.length,2);
     assert.ok(!bytes.toString().includes(draft));
@@ -121,6 +125,11 @@ async function inspect(browser,width,height){
     await click('toggleBackup');
     await loadFile(bytes,'没有需要导入的记录');
     assert.match(await page.locator('#dialogBody').innerText(),/重复 9 条/);
+    await click('close');
+    assert.equal(await page.evaluate(()=>localStorage.getItem(profileStorageKey)),fixture.raw);
+    const legacy={...backup,version:1,checkins:backup.checkins.map(({happyMoment,...item})=>item)};
+    await loadFile(Buffer.from(JSON.stringify(legacy)),'没有需要导入的记录');
+    assert.match(await page.locator('#dialogBody').innerText(),/重复 8 条，冲突 1 条/);
     await click('close');
     assert.equal(await page.evaluate(()=>localStorage.getItem(profileStorageKey)),fixture.raw);
 
@@ -141,6 +150,7 @@ async function inspect(browser,width,height){
     await records();
     assert.equal(await entries.count(),9);
     assert.ok(await care.isVisible());
+    assert.equal(await page.evaluate(()=>state.checkins[0].happyMoment),happyMoment);
     assert.ok((await page.locator('#profileTimeline').textContent()).includes(note));
     assert.equal(await page.locator('#record-'+fixture.summaryId).count(),1);
     await click('dismissCare');
@@ -174,7 +184,7 @@ async function inspect(browser,width,height){
     assert.equal(await care.count(),0);
     await check('empty');
 
-    const fixture=await page.evaluate(({note,smallStep,concern})=>{
+    const fixture=await page.evaluate(({note,happyMoment,smallStep,concern})=>{
       const stamp=day=>new Date('2026-'+day+':00+08:00').getTime();
       const summaryId=chatId();
       const checkin=(date,mood,tag,emotion)=>({
@@ -185,7 +195,7 @@ async function inspect(browser,width,height){
       });
       changeProfile({
         checkins:[
-          checkin('12-12T14:00',2,'论文实验','紧绷'),
+          {...checkin('12-12T14:00',2,'论文实验','紧绷'),happyMoment},
           checkin('12-11T10:00',1,'论文实验','透支'),
           checkin('12-10T08:30',2,'论文实验','紧绷'),
           checkin('12-08T09:10',4,'运动放松','安心'),
@@ -198,7 +208,7 @@ async function inspect(browser,width,height){
         assessmentHistory:[score('12-12T15:00',7),score('12-06T09:00',11)]
       });
       return {summaryId,raw:localStorage.getItem(profileStorageKey)};
-    },{note,smallStep,concern});
+    },{note,happyMoment,smallStep,concern});
     await page.reload();
     await records();
     assert.equal(await entries.count(),9);

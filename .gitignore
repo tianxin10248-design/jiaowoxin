@@ -8,3 +8,5 @@ logs/
 *.log
 *.pem
 *.key
+*.sqlite3*
+campus-data/
