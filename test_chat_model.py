@@ -52,7 +52,9 @@ class ChatModelTests(unittest.TestCase):
     def test_all_chat_topics_call_model(self):
         for text in ('我想找一位擅长解决学业焦虑的老师，有没有什么推荐？',
                      '那她下周四有号吗？', '我想预约心理咨询', '今天课程展示让我有点紧张',
-                     '我没有伤害自己的想法，只想聊聊课程安排'):
+                     '我没有伤害自己的想法，只想聊聊课程安排',
+                     '今天组会后很难受，先别给建议，我只想说说。',
+                     '熬夜改完报告还是被否定了，我有点想哭。'):
             for stream in (True, False):
                 with self.subTest(text=text, stream=stream):
                     output, model = self.post(text, stream=stream)
@@ -97,6 +99,24 @@ class ChatModelTests(unittest.TestCase):
         context = json.loads(model.call_args.args[1]['messages'][1]['content'])
         self.assertFalse(context['school_consultation']['available'])
 
+    def test_listening_followup_preserves_context_reply_and_editable_facts(self):
+        turns = [{'id': 0, 'role': 'student', 'text': '今天组会被批评了，先别给我建议。'},
+                 {'id': 1, 'role': 'assistant', 'text': '好，我们先不急着想办法。'},
+                 {'id': 2, 'role': 'student', 'text': '最难受的是我昨天为它改到了凌晨三点。'}]
+        reply = '昨天为它忙到凌晨三点，今天却没能被看见这份付出，这个落差挺难受的。'
+        facts = [{'text': '组会被批评', 'sources': [0]},
+                 {'text': '为准备组会忙到凌晨三点', 'sources': [2]},
+                 {'text': '先不需要建议', 'sources': [0]}]
+        answer = {'reply': reply, 'facts': facts, 'action': 'none', 'guidance': []}
+        with patch.object(server, 'request_completion', return_value=json.dumps(answer)) as model:
+            result = server.generate(turns)
+        context = json.loads(model.call_args.args[1]['messages'][1]['content'])
+        self.assertEqual(context['conversation'], turns)
+        self.assertEqual(result['reply'], reply)
+        self.assertEqual(result['facts'], facts)
+        self.assertIsNone(result['tool'])
+        self.assertEqual(result['guidance'], [])
+
     def test_retrieved_psychology_is_context_not_prebuilt_reply(self):
         with patch.object(server, 'request_completion', return_value='{"reply":"我们可以从最难开始的那一步聊起。"}') as model:
             result = server.generate([{'id': 0, 'role': 'student', 'text': '论文拖延开不了头'}])
@@ -105,6 +125,32 @@ class ChatModelTests(unittest.TestCase):
         self.assertEqual(context['psychology_knowledge']['passages'][0]['id'], 'study-start')
         self.assertEqual(result['reply'], '我们可以从最难开始的那一步聊起。')
         self.assertNotIn('retrieval_score', result)
+
+    def test_style_example_facts_do_not_enter_student_summary(self):
+        turns = [{'id': 41, 'role': 'student', 'text': '今天不太想聊，只想打个招呼。'}]
+        answer = {'reply': '你好呀，今天可以简单打个招呼。', 'action': 'none', 'guidance': [],
+                  'facts': [{'text': '想早点睡', 'sources': [0]},
+                            {'text': '朋友只回一个表情', 'sources': [1]},
+                            {'text': '不想听建议', 'sources': ['example-2']}]}
+        with patch.object(server, 'request_completion', return_value=json.dumps(answer)) as model:
+            result = server.generate(turns)
+        context = json.loads(model.call_args.args[1]['messages'][1]['content'])
+        self.assertEqual(context['conversation'], turns)
+        self.assertEqual(result['facts'], [{'text': '', 'sources': []}] * 3)
+        self.assertEqual(result['reply'], answer['reply'])
+
+    def test_stream_keeps_paragraphs_and_quotes_across_small_chunks(self):
+        reply = '你提到“一个表情”，那一下有些落空。\n\n好，先不急着想怎么处理。'
+        content = json.dumps({'reply': reply, 'action': 'none', 'guidance': []})
+        def frames():
+            for start in range(0, len(content), 2):
+                event = {'choices': [{'delta': {'content': content[start:start + 2]}}]}
+                yield b'data: ' + json.dumps(event).encode() + b'\n'
+        output = []
+        complete = server.model_stream(frames(), output.append)
+        self.assertEqual(''.join(event['text'] for event in output), reply)
+        self.assertEqual(server.parse_chat_answer(complete)['reply'], reply)
+        self.assertEqual(server.clean_reply(reply), reply)
 
     def test_urgent_risk_short_circuits_without_model(self):
         for text in ('我现在很想伤害自己', '我不想活了'):

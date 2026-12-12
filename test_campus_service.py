@@ -1,7 +1,8 @@
 """Full ASGI boundary: synthetic IDs, isolated temporary databases and no outgoing HTTP."""
+import os
 import re
 from tempfile import TemporaryDirectory
-from unittest import TestCase
+from unittest import TestCase, skipUnless
 from urllib.parse import parse_qs, urlsplit
 
 from fastapi.testclient import TestClient
@@ -215,6 +216,7 @@ class ServiceTests(TestCase):
         self.login("ops",client=self.new(ADMIN))
         self.assertFalse(self.session(admin)["authenticated"])
 
+    @skipUnless(os.name == "posix", "校方模式校验 POSIX 私有目录权限；Windows 仅运行预览模式。")
     def test_provider_unavailable_and_no_reauthentication_fallback(self):
         class Unavailable(School):
             def exchange(self, **kwargs):
@@ -253,6 +255,7 @@ class ServiceTests(TestCase):
         self.db.sweep()
         self.assertEqual(self.session()["jobs"][0]["status"],"done")
 
+    @skipUnless(os.name == "posix", "校方模式校验 POSIX 私有目录权限；Windows 仅运行预览模式。")
     def test_offline_oidc_and_confirmed_slo(self):
         idp = School()
         db = Store(self.tmp,b"synthetic-server-secret-12345678","urn:test",clock=lambda:self.now)
