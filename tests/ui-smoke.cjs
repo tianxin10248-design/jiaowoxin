@@ -49,7 +49,7 @@ async function inspect(browser, width, height, colorScheme, enlarged = false) {
   const copy = await page.locator('.welcome-copy').boundingBox();
   const panel = await page.locator('.consent-panel').boundingBox();
   assert.ok(copy.x+copy.width<=panel.x || copy.y+copy.height<=panel.y, 'Welcome text overlaps consent');
-  if (width<=900) assert.ok(panel.y-copy.y-copy.height>=100, 'Missing campus artwork');
+  assert.equal(await page.locator('.scenery, .landscape').count(), 0, 'Minimalist welcome omits lake scenery');
   await page.keyboard.press('Tab');
   assert.equal(await page.locator(':focus-visible').count(),1);
   const consentWidths=await page.locator('.consent-actions button').evaluateAll(nodes=>nodes.map(n=>n.offsetWidth));
@@ -163,6 +163,7 @@ async function inspect(browser, width, height, colorScheme, enlarged = false) {
   assert.equal(await page.locator('.dock').count(),0);
   await openPage('http://localhost/guide/');
   await check('guide');
+  assert.equal(await page.locator('.vista svg').count(), 0, 'Minimalist guide omits lake scenery');
   assert.equal(await page.locator('.chips button').first().evaluate(el=>getComputedStyle(el).borderTopWidth),'1px');
   const question=page.locator('#question');
   const initial=(await question.boundingBox()).height;

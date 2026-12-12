@@ -3,7 +3,7 @@
   --control-border:#5e7a7a; --focus-ring:var(--teal); --border-hover:var(--teal);
   --paper:#f1f6f6; --white:#fff; --ink:#143739; --muted:#496366;
   --teal:#006e65; --soft:#e0f3ee; --line:#d8e5e4; --on-accent:white;
-  --sky:linear-gradient(155deg,#d3efed,#fcf7e9 68%,#fae5c8);
+  --sky:linear-gradient(180deg,#f1f6f6,#e9f2f1);
 }
 * {box-sizing:border-box}
 body {margin:0;color:var(--ink);background:var(--paper);font:1rem/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
@@ -16,8 +16,7 @@ body {margin:0;color:var(--ink);background:var(--paper);font:1rem/1.6 -apple-sys
 .top a:not(.brand):hover {background:var(--soft);border-color:var(--border-hover)}
 a {color:var(--teal);text-underline-offset:4px;display:inline-flex;align-items:center;min-height:44px}
 h1,h2,h3,p {margin:0}
-.vista {position:relative;isolation:isolate;overflow:hidden;border-radius:28px;background:var(--sky);padding:52px 4%;margin:12px 0 24px}
-.vista svg {position:absolute;right:0;bottom:0;width:59%;height:100%;z-index:-1;mask-image:linear-gradient(to right,transparent,#000 32%)}
+.vista {padding:12px 0 24px;margin:0}
 h1 {font-size:clamp(1.8rem,3.5vw,2.25rem);line-height:1.32;margin-bottom:10px}
 h2 {font-size:1.32rem;margin-bottom:18px}
 h3 {font-size:1.1rem}
@@ -50,12 +49,10 @@ button:active:enabled {filter:brightness(.91)}
   .brand {gap:7px;font-size:1.25rem}
   .brand-mark {width:36px;height:36px}
   .top a:not(.brand) {font-size:.875rem;padding-inline:12px}
-  .vista {padding:22px 20px 138px;margin:0 0 16px}
-  .vista svg {height:135px;width:100%;mask-image:none}
+  .vista {padding:8px 0 18px;margin:0}
   .intro {font-size:.94rem}
 }
 @media(prefers-color-scheme:dark){
-  :root {--control-border:#90b3b3;--paper:#102326;--ink:#edf9f6;--white:#193135;--teal:#7cded0;--muted:#bbd0d0;--soft:#22494a;--line:#365457;--on-accent:#0f322f;--sky:linear-gradient(140deg,#102b37,#203940 68%,#554739)}
-  .vista svg {filter:brightness(.54) saturate(.82) hue-rotate(22deg)}
+  :root {--control-border:#90b3b3;--paper:#102326;--ink:#edf9f6;--white:#193135;--teal:#7cded0;--muted:#bbd0d0;--soft:#22494a;--line:#365457;--on-accent:#0f322f;--sky:linear-gradient(180deg,#102326,#152c30)}
 }
 @media(prefers-contrast:more){:root {--muted:var(--ink);--line:var(--muted)}}
