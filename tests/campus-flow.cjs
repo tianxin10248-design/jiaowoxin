@@ -267,7 +267,7 @@ async function exercise(browser) {
   }
 }
 
-async function run() {
+async function run(test=exercise) {
   // Only drive the fresh server started by this test. Preview uses temporary state.
   const probe = require('node:net').createServer().listen(port,'127.0.0.1');
   await once(probe,'listening');
@@ -284,14 +284,15 @@ async function run() {
       executablePath:process.env.CHROME_PATH || undefined,
       args:['--host-resolver-rules=MAP admin.localhost 127.0.0.1, MAP guide.localhost 127.0.0.1, MAP localhost 127.0.0.1']
     });
-    await exercise(browser);
+    await test(browser,user);
   } finally {
     if(proc.exitCode===null && !proc.signalCode)proc.kill('SIGTERM');
     await browser?.close();
     await done;
   }
 }
-run().catch(error=>{
+module.exports={run};
+if(require.main===module)run().catch(error=>{
   // Never print callback parameters, cookies, or credentials.
   console.error(String(error.message).split('\n')[0].replace(/\?[^\s]*/g,'?...'),
     error.stack?.split('\n').filter(s=>s.includes('campus-flow.cjs:')).join('\n'));
