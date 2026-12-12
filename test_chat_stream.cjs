@@ -7,28 +7,28 @@ const path = require('node:path');
 const vm = require('node:vm');
 const html = fs.readFileSync(path.join(__dirname, '心理中心智能体交互原型.html'), 'utf8');
 const handlers = html.slice(html.indexOf('async function readChatStream('), html.indexOf('function modal('));
-const decline = html.slice(html.indexOf('function declinesSchoolConsult('), html.indexOf('function hasRiskSignal('));
+const decline = html.slice(html.indexOf('function declinesSchoolConsult('), html.indexOf('async function readChatStream('));
 
-async function chat({text = '你不能帮我做推荐吗？', tool = null, reply = '可以，我们先结合你刚才提到的需要，一起梳理选择。'} = {}) {
+async function chat({text = '你不能帮我做推荐吗？', tool = null, support = false, reply = '可以，我们先结合你刚才提到的需要，一起梳理选择。'} = {}) {
   const state = {controller:new AbortController(), messages: [], fields: [], draft: text, screen: 'home'};
   const visible = [];
   const context = vm.createContext({
     state, serviceReady: true, modelReady: true, supportCards: {},
     TextDecoder, TextEncoder, Error, JSON, Array,
-    hasRiskSignal: () => false,
     handleDirectService: async () => {throw new Error('Chat must not use keyword routing');},
     message: (who, text, schoolConsult = false) => state.messages.push({who, text, schoolConsult}) - 1,
     // Keep the previous replacement helper in the harness to detect the original bug.
     replyWithSchoolConsult: () => state.messages.push({who: '助手', text: '固定预约话术', schoolConsult: true}),
-    render: () => {},
+    render: () => {if(state.pending && state.hotlineNotice)visible.push('support');},
     document: {querySelector: selector => selector === '#streamReply'
       ? {set textContent(value) {visible.push(value);}}
       : {scrollHeight: 200, scrollTop: 100, clientHeight: 100}},
     fetch: async () => {
       const frames = [
+        ...(support ? [{type: 'support'}] : []),
         {type: 'delta', text: reply.slice(0, 8)},
         {type: 'delta', text: reply.slice(8)},
-        {type: 'final', result: {reply, tool, guidance: []}},
+        {type: 'final', result: {reply, tool, guidance: [], hotline: support}},
       ];
       const bytes = new TextEncoder().encode(frames.map(f => JSON.stringify(f)).join('\n') + '\n');
       return {ok: true, body: new ReadableStream({start(controller) {
@@ -45,8 +45,15 @@ async function chat({text = '你不能帮我做推荐吗？', tool = null, reply
   assert.equal(state.messages.at(-1).text, reply, 'final render must retain the generated reply');
   assert.equal(state.messages.length, 2);
   assert.equal(state.pending, false);
+  assert.equal(visible.includes('support'), support);
+  assert.equal(state.hotlineNotice, support);
   return state;
 }
+
+test('support option appears before the model reply for reported speech only when requested', async () => {
+  await chat({text:'朋友说“我不想活了”，我怎么帮他？', support:true, reply:'听起来你很担心朋友。'});
+  await chat({text:'我没有伤害自己的想法，只是很累'});
+});
 
 test('slots action adds an entry without replacing streamed reply', async () => {
   const state = await chat({tool: {kind: 'slots'}});

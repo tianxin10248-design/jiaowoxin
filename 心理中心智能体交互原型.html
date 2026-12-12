@@ -1554,14 +1554,16 @@ function declinesSchoolConsult(text){
   return /不(?:想|打算|需要)(?:.{0,4})?(?:预约|找.{0,5}(?:老师|咨询师))|暂不预约/.test(text);
 }
 function hasRiskSignal(text){
-  return /自杀|轻生|自残|伤害自己|想死|不想活|活不下去|结束(?:自己|我的)?生命|割腕|跳楼|吞了.{0,6}(?:药|药片)/.test(text);
+  if(/没(?:有)?[^，。！？\n]{0,6}(?:自杀|轻生|自残|伤害自己|想死)|不想伤害自己|预防自杀/.test(text))return false;
+  return /自杀|轻生|自残|伤害自己|想死|不想活|活不下去|结束(?:自己|我的)?生命|割腕|跳楼|吞了.{0,6}(?:药|药片)|(?:无法|不能|没法)保证(?:我)?自己(?:的)?安全/.test(text);
 }
-async function readChatStream(response,onDelta){
+async function readChatStream(response,onDelta,onSupport){
   const reader=response.body.getReader(), decoder=new TextDecoder();
   let pending='', result;
   const consume=line=>{
     if(!line.trim())return;
     const event=JSON.parse(line);
+    if(event.type==='support'&&onSupport)onSupport();
     if(event.type==='delta')onDelta(event.text);
     if(event.type==='error')throw new Error(event.error);
     if(event.type==='final')result=event.result;
@@ -1588,7 +1590,7 @@ async function sendToModel(text){
   state.guidance=[];
   state.tool=null;
   const risk=hasRiskSignal(text);
-  state.hotlineNotice ||= risk;
+  state.hotlineNotice=Boolean(state.hotlineNotice||risk);
   state.suppressSuggestions=state.hotlineNotice;
   if(!serviceReady){
     state.error='要体验自由对话，请通过启动脚本打开本地服务。';
@@ -1614,6 +1616,11 @@ async function sendToModel(text){
         element.textContent=session.streamText;
         if(follows)timeline.scrollTop=timeline.scrollHeight;
       }
+    },()=>{
+      if(state!==session)return;
+      session.hotlineNotice=true;
+      session.suppressSuggestions=true;
+      render();
     });
     if(state!==session)return;
     const schoolConsult=['slots','school_consultation'].includes(result.tool?.kind);
