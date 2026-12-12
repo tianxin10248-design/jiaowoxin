@@ -83,8 +83,11 @@ async function inspect(browser, width, height, colorScheme, enlarged = false) {
     const helpBox=await page.locator('.bar [data-action=urgent]').boundingBox();
     assert.ok(brandBox.x+brandBox.width<=dockBox.x && dockBox.x+dockBox.width<=helpBox.x,scenario+' desktop header nav overlap');
   }
+  const consultToggle=page.locator('#consultToggle');
+  assert.equal(await consultToggle.getAttribute('aria-expanded'),'false',scenario+' consult starts collapsed');
+  assert.equal(await page.locator('#schoolConsult').isVisible(),false,scenario+' consult panel hidden initially');
   if(width===1280){
-    for(const selector of ['.composer [type=submit]','.chat-actions button','.school-consult-link']){
+    for(const selector of ['.composer [type=submit]','.chat-actions button','#consultToggle']){
       const box=await page.locator(selector).first().boundingBox();
       assert.ok(box.y>=0 && box.y+box.height<=height,selector+' below fold');
     }
@@ -101,13 +104,6 @@ async function inspect(browser, width, height, colorScheme, enlarged = false) {
     assert.notEqual(activeBg,idleBg,'send button activates when typing');
     await page.locator('#chat').fill('');
     assert.ok(await starter.isVisible(),'starter prompts return when draft cleared');
-    const consultLink=await page.locator('.school-consult-link').first().boundingBox();
-    const consultRail=await page.locator('.school-consult').boundingBox();
-    assert.ok(consultLink.height>=44 && consultLink.width<consultRail.width-20,'booking link is compact, not full-width banner');
-    const [linkColor,iconColor]=await page.locator('.school-consult-link').first().evaluate(el=>[
-      getComputedStyle(el).color, getComputedStyle(el.querySelector('.icon')).color
-    ]);
-    assert.equal(iconColor,linkColor,'booking icon inherits button text color');
   }
   if(enlarged){
     const sizes=await page.evaluate(()=>[
@@ -125,6 +121,29 @@ async function inspect(browser, width, height, colorScheme, enlarged = false) {
       const dockBox=await page.locator('.dock').boundingBox();
       assert.ok(composerBox.y+composerBox.height<=dockBox.y,scenario+' composer occluded by dock');
     }
+  }
+  await consultToggle.click();
+  assert.equal(await consultToggle.getAttribute('aria-expanded'),'true',scenario+' consult expands on click');
+  assert.equal(await page.locator('#schoolConsult').isVisible(),true,scenario+' consult panel visible');
+  await check('home-consult');
+  if(width<=900){
+    const panelBox=await page.locator('#schoolConsult').boundingBox();
+    const chatBox=await page.locator('.chat-panel').boundingBox();
+    assert.ok(panelBox.y+panelBox.height<=chatBox.y+1,scenario+' mobile consult expands above chat');
+  }
+  if(width===1280){
+    const consultLink=await page.locator('.school-consult-link').first().boundingBox();
+    const consultRail=await page.locator('.school-consult').boundingBox();
+    assert.ok(consultLink.y>=0 && consultLink.y+consultLink.height<=height,'booking link above fold when expanded');
+    assert.ok(consultLink.height>=44 && consultLink.width<consultRail.width-20,'booking link is compact, not full-width banner');
+    const [linkColor,iconColor]=await page.locator('.school-consult-link').first().evaluate(el=>[
+      getComputedStyle(el).color, getComputedStyle(el.querySelector('.icon')).color
+    ]);
+    assert.equal(iconColor,linkColor,'booking icon inherits button text color');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#schoolConsult').isVisible(),false,'Escape hides consult panel');
+    assert.equal(await page.locator(':focus').getAttribute('id'),'consultToggle','Escape returns focus to toggle');
+    await consultToggle.click();
   }
   await click('schoolConsult');
   await page.locator('[data-action=viewProfile]').first().waitFor();

@@ -74,21 +74,66 @@ main { max-width: 1180px; margin: 0 auto; padding: 12px clamp(20px, 4vw, 40px) 4
   display: flex; align-items: center;
 }
 
-.home-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(268px, 316px); gap: 36px; align-items: start; }
-.school-consult { padding: clamp(16px, 2.5vw, 24px); scroll-margin-block: 16px; }
+.home { max-width: 780px; margin: 0 auto; }
+.home.has-consult { max-width: 100%; }
+.home-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; margin-bottom: 12px; }
+.home-intro { padding: 0; margin: 0; }
+.consult-toggle {
+  display: inline-flex; align-items: center; gap: 7px; flex: none;
+  padding: 6px 15px; border-radius: 999px; background: var(--white);
+  border: 1px solid var(--control-border); color: var(--ink); font-size: .9rem; font-weight: 500;
+}
+.consult-toggle .icon { color: var(--teal); width: 1.1em; height: 1.1em; }
+.consult-toggle[aria-expanded=true] { background: var(--soft); border-color: var(--teal); color: var(--teal); font-weight: 600; }
+.home-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-items: start; }
+.home.has-consult .home-layout { grid-template-columns: minmax(0, 1fr) minmax(296px, 340px); gap: 36px; }
+.school-consult {
+  padding: 20px; border: 1px solid var(--line); border-radius: 20px; background: var(--white);
+  scroll-margin-block: 16px;
+}
 .school-consult.is-recommended { border-color: var(--border-hover); }
-.school-consult h2 { margin-bottom: 10px; }
-.school-consult p { margin-bottom: 14px; }
-.school-consult-actions { display: grid; gap: 10px; justify-items: start; }
-.school-consult-secondary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
-.school-consult-secondary button { border-radius: 999px; font-size: .875rem; padding: 6px 14px; }
-.school-consult-secondary a { font-size: .9rem; }
+.consult-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.school-consult h2 { margin: 0; }
+.consult-close {
+  display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px;
+  padding: 0; border-color: transparent; border-radius: 50%; background: transparent; color: var(--muted);
+  margin: -8px -10px -8px 0;
+}
+.consult-close:hover:not(:disabled) { border-color: transparent; background: var(--soft); color: var(--teal); }
+.consult-lead { font-size: .92rem; color: var(--muted); line-height: 1.55; margin: 0 0 14px; }
 .school-consult-link {
   padding: 0 18px; border: 1px solid var(--ink); border-radius: 999px;
   background: var(--ink); color: var(--white); text-decoration: none; font-weight: 500;
   gap: 7px; width: fit-content; transition: background-color .16s cubic-bezier(.2,.8,.2,1), border-color .16s cubic-bezier(.2,.8,.2,1), color .16s cubic-bezier(.2,.8,.2,1), transform .14s cubic-bezier(.2,.8,.2,1);
 }
+.consult-copy-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-top: 14px; padding: 6px 6px 6px 12px; border-radius: 14px; background: var(--paper);
+}
+.consult-copy-text { display: grid; gap: 1px; min-width: 0; }
+.consult-copy-text small { font-size: .875rem; color: var(--muted); line-height: 1.35; }
+.consult-copy-text strong { font-size: .94rem; color: var(--ink); font-weight: 600; white-space: nowrap; }
+.consult-copy-bar button {
+  flex: none; border-radius: 999px; padding: 0 14px; font-size: .875rem; background: var(--white);
+}
 .school-consult-status:not(:empty) { display: block; margin-top: 8px; }
+.consult-links {
+  display: grid; gap: 2px; margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line);
+}
+.consult-list-item {
+  position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 12px;
+  background: transparent; color: var(--ink); text-decoration: none; text-align: left;
+  font-size: .92rem; font-weight: 500; transition: background-color .15s, color .15s;
+}
+.consult-list-item:not(.is-external) { padding-right: 30px; }
+.consult-list-item:not(.is-external)::after {
+  content: ""; position: absolute; right: 12px; top: calc(50% - 4px); width: 7px; height: 7px;
+  border: solid var(--icon-secondary); border-width: 1.5px 1.5px 0 0; transform: rotate(45deg);
+}
+.consult-list-item .icon { color: var(--icon-secondary); width: 1em; height: 1em; }
+.consult-list-item:hover { background: var(--soft); color: var(--teal); border-color: transparent; }
+.consult-list-item:hover .icon { color: var(--teal); }
 .school-data-note { font-size:0.875rem; line-height: 1.6; padding: 10px;  border-radius: 8px; margin-top: 16px; }
 .school-filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px 12px; }
 .school-filters label { min-width: 0; font-size:0.875rem; font-weight: 500; color: var(--muted); display: grid; gap: 6px; align-content: start; }
@@ -324,11 +369,10 @@ main:has(.welcome) {padding:0 clamp(20px,4vw,40px) 38px;max-width:1180px}
   .chat-panel {min-height:clamp(460px,calc(100dvh - 154px),720px)}
   .timeline {flex:1 1 auto;height:auto;max-height:none;min-height:200px}
 }
-.home-intro {background:transparent;border:none;padding:0 0 12px;margin-bottom:0}
+.home-intro {background:transparent;border:none;padding:0;margin:0}
 .home-intro h1 {font-size:clamp(1.45rem,2vw,1.75rem);letter-spacing:-.025em;font-weight:600}
-.home-layout {gap:36px}
 .chat-title h2 {display:flex;align-items:center;gap:7px;font-size:.875rem;font-weight:500;color:var(--muted)}
-.school-consult h2 {display:flex;align-items:center;gap:8px;font-size:1rem;font-weight:600;margin-bottom:10px}
+.school-consult h2 {display:flex;align-items:center;gap:8px;font-size:1rem;font-weight:600}
 .chat-title .icon,.school-consult h2 .icon,.feature-primary .icon {color:var(--teal)}
 .chat-title {border:0;padding-block:0 8px}
 .chat-bottom {border:0;padding-block:10px 0}
@@ -346,22 +390,8 @@ button.composer-send {border-radius:50%;padding:0}
 button.composer-send:disabled {border-radius:999px;padding:0 16px}
 textarea, .school-filters input,.school-filters select {background:var(--white);font:inherit;color:var(--ink)}
 textarea::placeholder {color:var(--muted)}
-.school-consult {max-height:none;overflow:visible;padding:4px 0 4px 28px;background:transparent;border:0;border-left:1px solid var(--line);border-radius:0}
-.school-consult p {font-size:.92rem;color:var(--muted);line-height:1.6}
-.school-consult strong {color:var(--ink);font-weight:600}
-.school-consult-actions {margin-bottom:18px;border-bottom:1px solid var(--line);padding-bottom:16px}
-.school-consult-actions a {display:inline-flex;align-items:center;min-height:44px}
+.school-consult {max-height:none;overflow:visible}
 .school-consult-link {justify-content:center;width:fit-content}
-.school-consult-actions .school-consult-link {margin-bottom:2px}
-.school-consult > [data-action=schoolConsult] {
-  position:relative;display:flex;align-items:center;justify-content:space-between;width:100%;
-  padding:10px 34px 10px 14px;border-color:var(--line);border-radius:14px;background:var(--white);text-align:left;font-size:.92rem;
-}
-.school-consult > [data-action=schoolConsult]::after {
-  content:"";position:absolute;right:14px;top:calc(50% - 4px);width:7px;height:7px;
-  border:solid var(--icon-secondary);border-width:1.5px 1.5px 0 0;transform:rotate(45deg);
-}
-.school-consult > [data-action=schoolConsult]:hover:not(:disabled) {border-color:var(--border-hover);background:var(--soft);color:var(--teal)}
 .service {margin-inline:auto}
 .page-top {flex-wrap:wrap}
 .feature-primary {gap:14px}
@@ -384,8 +414,8 @@ input[type=radio],input[type=checkbox] {width:20px;height:20px;flex:none}
   .welcome-copy span {font-size:.94rem;letter-spacing:0}
   .consent-panel {border-radius:24px;padding:24px 22px 14px}
 
-  .home-layout {grid-template-columns:minmax(0,1fr);gap:24px}
-  .school-consult {border-left:0;border-top:1px solid var(--line);padding:20px 0 0}
+  .home.has-consult .home-layout,.home-layout {grid-template-columns:minmax(0,1fr);gap:16px}
+  .school-consult {order:-1;padding:18px}
 }
 @media(max-width:759px) {
   main:not(:has(.welcome)) {padding-bottom:calc(5rem + 24px + env(safe-area-inset-bottom))}
@@ -539,7 +569,7 @@ const initial=()=>({
   fields:[],archive:[],handoff:null,selected:null,filter:'all',draft:'',pending:false,error:'',tool:null,
 
   questionnaire:null, assessmentResult:null, assessmentHistory:[],
-  campusRoom:'',roomDay:'全部',guidance:[],hotlineNotice:false,suppressSuggestions:false,streamText:'',roomBooking:null,assessmentFocus:'',supportBack:'',featurePreview:null,bookingOrigin:null
+  campusRoom:'',roomDay:'全部',guidance:[],hotlineNotice:false,suppressSuggestions:false,consultPanelOpen:false,streamText:'',roomBooking:null,assessmentFocus:'',supportBack:'',featurePreview:null,bookingOrigin:null
 });
 let state=initial();
 let modelReady=false;
@@ -581,6 +611,7 @@ const paths={
   arrow:'M4 12h16m-7-7 7 7-7 7',
   up:'M12 19V5m-6 6 6-6 6 6',
   out:'M7 17 17 7M9 7h8v8',
+  close:'M6 6 18 18M18 6 6 18',
   back:'M20 12H4m7-7-7 7 7 7',
   clipboard:'M9 3h6v4H9ZM7 5H5v16h14V5h-2M9 13l2 2 4-4',
   group:'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3 20a6 6 0 0 1 12 0M16 5a3 3 0 0 1 0 6m1.5 3a5 5 0 0 1 3.5 6',
@@ -723,18 +754,22 @@ async function querySchoolData(text='',filters={}){
 }
 
 function schoolConsultCard(){
-  return `<aside class="panel school-consult${state.messages.at(-1)?.schoolConsult?' is-recommended':''}" id="schoolConsult" tabindex="-1" aria-labelledby="schoolConsultTitle">
-    <h2 id="schoolConsultTitle">${icon("heart")}学校心理咨询</h2>
-    <p>手机上也可以在交我办 App 搜索<strong>“${schoolConsultKeyword}”</strong>。</p>
-    <div class="school-consult-actions">
-      <a class="school-consult-link" href="${esc(schoolConsultBookingUrl)}" target="_blank" rel="noopener noreferrer">进入学校预约平台${icon('out')}</a>
-      <div class="school-consult-secondary">
-        ${button('复制搜索词','copySchoolConsult')}
-        <a href="${esc(schoolConsultSource)}" target="_blank" rel="noopener noreferrer">查看预约说明</a>
-      </div>
+  return `<aside class="school-consult${state.messages.at(-1)?.schoolConsult?' is-recommended':''}" id="schoolConsult" tabindex="-1" aria-labelledby="schoolConsultTitle" ${state.consultPanelOpen?'':'hidden'}>
+    <div class="consult-panel-head">
+      <h2 id="schoolConsultTitle">${icon('heart')}学校心理咨询</h2>
+      <button type="button" class="consult-close" data-action="toggleConsultPanel" aria-label="收起学校心理咨询" title="收起">${icon('close')}</button>
+    </div>
+    <p class="consult-lead">正式预约请通过学校官方系统办理。</p>
+    <a class="school-consult-link" href="${esc(schoolConsultBookingUrl)}" target="_blank" rel="noopener noreferrer">进入学校预约平台${icon('out')}</a>
+    <div class="consult-copy-bar">
+      <div class="consult-copy-text"><small>交我办 App 搜索</small><strong>“${schoolConsultKeyword}”</strong></div>
+      ${button('复制','copySchoolConsult')}
     </div>
     <small class="school-consult-status" id="schoolConsultCopyStatus" role="status"></small>
-    <p class="muted">老师介绍与参考排班已整理在「功能」页。</p>${button('查看老师资料与排班','schoolConsult')}
+    <div class="consult-links">
+      <button type="button" class="consult-list-item" data-action="schoolConsult"><span>查看老师资料与排班</span></button>
+      <a class="consult-list-item is-external" href="${esc(schoolConsultSource)}" target="_blank" rel="noopener noreferrer"><span>查看预约说明</span>${icon('out')}</a>
+    </div>
   </aside>`;
 }
 function focusSchoolConsult(){
@@ -757,7 +792,7 @@ function starterChips(){
   return '<div class="starter-prompts" aria-label="可以先这样开口">'+starterPrompts.map((text,i)=>button(esc(text),'starterPrompt',{id:String(i)})).join('')+'</div>';
 }
 function student(){
-  return `<div class="home"><div class="home-intro"><h1>有话想说，<span><span class="word">可以</span>从这里开始</span></h1></div><div class="home-layout">
+  return `<div class="home${state.consultPanelOpen?' has-consult':''}"><div class="home-header"><div class="home-intro"><h1>有话想说，<span><span class="word">可以</span>从这里开始</span></h1></div><button type="button" id="consultToggle" class="consult-toggle" data-action="toggleConsultPanel" aria-expanded="${state.consultPanelOpen}" aria-controls="schoolConsult">${icon('heart')}<span>学校预约</span></button></div><div class="home-layout">
   <section class="panel chat-panel"><div class="chat-title sr-only"><h2>和交我心聊聊</h2></div>
   <div class="timeline" id="timeline" role="log" aria-label="对话记录">${state.messages.map(item=>`<div class="msg ${item.who==='学生'?'student':''}"><small>${item.who==='学生'?'学生':'AI 助手'}</small>${esc(item.text)}${item.schoolConsult&&!state.hotlineNotice?`<span class="school-consult-reply">${button('查看老师资料与排班','schoolConsult')}<small class="muted">排班资料非实时，当前名额请以学校官网为准。</small></span>`:''}</div>`).join('')}${state.pending?'<div class="msg" aria-live="off"><small>AI 助手</small><span id="streamReply">'+esc(state.streamText||'正在回复…')+'</span></div>':''}</div>
   <div class="chat-bottom">
@@ -1697,6 +1732,11 @@ app.addEventListener('input',event=>{
   if(event.target.id==='chat'){state.draft=event.target.value;fitInput(event.target);}
 });
 app.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&state.consultPanelOpen&&!dialog.open&&event.target.closest?.('#schoolConsult')){
+    state.consultPanelOpen=false;
+    render('consultToggle');
+    return;
+  }
   if(event.target.id!=='chat'||event.key!=='Enter'||event.shiftKey||event.altKey||event.ctrlKey||event.metaKey)return;
   // 输入法选字时，交给浏览器处理回车。部分输入法用 229 标记这次按键。
   if(event.isComposing||event.keyCode===229)return;
@@ -1850,6 +1890,10 @@ document.addEventListener('click',event=>{
       break;
     case 'day':state.day=id;break;
     case 'roomDay':state.roomDay=id;break;
+    case 'toggleConsultPanel':
+      state.consultPanelOpen=!state.consultPanelOpen;
+      render(state.consultPanelOpen?'schoolConsult':'consultToggle');
+      return;
     case 'schoolConsult':focusSchoolConsult();return;
     case 'viewProfile':{
       state.profileDraft=Object.fromEntries(new FormData(document.querySelector('#schoolFilterForm')));
