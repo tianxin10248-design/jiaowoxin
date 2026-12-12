@@ -521,6 +521,12 @@ progress::-moz-progress-bar {background:var(--teal);border-radius:999px}
 .home-tools {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .chat-actions [data-action=newChat] {display:inline-flex;align-items:center;gap:4px}
 .composer-meta {justify-content:space-between;min-width:0;color:var(--muted)}
+.campus-model-note {margin:0 0 10px;padding:12px 15px;border:1px solid var(--line);border-radius:14px;color:var(--ink);background:var(--white)}
+.campus-model-note p {margin:0 0 6px}
+.campus-model-note .row {gap:4px 14px}
+.campus-model-note :is(button,a) {display:inline-flex;align-items:center;min-height:36px;padding:0;border:0;background:transparent;color:var(--teal);font-size:.9rem}
+.campus-model-note :is(button,a):hover {text-decoration:underline}
+.campus-privacy {color:var(--muted);font-size:.82rem;margin:5px 0;line-height:1.55}
 .chat-caption {overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:.875rem}
 #chatKeyboardHint {flex-shrink:0}
 .service.history-page {max-width:780px;margin-inline:auto}
@@ -556,6 +562,38 @@ progress::-moz-progress-bar {background:var(--teal);border-radius:999px}
 .profile-form legend {margin-bottom:10px}
 .profile-form textarea {display:block;margin-top:6px;font-weight:400;line-height:1.55}
 .profile-form fieldset>[role=status]:not(:empty) {display:block;margin-top:8px;color:var(--notice-text)}
+.happy-entry {border-block:1px solid var(--line);padding-block:3px}
+#happyToggle {display:flex;width:100%;align-items:center;gap:6px 10px;flex-wrap:wrap;text-align:left;
+  border:0;background:transparent;padding:8px 25px 8px 0;position:relative;border-radius:6px}
+#happyToggle::after {content:"";width:8px;height:8px;position:absolute;right:7px;top:calc(50% - 7px);
+  border:solid var(--teal);border-width:0 1.6px 1.6px 0;transform:rotate(45deg)}
+#happyToggle[aria-expanded=true]::after {transform:translateY(4px) rotate(225deg)}
+#happyLabel {font-weight:600;color:var(--teal)}
+#happyField {display:block;font-size:.94rem;padding:0 0 11px}
+#happyMoment {font-size:1rem}
+#checkinLayout {display:grid;gap:20px;align-items:start;grid-template-columns:minmax(0,1fr)}
+.service:has(#checkinLayout):not(:has(#happyCard)) #profileMask[aria-pressed=false] {display:none}
+#happyCard {min-width:0;background:var(--white);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.happy-lake {display:block;width:100%;height:auto;max-height:200px;object-fit:cover}
+.happy-body {padding:20px clamp(16px,2vw,24px) 22px}
+.happy-body h2 {font-size:1.1rem}
+#happyDate {color:var(--muted);font-size:.875rem}
+#happyQuote {margin:14px 0 0;line-height:1.85;white-space:pre-wrap;overflow-wrap:anywhere;
+  max-height:14.8em;overflow-y:auto;scrollbar-width:thin}
+#happyRecall {display:flex;align-items:center;justify-content:center;gap:7px;width:100%;
+  border:1px solid var(--line);color:var(--teal);background:var(--soft);margin-top:18px}
+#happyRecall:hover {border-color:var(--teal)}
+#happyRecall .icon {width:1.1em;height:1.1em}
+.entry-moment p {white-space:pre-wrap;overflow-wrap:anywhere}
+@media(min-width:960px){
+  .service.profile-page:has(#happyCard) {max-width:1100px}
+  #checkinLayout:has(#happyCard) {grid-template-columns:minmax(0,1fr) clamp(292px,29vw,352px)}
+  #happyCard {position:sticky;top:154px}
+}
+@media(max-width:959px){
+  #happyCard {width:100%;max-width:460px;justify-self:center}
+}
+@media(prefers-color-scheme:dark){.happy-lake {filter:brightness(.72) saturate(.85)}}
 .profile-pills,.topic-line {display:flex;gap:7px;flex-wrap:wrap;align-items:center}
 .topic-line+.topic-line {margin-top:10px}
 .topic-line>small {flex:0 0 4.8rem}
@@ -772,6 +810,7 @@ progress::-moz-progress-bar {background:var(--teal);border-radius:999px}
   body:has(#memoBuilder) {page:consultationMemo;background:white;color:black}
   body:has(#memoBuilder) :not(:has(#memoPreview)):not(#memoPreview) {display:none!important}
   body:has(#memoBuilder) :has(#memoPreview),body:has(#memoBuilder) #memoPreview {display:block!important;margin:0;padding:0;border:0;max-width:none;max-height:none;overflow:visible;background:white;color:black}
+  #memoBuilder[data-campus] #memoPreview:not(.print-ready) {visibility:hidden!important}
   #memoPreview {font:10.5pt/1.55 var(--heading);word-break:break-all;line-break:anywhere}
   #memoPreview::first-line {font-size:15pt;color:black}
 }
@@ -812,7 +851,7 @@ function wellnessRooms(){
   </div>`).join('');
   return `<p>这些空间位于闵行校区学生中心大楼四层 A 区。想去体验，可以在「交我办」App 搜索“${schoolConsultKeyword}”，也可以到心理中心前台咨询预约。</p>
     ${campusLink(schoolConsultSource,'查看校方空间与预约说明')}
-    <p class="muted">你可以先在本机记下想去的时间。这里不显示实时余量，也不会代你预约。</p>${entries}`;
+    <p class="muted">你可以先在${campusMode?'账号中':'本机'}记下想去的时间。这里不显示实时余量，也不会代你预约。</p>${entries}`;
 }
 
 function roomIntention(){
@@ -820,6 +859,13 @@ function roomIntention(){
 }
 
 const weekdays=['周一','周二','周三','周四','周五','周六','周日'];
+// The campus server injects a private, per-session memory adapter into boot().
+// In the standalone page the original browser adapters remain unchanged.
+const campusMode=typeof campus!=='undefined' && !!campus;
+const accountEntry='<a href="/account">隐私与账号管理</a>';
+const saveChatLabel=campusMode?'保存到账号':'保存到本机';
+const clearRecordsLabel=campusMode?'清空档案与校园意向':'清空本机记录';
+const saveFailure=campusMode?'暂时无法保存到账号，请稍后重试。':'本机保存失败，请检查浏览器存储权限和剩余空间。';
 const initial=()=>({
   controller:new AbortController(),chatController:null,chatId:null,historyFrom:"home",historyError:"",
   screen:'home',joined:false,panel:'summary',messages:[{who:'助手',text:'你好，我是交我心。你可以提问或说说最近的困扰；想了解服务，也可以打开新手教程。'}],
@@ -831,8 +877,10 @@ const initial=()=>({
   guidance:[],hotlineNotice:false,suppressSuggestions:false,consultPanelOpen:false,streamText:'',roomBooking:null,supportBack:'',featurePreview:null,bookingOrigin:null
 });
 let state=initial();
-let modelReady=false;
-let serviceReady=false;
+if(campusMode&&['home','mine','assessment','myRecords'].includes(campus.view))state.screen=campus.view;
+let modelReady=campusMode&&campus.model===true&&campus.modelAvailable===true&&!campus.preview;
+let serviceReady=campusMode;
+let guidesReady=campusMode&&campus.guides===true;
 let hotlineUrl='';
 const localApp=location.protocol==='http:'||location.protocol==='https:';
 const consentKey='jiaowoxin-informed-consent-v6';
@@ -841,12 +889,13 @@ let declinedConsent=false;
 let autoSaveChats=false;
 try {
   const choice=sessionStorage.getItem(consentKey);
-  autoSaveChats=choice==='accepted-auto';
+  autoSaveChats=!campusMode&&choice==='accepted-auto';
   hasConsent=choice==='accepted'||autoSaveChats;
 } catch {}
 function setConsent(accepted,auto=false){
   hasConsent=accepted;
   autoSaveChats=accepted && auto;
+  if(campusMode)return;
   try {
     if(accepted)sessionStorage.setItem(consentKey,autoSaveChats?'accepted-auto':'accepted');
     else sessionStorage.removeItem(consentKey);
@@ -885,7 +934,7 @@ function loadChats(){
         if(entry)chatHistory.set(entry.id,entry);
       }catch{state.historyError='部分历史对话无法读取。';}
     }
-  }catch{state.historyError='浏览器未允许读取本机记录，仍可临时聊天。';}
+  }catch{state.historyError=campusMode?'暂时无法读取账号的历史对话。':'浏览器未允许读取本机记录，仍可临时聊天。';}
 }
 function chatId(){
   return Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
@@ -911,7 +960,7 @@ function storeChat(entry){
       localStorage.setItem(chatPrefix+entry.id,JSON.stringify({title,updated,messages,hotline}));
     }catch(error){
       if(error.message==='stale')throw new Error('这段对话已在其他页面更改，请重新查看历史对话。');
-      throw new Error('本机保存失败，请检查浏览器存储权限和剩余空间。');
+      throw new Error(saveFailure);
     }
   }
   chatHistory.set(entry.id,entry);
@@ -966,7 +1015,7 @@ function manageChat(action,id){
     });
     document.querySelector('#historyName').select();
   }else if(action==='saveChat'){
-    modal('保存到本机','<p>将保存整段对话和后续续聊内容。其他使用同一浏览器的人也可能看到。</p>','确认保存',()=>{
+    modal(saveChatLabel,campusMode?'<p>将整段对话和后续续聊内容保存在你的账号中。使用共用设备时，离开前请退出账号。</p>':'<p>将保存整段对话和后续续聊内容。其他使用同一浏览器的人也可能看到。</p>','确认保存',()=>{
       storeChat({...chatHistory.get(id),saved:true});
     });
   }else if(action==='deleteChat'){
@@ -974,14 +1023,14 @@ function manageChat(action,id){
       '<p class="muted">已单独存入个人档案的小结会保留。</p>','确认删除',()=>{
       if(chatHistory.get(id)?.saved){
         try{localStorage.removeItem(chatPrefix+id);}
-        catch{throw new Error('删除失败，请检查浏览器存储权限。');}
+        catch{throw new Error(campusMode?'暂时无法删除，请稍后重试。':'删除失败，请检查浏览器存储权限。');}
       }
       chatHistory.delete(id);
       if(state.chatId===id)switchChat();
     });
   }
 }
-window.addEventListener('storage',event=>{
+if(!campusMode)window.addEventListener('storage',event=>{
   if(!hasConsent || (event.key!==null && !event.key.startsWith(chatPrefix)))return;
   const ids=event.key===null?[...chatHistory.keys()]:[event.key.slice(chatPrefix.length)];
   const affectsCurrent=ids.includes(state.chatId);
@@ -1009,20 +1058,23 @@ window.addEventListener('storage',event=>{
   }
 });
 function historyChoice(){
+  if(campusMode)return `<div class="history-options"><label><input type="checkbox" id="autoSaveChats" ${autoSaveChats?'checked':''}>自动保存新对话到账号</label>
+    <small>仅对本页新对话生效，刷新后关闭。已保存的对话将继续记录后续消息。共用设备用完请退出账号。</small></div>`;
   return '<div class="history-options"><label><input type="checkbox" id="autoSaveChats" '+
     (autoSaveChats?'checked':'')+'>自动保存新对话到本机</label>'+
     '<small>仅对这个标签页中新开的对话生效。保存后，完整聊天及后续回复会留在当前浏览器，共用设备请谨慎开启。</small></div>';
 }
 function historyPage(){
   const entries=[...chatHistory.values()].sort((a,b)=>b.updated-a.updated);
-  return historyChoice()+'<p class="footer">点击名称继续聊天。临时对话会在刷新、关闭页面或撤回同意时消失。已保存的对话会持续更新，直至删除。</p>'+
+  const note=campusMode?'点击名称回看对话。回看不会请求模型。临时对话在刷新、退出或会话失效后清除。':'点击名称继续聊天。临时对话会在刷新、关闭页面或撤回同意时消失。已保存的对话会持续更新，直至删除。';
+  return historyChoice()+'<p class="footer">'+note+'</p>'+
     (state.historyError?'<p class="notice" role="status">'+esc(state.historyError)+'</p>':'')+
     (entries.length?entries.map(entry=>{
       const {id,title,saved,updated,messages}=entry;
       return '<div class="history-entry"><button type="button" class="history-main" data-action="openChat" data-id="'+id+'">'+
         '<strong>'+esc(title)+'</strong>'+(state.chatId===id?'<span>当前对话</span>':'')+
-        '<small>'+chatDate.format(updated)+' · '+messages.length/2+' 轮 · '+(saved?'已保存到本机':'临时对话')+'</small></button>'+
-        '<div class="row">'+(saved?'':button('保存到本机','saveChat',{id}))+button('重命名','renameChat',{id})+
+        '<small>'+chatDate.format(updated)+' · '+messages.length/2+' 轮 · '+(saved?'已'+saveChatLabel:'临时对话')+'</small></button>'+
+        '<div class="row">'+(saved?'':button(saveChatLabel,'saveChat',{id}))+button('重命名','renameChat',{id})+
         button('删除','deleteChat',{id})+'</div></div>';
     }).join(''):'<p class="empty">还没有历史对话。完成一轮聊天后，就可以在这里找回它。</p>')+
     '<div class="row">'+button('开启新对话','newChat',{primary:true})+(entries.length?button('清空历史对话','clearChats'):'')+'</div>';
@@ -1034,8 +1086,8 @@ const schoolConsultSource='https://sac.sjtu.edu.cn/index.php?a=show&catid=89&id=
 const slotName=slot=>`${slot.calendar_date||''} ${slot.date} ${slot.time} · ${slot.person}`.trim();
 const records=()=>[state.handoff].filter(Boolean);
 const recordTitle=record=>record.title;
-const localOnly='意向已保存在本机，未向学校提交。';
-const activitySavedHint='仅在当前浏览器保存，不会向学校提交。可在「我的活动」撤销。';
+const localOnly=campusMode?'意向保存在账号中，未向学校提交。':'意向已保存在本机，未向学校提交。';
+const activitySavedHint=campusMode?'仅在你的账号中保存，不会向学校提交。可在「我的活动」撤销。':'仅在当前浏览器保存，不会向学校提交。可在「我的活动」撤销。';
 const status=record=>({booked:'时段已保存',waiting:'候补已保存',pending:'仅本页保存',accepted:'已接单',done:'已处理',cancelled:'已取消'})[record.status];
 const paths={
   eye:'M2 12Q12 -3 22 12Q12 27 2 12Z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
@@ -1068,7 +1120,7 @@ function consentDetails(){
   const sections=[
     ['chat','关于 AI 陪伴','AI 回答可能有误，不能代替心理咨询、诊断或紧急救助。请避免输入姓名、学号、证件号码或他人身份信息。'],
     ['lock','你的数据如何使用','在线对话会把当前对话最近最多 16 条消息发给配置的模型服务。请向维护人员确认接收方和留存期限。未保存的小结、测评结果、逐题答卷和人工协助意向在刷新或关闭后清除。'],
-    ['book','个人心理档案','主动保存的打卡、小结和测评结果会留在当前浏览器，可在「我的 → 个人心理档案」删除或清空。档案不自动上传。确认带着打卡开聊后，预览内容会发给模型，随记不发送。备忘、统计与关怀提示均在本机生成。隐藏档案只遮挡当前标签页的显示。导出的备份未加密，需另行保管或删除。'],
+    ['book','个人心理档案','主动保存的打卡、小结和测评结果会留在当前浏览器，可在「我的 → 个人心理档案」删除或清空。档案不自动上传。确认带着打卡开聊后，预览内容会发给模型，开心时刻与随记不会发送。备忘、统计与关怀提示均在本机生成。隐藏档案只遮挡当前标签页的显示。导出的备份包含私密文字且未加密，需另行保管或删除。'],
     ['history','历史对话','默认临时保留，刷新或关闭后清除。可单独保存或开启自动保存。已保存的对话含名称、时间、完整消息和求助提示状态，续聊会持续更新。共用浏览器的人也可能看到，请在「历史对话」中删除。'],
     ['group','本机记录与意向','保存的团辅和功能室意向不会提交给学校。共用浏览器的人也可能看到档案与意向。「我的 → 清空本机记录」会一起删除档案与意向，历史对话单独管理。'],
     ['shield','学校通知与保密','本页不会自动向学校或家长报告。校方保密范围、通知条件和接收人尚未核实，请向心理中心确认。'],
@@ -1097,6 +1149,7 @@ function consentPage(){
 }
 
 function render(focusId){
+  if(campusMode&&!hasConsent){app.replaceChildren();return;}
   resetBackup();
   if(state.coveredDraft?.screen!==state.screen)state.coveredDraft=null;
   if(state.careReturn!==state.screen)state.careReturn='';
@@ -1125,7 +1178,7 @@ function schoolProfiles(){
   if(schoolLoading||!schoolData)return `<p role="status">${schoolLoading?'正在读取咨询资料…':'暂无校方资料，请通过官网查看。'}</p>`;
   const p=schoolData.counselors[state.profileIndex];
   const option=(value,label,current)=>`<option value="${esc(value)}" ${value===current?'selected':''}>${esc(label)}</option>`;
-  return `<p class="school-data-note">已收录 ${esc(schoolData.directory_total||schoolData.counselors.length)} 位咨询师 · <strong>${schoolData.schedule_expired?'排班快照已过期，无法判断当前余号':'参考排班'}</strong><br>实际名额和地点请以学校官网为准。</p>
+  return `<p class="school-data-note">${campusMode&&campus.preview?'本地预览仅展示虚构咨询师，不含学校真实排班。':`已收录 ${esc(schoolData.directory_total||schoolData.counselors.length)} 位咨询师 · <strong>${schoolData.schedule_expired?'排班快照已过期，无法判断当前余号':'参考排班'}</strong><br>实际名额和地点请以学校官网为准。`}</p>
     <details class="school-filter-panel" open><summary>筛选老师与日期</summary><form id="schoolFilterForm" class="school-filters">
       <label>姓名<input name="name" aria-label="咨询师姓名" maxlength="30" value="${esc(schoolFilters.name||'')}" placeholder="输入老师姓名"></label>
       <label>关注主题<select name="topic" aria-label="关注主题">${[['','全部主题'],['压力','学习与工作压力'],['关系','人际与亲密关系'],['情绪','情绪困扰'],['发展','未来与职业发展'],['适应','适应问题']].map(([v,l])=>option(v,l,schoolFilters.topic)).join('')}</select></label>
@@ -1148,7 +1201,7 @@ function schoolProfiles(){
       ${schoolData.schedule_expired?'':`<h3>日期与参考余量（老师当日合计）</h3>
       ${p.daily_counts.length?`<ul class="school-days">${p.daily_counts.map(d=>`<li>${esc(d.date)} · 参考余量 ${esc(d.remaining)}${d.date<schoolData.checked_on?'（日期已过）':''}</li>`).join('')}</ul>`:'<p>暂无所选日期的信息，请到官网查看。</p>'}
       ${p.slots.length?p.slots.map(s=>`<p class="school-slot">${esc(s.date)} ${esc(s.start)}—${esc(s.end)}<br>${esc(s.campus||'校区待确认')} · ${esc(s.room||'具体地点待官网确认')}<br><small>已记录时段，当前可约状态未核验</small></p>`).join(''):'<p class="muted">暂无可展示的后续时段，请到官网查看。</p>'}`}
-      <a href="${esc(schoolLink(p.source_url))}" target="_blank" rel="noopener noreferrer">到官网查看与预约 · ${esc(p.name)}</a>
+      <a href="${esc(schoolLink(p.source_url))}" target="_blank" rel="noopener noreferrer">${campusMode&&campus.preview?'到校方官网查看实际服务':'到官网查看与预约 · '+esc(p.name)}</a>
       </article>`:''}
     </div>
     <details class="school-booking-notes"><summary>预约须知与测评要求</summary><ol>${schoolData.booking_notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ol></details>`;
@@ -1192,7 +1245,7 @@ async function querySchoolData(text='',filters={}){
   schoolLoading=true;schoolError='';
   renderSchoolData();
   try{
-    if(!localApp)throw new Error('请通过本地启动脚本打开网页以读取咨询资料。');
+    if(!localApp)throw new Error(campusMode?'暂时无法读取校方咨询资料。':'请通过本地启动脚本打开网页以读取咨询资料。');
     const result=filters===null
       ? await sessionJson('/api/school-consultation',{},10000)
       : await sessionJson('/api/school-consultation/query',{
@@ -1255,21 +1308,35 @@ function starterChips(){
   if(state.messages.length!==1||state.pending||state.hotlineNotice||state.suppressSuggestions||state.tool||state.guidance.length)return '';
   return '<div class="starter-prompts" aria-label="可以先这样开口">'+starterPrompts.map((text,i)=>button(esc(text),'starterPrompt',{id:String(i)})).join('')+'</div>';
 }
+function campusModelNotice(){
+  if(!campusMode||modelReady)return '';
+  const canEnable=!campus.model&&(campus.modelAvailable||campus.preview);
+  const details=campus.preview?'本次预览不会连接远程模型。':canEnable?'可在账号管理中单独授权。':'当前服务尚未开放模型。';
+  return `<aside class="campus-model-note" role="status">
+    <p><strong>远程对话已关闭。</strong>你仍可查看历史对话、查找咨询师、进行自评或管理档案。</p>
+    <small>${details}发送时仅在本站检查这一条消息是否需要紧急求助提示，不会发给模型或自动联系他人。</small>
+    <div class="row"><a href="/account">${canEnable?'重新开启':'隐私与账号管理'}</a>
+      ${button('查找咨询师','schoolDirectory')}${button('心理自评','assessment')}${button('个人档案','myRecords')}${button('人工求助','urgent')}</div>
+  </aside>`;
+}
 function student(){
   const current=chatHistory.get(state.chatId);
-  const saveLabel=(current?.saved??autoSaveChats)?'自动保存到本机':'临时对话 · 刷新后清除';
+  const visibleMessages=campusMode&&!modelReady?state.messages.slice(1):state.messages;
+  const saveLabel=(current?.saved??autoSaveChats)?'自动'+saveChatLabel:'临时对话 · 刷新后清除';
   return `<div class="home${state.consultPanelOpen?' has-consult':''}"><div class="home-header"><div class="home-intro"><h1>有话想说，<span><span class="word">可以</span>从这里开始</span></h1></div><div class="home-tools">
     <button class="consult-toggle" type="button" data-action="chatHistory">${icon('history')}历史对话</button>
     <button type="button" id="consultToggle" class="consult-toggle" data-action="toggleConsultPanel" aria-expanded="${state.consultPanelOpen}" aria-controls="schoolConsult">${icon('heart')}<span>学校预约</span></button></div></div><div class="home-layout">
   <section class="panel chat-panel"><div class="chat-title sr-only"><h2>和交我心聊聊</h2></div>
+  ${campusModelNotice()}
   ${state.historyError?'<p class="notice" role="alert">'+esc(state.historyError)+'</p>':''}
-  <div class="timeline" id="timeline" role="log" aria-label="对话记录">${state.messages.map(item=>`<div class="msg ${item.who==='学生'?'student':''}"><small>${item.who==='学生'?'学生':'AI 助手'}</small>${esc(item.text)}${item.schoolConsult&&!state.hotlineNotice?`<span class="school-consult-reply">${button('查看老师资料与排班','schoolConsult')}<small class="muted">排班资料非实时，当前名额请以学校官网为准。</small></span>`:''}</div>`).join('')}${state.pending?'<div class="msg" aria-live="off"><small>AI 助手</small><span id="streamReply">'+esc(state.streamText||'正在回复…')+'</span></div>':''}</div>
+  <div class="timeline" id="timeline" role="log" aria-label="对话记录">${visibleMessages.map(item=>`<div class="msg ${item.who==='学生'?'student':''}"><small>${item.who==='学生'?'学生':'AI 助手'}</small>${esc(item.text)}${item.schoolConsult&&!state.hotlineNotice?`<span class="school-consult-reply">${button('查看老师资料与排班','schoolConsult')}<small class="muted">排班资料非实时，当前名额请以学校官网为准。</small></span>`:''}</div>`).join('')}${state.pending?'<div class="msg" aria-live="off"><small>AI 助手</small><span id="streamReply">'+esc(state.streamText||'正在回复…')+'</span></div>':''}</div>
   <div class="chat-bottom">
   ${summaryPrompt()}
   ${state.hotlineNotice?'<div class="notice" role="status"><p><strong>人工求助</strong><br>你可以尽快联系人工支持，或请身边可信任的人陪你。</p>'+button('人工求助方式','urgent')+button('收起提示','dismissNotice')+'</div>':''}
-  ${!state.pending&&!state.hotlineNotice&&!state.suppressSuggestions?toolSuggestion()+quickReplies()+starterChips():''}
-  <form id="chatForm" class="composer${state.draft.trim()?' has-draft':''}"><textarea id="chat" rows="2" maxlength="600" aria-label="输入想说的话" aria-describedby="chatKeyboardHint" placeholder="输入想说的话" required>${esc(state.draft)}</textarea><div class="composer-bar"><div class="chat-actions">${button(icon('plus')+'开启新对话','newChat')}${button('查看对话小结','summary')}${button('新手教程','tutorial')}</div><button type="submit" class="primary composer-send" aria-label="${state.pending?'回复中…':'发送'}" title="${state.pending?'回复中…':'发送'}" ${state.pending?'disabled':''}>${state.pending?'回复中…':icon('up')}</button></div></form>
+  ${(!campusMode||modelReady)&&!state.pending&&!state.hotlineNotice&&!state.suppressSuggestions?toolSuggestion()+quickReplies()+starterChips():''}
+  <form id="chatForm" class="composer${state.draft.trim()?' has-draft':''}"><textarea id="chat" rows="2" maxlength="600" aria-label="输入想说的话" aria-describedby="chatKeyboardHint${campusMode?' campusPrivacy':''}" ${campusMode?'autocomplete="off" spellcheck="false"':''} placeholder="${campusMode&&!modelReady?'需要紧急支持时，可在这里说明当前情况':'输入想说的话'}" required>${esc(state.draft)}</textarea><div class="composer-bar"><div class="chat-actions">${button(icon('plus')+'开启新对话','newChat')}${button('查看对话小结','summary')}${button('新手教程','tutorial')}</div><button type="submit" class="primary composer-send" aria-label="${state.pending?'回复中…':'发送'}" title="${state.pending?'回复中…':'发送'}" ${state.pending?'disabled':''}>${state.pending?'回复中…':icon('up')}</button></div></form>
   ${state.error?`<p class="notice" role="alert">${esc(state.error)}</p>`:''}
+  ${campusMode?`<p id="campusPrivacy" class="campus-privacy">${modelReady?'发送时会向模型提供本轮及近期对话，合计最多 16 条。':''}请勿填写本人或他人的真实姓名、联系方式等可识别信息。自动识别可能遗漏昵称、称谓和叙述线索。</p>`:''}
   <div class="composer-meta"><small class="chat-caption">${current?esc(current.title)+' · ':''}${saveLabel}</small>${button(icon('heart')+'30 秒微打卡','checkin')}<small id="chatKeyboardHint">回车发送 · Shift + 回车换行</small></div></div></section>
   ${schoolConsultCard()}</div>
   </div>`;
@@ -1684,6 +1751,17 @@ function assessmentResult(result) {
 let aiAssessmentNotes = new WeakMap();
 let aiAssessmentGuides = null;
 
+if(campusMode)campus.clear=()=>{
+  hasConsent=false;
+  autoSaveChats=serviceReady=modelReady=false;
+  resetBackup();
+  stopBreathing();
+  document.querySelector('#relaxPlayer')?.pause?.();
+  if(relaxUrl){URL.revokeObjectURL(relaxUrl);relaxUrl='';}
+  modalTrigger=null;
+  clearSession();
+  app.replaceChildren();
+};
 function clearSession(){
   resetMemo();
   const previous=state;
@@ -1705,7 +1783,7 @@ function clearSession(){
 }
 
 function aiAssessmentPanel(result) {
-  if (result.needsSupport) return '';
+  if (result.needsSupport || (campusMode&&(!modelReady||!guidesReady))) return '';
   const note = aiAssessmentNotes.get(result);
   const status = note?.pending ? '<p role="status">正在生成解读…</p>' : note?.error ? '<p class="notice" role="alert">'+esc(note.error)+'</p>' : '';
   const content = note?.text
@@ -1721,7 +1799,7 @@ function aiAssessmentPanel(result) {
 async function explainAssessment() {
   const session=state;
   const result = state.assessmentResult;
-  if (!modelReady || !result || result.needsSupport || aiAssessmentNotes.get(result)?.pending) return;
+  if (!modelReady || (campusMode&&!guidesReady) || !result || result.needsSupport || aiAssessmentNotes.get(result)?.pending) return;
   const note = {pending:true};
   aiAssessmentNotes.set(result,note);
   render();
@@ -1750,7 +1828,7 @@ async function explainAssessment() {
 }
 
 function assessmentHistory(){
-  return '<p class="muted">保存在当前浏览器中，不保存逐题答卷。仅供自我观察，不作医学或临床诊断。</p>'+
+  return '<p class="muted">'+(campusMode?'账号中仅保存你选择留存的维度结果，不上传逐题答卷。':'保存在当前浏览器中，不保存逐题答卷。')+'仅供自我观察，不作医学或临床诊断。</p>'+
     (state.assessmentHistory.map(item=>'<section class="assessment-group">'+renderRecord({kind:'assessment',item})+'</section>').join('')||'<p class="empty">暂时没有保存的测评。</p>')+
     button('查看个人心理档案','myRecords');
 }
@@ -1793,9 +1871,9 @@ function servicePage(){
     memo:['咨询前 1 页备忘',state.screen==='memo'&&!masked?memoPage():''],
     tutorial:['新手教程',`<p>可以从对话开始，也可以直接进入服务页面。每一步都由你决定是否继续。</p><div class="service-list">${b('① 自由对话 · 提问、倾诉并整理小结','home')}${b('② 活动与资源 · 查看活动和参加方式','library')}${b('③ 心理测评 · 了解适合的测评','assessment')}${b('④ 学校心理咨询 · 查看预约方式','schoolConsult')}${b('⑤ 个人档案 · 回看自己保存的内容','myRecords')}</div><p class="footer muted">对话中可以询问学校心理咨询怎么约，也可以了解活动。</p>`],
     features:['功能',featureOverview()],
-    mine:['我的',personalOverview()+`<div class="privacy-link row">${b(icon('history')+'历史对话','chatHistory')}${b('清空本机记录','clearLocalProfile')}${b(icon('lock')+'隐私与知情同意','privacyConsent')}</div>`],
+    mine:['我的',personalOverview()+`<div class="privacy-link row">${b(icon('history')+'历史对话','chatHistory')}${b(clearRecordsLabel,'clearLocalProfile')}${campusMode?accountEntry:b(icon('lock')+'隐私与知情同意','privacyConsent')}</div>`],
     chatHistory:['历史对话',state.screen==='chatHistory'?historyPage():''],
-    privacyConsent:['隐私与知情同意',consentDetails()+`<div class="row consent-actions">${b('撤回同意并退出','declineConsent')}</div>`],
+    privacyConsent:['隐私与知情同意',campusMode?accountEntry:consentDetails()+`<div class="row consent-actions">${b('撤回同意并退出','declineConsent')}</div>`],
     myRecords:['个人心理档案',state.screen==='myRecords'&&!masked?archive():''],
     myAssess:['我的测评',state.screen==='myAssess'&&!masked?assessmentHistory():''],
     myActivities:['我的活动',activityIntention()+activityNotice()],
@@ -1811,7 +1889,7 @@ function servicePage(){
     article:['为第一次咨询做准备','<p>可以从最近发生的一件事开始，想一想当时在意什么，以及希望和老师聊什么。想不清楚也可以当面说。</p>'],
     assessment:['心理测评',assessmentLibrary()],
     questionnaire:['填写问卷',questionnairePage()],
-    assessmentResult:['测评结果',state.assessmentResult ? assessmentResult(state.assessmentResult)+aiAssessmentPanel(state.assessmentResult)+'<p class="muted">保存后仅在当前浏览器保留测评结果，不保存逐题答案。共用设备请谨慎。</p>'+b('保存到我的测评','saveQuestionnaire',{primary:true}) : ''],
+    assessmentResult:['测评结果',state.assessmentResult ? assessmentResult(state.assessmentResult)+aiAssessmentPanel(state.assessmentResult)+'<p class="muted">'+(campusMode?'点击保存后，账号中仅保留各维度结果，不上传逐题答案。共用设备用完请退出账号。':'保存后仅在当前浏览器保留测评结果，不保存逐题答案。共用设备请谨慎。')+'</p>'+b('保存到我的测评','saveQuestionnaire',{primary:true}) : ''],
     schoolDirectory:['咨询师资料与排班',`<div class="school-directory"><p>这里展示老师介绍和参考排班，交我心不会代你提交预约。</p>${consultationEntry()}<section id="schoolData" aria-label="校方咨询资料">${schoolProfiles()}</section></div>`],
   };
   const [title,body]=catalog[state.screen]||catalog.mine;
@@ -1833,10 +1911,11 @@ function servicePage(){
     <div class="page-top${bookingPage?' booking-page-top':''}">
       ${topLevel?'':b(icon('back')+'返回',inProfile?'closeProfile':backAction)}
       <h1>${title}</h1>
-      ${privateScreen()||state.screen==='mine'?profileMaskButton():''}
+      ${privateScreen()||state.screen==='mine'||state.screen==='checkin'?profileMaskButton():''}
       ${bookingPage?b('查看我的意向','bookingRecords'):''}
     </div>
-    ${topLevel?content:`<section class="panel pad">${content}</section>`}
+    ${state.screen==='checkin'?`<div id="checkinLayout"><section class="panel pad">${content}</section>${happyCard()}</div>`:
+      topLevel?content:`<section class="panel pad">${content}</section>`}
   </div>`;
 }
 function personalOverview(){
@@ -1848,7 +1927,7 @@ function personalOverview(){
   const room=campusRooms.find(entry=>entry.id===state.roomBooking?.roomId);
   const booking=activeBooking || bookingRecords[0];
   const bookingPreview=room
-    ? [room.name,'期望时间 '+state.roomBooking.time+' · 本机保存'+(booking?' · '+recordTitle(booking)+' · '+status(booking):'')]
+    ? [room.name,'期望时间 '+state.roomBooking.time+(campusMode?' · 账号保存':' · 本机保存')+(booking?' · '+recordTitle(booking)+' · '+status(booking):'')]
     : booking ? [booking.slot?slotName(booking.slot):recordTitle(booking),status(booking)] : null;
 
   const items=[
@@ -1896,7 +1975,7 @@ function activityNotice(){
 function activityIntention(){
   return '<h2>我的团辅意向</h2>'+(state.joined
     ?'<p>'+localOnly+'</p>'+button('撤销团辅意向','leaveWorkshop')
-    :'<p>还没决定参加哪一场？可以先在本机记下意向，不会提交报名。</p>'+button('保存团辅意向','join'));
+    :'<p>还没决定参加哪一场？可以先在'+(campusMode?'账号中':'本机')+'记下意向，不会提交报名。</p>'+button('保存团辅意向','join'));
 }
 const categoryIcons={'团辅活动':'group','功能室预约':'door','放松音频':'audio','心理科普':'book','咨询准备':'chat'};
 const categoryLabel=kind=>`<small class="category">${icon(categoryIcons[kind])}${esc(kind)}</small>`;
@@ -2116,14 +2195,15 @@ async function readChatStream(response,onDelta,onSupport){
   }
 }
 async function sendToModel(text){
-  if(state.pending)return;
+  const onCampus=typeof campusMode!=='undefined'&&campusMode;
+  if(state.pending||(onCampus&&!hasConsent))return;
   state.guidance=[];
   state.tool=null;
   const risk=hasRiskSignal(text);
   state.hotlineNotice=Boolean(state.hotlineNotice||risk);
   state.suppressSuggestions=state.hotlineNotice;
   if(!serviceReady){
-    state.error='要体验自由对话，请通过启动脚本打开本地服务。';
+    state.error=onCampus?'暂时无法联系服务，请稍后重试。':'要体验自由对话，请通过启动脚本打开本地服务。';
     render('chat');return;
   }
   const session=state;
@@ -2133,13 +2213,22 @@ async function sendToModel(text){
   const isActive=()=>state===session && session.chatController===request;
   session.draft='';session.pending=true;session.error='';session.streamText='';
   const index=message('学生',text);
-  const turns=session.messages.map((item,id)=>({id,role:item.who==='学生'?'student':'assistant',text:item.text.slice(0,1200)})).slice(-16);
+  // Even with remote chat disabled, the campus server still handles urgent routing.
+  // Only the current input is needed for this local check.
+  const turns=onCampus&&!modelReady?[{id:index,role:'student',text}]:
+    session.messages.map((item,id)=>({id,role:item.who==='学生'?'student':'assistant',text:item.text.slice(0,1200)})).slice(-16);
   render();
   try{
     const response=await fetch('/api/chat/stream',{
       method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({turns}),signal:request.signal
     });
-    if(!response.ok)throw new Error((await response.json()).error||'暂时未能回复，请稍后重试。');
+    if(!response.ok){
+      const detail=await response.json();
+      if(onCampus&&response.status===403){
+        throw new Error(modelReady?'当前请求未获授权，请检查账号与模型同意状态。':'远程对话已关闭，当前消息未发送到模型。');
+      }
+      throw new Error(detail.error||detail.detail||'暂时未能回复，请稍后重试。');
+    }
     const result=await readChatStream(response,delta=>{
       if(!isActive())return;
       session.streamText+=delta;
@@ -2171,7 +2260,8 @@ async function sendToModel(text){
   }catch(error){
     if(!isActive())return;
     session.messages.splice(index,1);
-    session.error=error.message||'网页暂时无法读取本地服务的回复。';
+    session.error=onCampus&&error instanceof TypeError?'服务连接中断，草稿已保留。':
+      error.message||(onCampus?'暂时无法读取回复。':'网页暂时无法读取本地服务的回复。');
     if(!session.draft)session.draft=text;
   }finally{
     if(isActive()){
@@ -2181,7 +2271,7 @@ async function sendToModel(text){
     }
   }
 }
-function modal(title,body,label,callback){
+function modal(title,body,label,callback,refresh=true){
   modalTrigger=document.activeElement;
   document.querySelector('#dialogTitle').textContent=title;
   document.querySelector('#dialogBody').innerHTML=body;
@@ -2198,7 +2288,7 @@ function modal(title,body,label,callback){
     try{
       await callback(data);
       dialog.close();
-      render();
+      if(refresh)render();
     }catch(error){
       const notice=document.createElement('p');
       notice.className='notice operation-error';
@@ -2277,7 +2367,10 @@ function profileItem(raw,kind,index){
   item.updatedAt=Number.isFinite(raw.updatedAt)?raw.updatedAt:item.savedAt;
   if(kind==='checkin'){
     if(!Number.isInteger(raw.mood)||!moodOptions[raw.mood])throw new Error();
+    const moment=raw.happyMoment;
+    if(moment!==undefined&&(typeof moment!=='string'||moment.length>120))throw new Error();
     return {...item,mood:raw.mood,note:typeof raw.note==='string'?raw.note:'',
+      happyMoment:moment?.trim()||'',
       date:localDay(item.savedAt),time:profileTime(item.savedAt).slice(-5)};
   }
   for(const key of Object.keys(summaryFields))item[key]=typeof raw[key]==='string'?raw[key]:'';
@@ -2318,7 +2411,7 @@ function loadProfile(){
     Object.assign(state,decodeProfile(raw),{profileRaw:raw,profileError:''});
   }catch{
     Object.assign(state,decodeProfile(null),{profileRaw:undefined,
-      profileError:'无法读取本机档案。请检查浏览器存储权限或已有记录的格式，原记录未被覆盖。'});
+      profileError:campusMode?'暂时无法读取个人档案，原记录未被覆盖。':'无法读取本机档案。请检查浏览器存储权限或已有记录的格式，原记录未被覆盖。'});
   }
 }
 function changeProfile(patch,clear=''){
@@ -2340,6 +2433,12 @@ function changeProfile(patch,clear=''){
         if(value)data[key]=value;
         else delete data[key];
       }
+      // The two local-only flags reveal individual question responses.
+      // Strip them on every write, including unrelated edits after decodeProfile.
+      if(campusMode&&data.assessmentHistory){
+        data.assessmentHistory=data.assessmentHistory.map(({uid,savedAt,id,totals,counts})=>
+          ({uid,savedAt,id,totals,counts}));
+      }
       data.schemaVersion=2;
       if(Object.keys(data).length>1)next=JSON.stringify(data);
     }
@@ -2349,7 +2448,7 @@ function changeProfile(patch,clear=''){
     Object.assign(state,decoded,{profileRaw:next,profileError:''});
   }catch(e){
     if(e.message==='changed')throw new Error('档案已在其他页面更新。请重新打开个人心理档案再试。');
-    throw new Error(state.profileError||'本机保存失败，请检查浏览器存储权限和剩余空间。');
+    throw new Error(state.profileError||saveFailure);
   }
 }
 function allRecords(){
@@ -2368,7 +2467,7 @@ function updateRecord(kind,item,editing=false){
 function resetFilters(){
   state.recordType='all';state.recordTag='';state.recordDay='';state.recordMonth='';state.recordPage=0;state.profileNotice='';
 }
-window.addEventListener('storage',e=>{
+if(!campusMode)window.addEventListener('storage',e=>{
   if(!hasConsent || (e.key!==null&&e.key!==profileStorageKey))return;
   // A new campus intention in another tab must not discard a draft or a selected memo.
   const profileView=['myRecords','myAssess','memo','recordEdit','checkin'].includes(state.screen);
@@ -2377,9 +2476,14 @@ window.addEventListener('storage',e=>{
   loadProfile();
   if(profileView && before===recordSnapshot())return;
   resetFilters();
+  if(state.screen==='checkin'){
+    // Keep the unsaved form intact when the timeline changes in another tab.
+    refreshHappyCard();
+    return;
+  }
   if(profileView||['mine','myBookings','myActivities','wellnessRooms','library','groupWorkshops'].includes(state.screen)){
     if(dialog.open)dialog.close();
-    if(['recordEdit','checkin','memo'].includes(state.screen))state.screen='myRecords';
+    if(['recordEdit','memo'].includes(state.screen))state.screen='myRecords';
     state.profileNotice='个人档案已在其他页面更新。';
     render();
   }
@@ -2401,23 +2505,143 @@ function recordChoices(item,limit){
     ${Object.entries({...topicGroups,...(other.length?{'其他':other}:{})}).map(([name,items])=>
       `<div class="topic-line"><small>${name}</small><div class="profile-pills">${choicePills('tags',items,tags)}</div></div>`).join('')}</fieldset>`;
 }
+const momentPrompts={
+  5:['记一件开心的小事','今天，有没有一件让你开心的小事？'],
+  4:['记一个舒服的瞬间','今天，有没有哪个瞬间让你觉得很自在？'],
+  3:['记一件还不错的小事','今天，有没有一件还不错的小事？'],
+  2:['记一个松了口气的瞬间','今天，有没有哪一刻让你稍微松了口气？'],
+  1:['记一个温暖的瞬间','有没有一刻，你觉得有人在支持你？']
+};
+// The illustration is static. Never interpolate a saved entry in the initial card.
+function happyCard(){
+  if(!hasConsent||state.profileMasked||!state.checkins.some(r=>r.happyMoment))return '';
+  return `<aside id="happyCard" aria-labelledby="happyTitle">
+    <svg class="happy-lake" viewBox="0 0 360 150" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="happySky" x2="0" y2="1">
+          <stop stop-color="#eef1df"/><stop offset=".68" stop-color="#ffebc2"/><stop offset="1" stop-color="#f9d6a1"/>
+        </linearGradient>
+        <linearGradient id="happyWater" x2="0" y2="1">
+          <stop stop-color="#afcbbb"/><stop offset="1" stop-color="#e4e9cf"/>
+        </linearGradient>
+      </defs>
+      <path fill="url(#happySky)" d="M0 0h360v105H0z"/>
+      <circle cx="221" cy="64" r="29" fill="#f8bd6a"/>
+      <path fill="#fffae6" opacity=".85" d="M82 52q10-4 24-4 10-11 30-4 11-1 20 8Zm158-13q6-4 15-4 8-8 21 0l19 4Z"/>
+      <path fill="#b5c3a5" d="M0 87q25-22 53-8 29-21 75 1 20-6 34 4 33-14 64 0 42-20 89-8l45 5v25H0Z"/>
+      <path fill="#d69262" d="M66 63h77v34H66z"/>
+      <path fill="#af624d" d="M96 95V59l12-8 12 8v36z"/>
+      <path fill="#425f54" d="M58 64q15-3 27-15h44q8 9 22 15Zm26-16h46l-20-8-2-6-2 6Z"/>
+      <path fill="#fae3ad" d="M92 64l16-15 16 15Z"/>
+      <path stroke="#744938" stroke-width="3" d="M74 70v9m8-9v9m8-9v9m36-9v9m8-9v9m-31-7v-2a5 5 0 0 1 10 0v2m-7 15v-8m4 0v8"/>
+      <path fill="#7f9e7c" d="M0 95V51q25-12 37 12 18-1 19 16 21 1 23 11 6-12 23-6l6 7 11 2q12-22 33-15 5-17 25-10 20 2 18 21 19-10 38 5 22-15 37-12 5-23 28-17 17-20 32-7l30 9v31Z"/>
+      <path fill="#416f61" d="M0 81q16-23 33 1 13-7 23 9l34 3 82-2 21 6 43-5 35 4q18-20 42-15 9-17 47-9v33H0Z"/>
+      <path fill="url(#happyWater)" d="M0 99h360v51H0z"/>
+      <path fill="#579182" opacity=".4" d="M0 99h184l-79 6 30 3-127 8H0Zm360 0h-99l37 7-42 6 104 14Z"/>
+      <path fill="#fdf3c5" d="M204 101h36l-23 3 18 2-39 2 30 4-16 2 34 1-41 4 23 3-29 2 44 2-34-8 5-6-24-3Z"/>
+      <path d="M144 99q51-35 112 0" fill="none" stroke="#49685a" stroke-width="5"/>
+      <path d="M141 95q54-36 117 0M151 89v7m13-14v9m16-13v7m18-10v6m18-5v8m17-4v9m14-2v9" fill="none" stroke="#49685a" stroke-width="1.6"/>
+      <path d="M32 121h55m-41 6h47m24-18h50m67 24h48m-102-5h38m-62-8h24m95-9h27m-4 5h26" stroke="#f9f4d9" stroke-width="1.8" stroke-linecap="round"/>
+      <g fill="none" stroke="#476d5d" stroke-width="1.5" stroke-linecap="round">
+        <path d="M159 39q6-1 9 4 1-5 6-7m9-8q4-1 6 3 1-4 5-5"/>
+        <path d="M360 6q-29 9-66 11m11-1q-9 7-16 21m38-23q-11 14-15 42m31-42q-14 17-11 51"/>
+      </g>
+      <path fill="#73966b" d="M360 0v31q-22-3-27-15-29 8-31-4-19 3-28-12ZM304 21q-16 3-19 18 17-9 19-18Zm12 14q-16 6-13 21 12-6 13-21Zm18 8q12 7 7 22-9-11-7-22Zm-1 9q-12 4-10 19 9-7 10-19Z"/>
+      <path fill="#507862" d="M0 0h79Q70 15 49 11q-4 13-22 10Q15 41 0 46Zm0 150v-35q18-3 32 11 30-5 44 12l47 12Zm360 0v-24q-13-1-24 10-15-4-45 14Z"/>
+      <path fill="#cc9a4f" d="M25 130q-18-20-5-23 11 9 5 23Zm4 1q5-25 20-25 1 12-20 25Zm25 6q4-14 24-13-5 12-24 13Zm254 13q2-14 15-22-2 13-15 22Z"/>
+    </svg>
+    <div class="happy-body">
+      <div class="row between"><h2 id="happyTitle">我的开心时刻</h2><time id="happyDate" hidden></time></div>
+      <div aria-live="polite" aria-atomic="true"><p id="happyQuote" hidden></p></div>
+      <button id="happyRecall" type="button" data-action="happyRecall" aria-controls="happyQuote">
+        ${icon('heart')}<span>回忆一个瞬间</span>
+      </button>
+    </div>
+  </aside>`;
+}
+function refreshHappyCard(){
+  const layout=document.getElementById('checkinLayout');
+  if(!layout)return;
+  document.getElementById('happyCard')?.remove();
+  layout.insertAdjacentHTML('beforeend',happyCard());
+}
+function recallHappyMoment(){
+  const card=document.getElementById('happyCard');
+  if(!card||state.screen!=='checkin'||state.profileMasked||!hasConsent)return;
+  // A storage event may still be in flight. Use the latest snapshot before every draw.
+  loadProfile();
+  const candidates=state.checkins.filter(r=>r.happyMoment);
+  const last=card.dataset.uid;
+  if(!candidates.length||(last&&!candidates.some(r=>r.uid===last)))return refreshHappyCard();
+  const choices=candidates.filter(r=>r.uid!==last);
+  if(!choices.length)return;
+  const item=choices[Math.floor(Math.random()*choices.length)];
+  const date=document.getElementById('happyDate'),quote=document.getElementById('happyQuote');
+  const recall=document.getElementById('happyRecall');
+  const day=new Date(item.savedAt);
+  card.dataset.uid=item.uid;
+  date.dateTime=item.date;
+  date.textContent=item.savedAt?(day.getMonth()+1)+' 月 '+day.getDate()+' 日':'';
+  date.hidden=!item.savedAt;
+  // Keep the button still when a shorter entry replaces a longer one near the bottom.
+  if(last)quote.style.minHeight=quote.offsetHeight+'px';
+  quote.textContent=item.happyMoment;
+  quote.hidden=false;
+  quote.scrollTop=0;
+  recall.hidden=candidates.length===1;
+  if(!recall.hidden){
+    recall.querySelector('span').textContent='换一个瞬间';
+    recall.querySelector('svg')?.remove();
+  }
+}
+function coverHappyMoment(){
+  if(document.getElementById('happyCard')?.dataset.uid)refreshHappyCard();
+}
+window.addEventListener('pagehide',coverHappyMoment);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)coverHappyMoment();});
+
+// Keep the extra private text out of the collapsed timeline, even in the DOM.
+app.addEventListener('toggle',event=>{
+  const entry=event.target;
+  if(!entry.matches?.('details[data-kind="checkin"]'))return;
+  const slot=entry.querySelector('.entry-moment');
+  if(!slot)return;
+  slot.replaceChildren();
+  if(!entry.open||!hasConsent||state.profileMasked)return;
+  const item=state.checkins.find(r=>entry.id==='record-'+r.uid);
+  if(!item?.happyMoment)return;
+  const title=document.createElement('small'),text=document.createElement('p');
+  title.textContent='开心时刻';
+  text.className='quote';
+  text.textContent=item.happyMoment;
+  slot.append(title,text);
+},true);
 function checkinPage(item={}){
   const editing=!!item.uid;
+  const [title,prompt]=momentPrompts[item.mood||5];
   return `<form class="profile-form" id="checkinForm" autocomplete="off">
-    <p class="profile-hint">${editing?'修改这条记录会保留原打卡时间。':'只选一个状态就可以保存。随记仅供自己回看。'}</p>
+    <p class="profile-hint">${editing?'修改这条记录会保留原打卡时间。':'只选一个状态就可以保存。'}</p>
     <fieldset><legend>此刻感觉怎么样？</legend><div class="mood-line">
       ${[5,4,3,2,1].map(n=>`<label class="profile-pill"><input name="mood" type="radio" value="${n}" required ${item.mood===n?'checked':''}>
       <span><i class="mood-dot mood-${n}"></i>${moodOptions[n]}</span></label>`).join('')}
     </div></fieldset>
     ${recordChoices(item,2)}
+    <div class="happy-entry">
+      <button type="button" id="happyToggle" data-action="happyToggle" aria-expanded="false" aria-controls="happyField">
+        <span id="happyLabel">${title}</span><small id="happyStatus">${item.happyMoment?'已填，随打卡保存':'选填'}</small>
+      </button>
+      <label id="happyField" hidden><span id="happyPrompt">${prompt}</span>
+        <textarea id="happyMoment" name="happyMoment" rows="2" maxlength="120" spellcheck="false">${esc(item.happyMoment)}</textarea>
+      </label>
+    </div>
     <label class="profile-write">一句话随记 <small>选填</small>
       <textarea name="note" rows="2" maxlength="500" spellcheck="false" placeholder="有什么想留给自己？">${esc(item.note)}</textarea>
     </label>
-    ${profileSubmit(editing?'保存修改':state.profileMasked?'保存到档案':'保存并查看月历',editing?'':button('保存并聊聊','checkinTalk'))}
+    ${profileSubmit(editing?'保存修改':state.profileMasked?'保存到档案':'保存并查看月历',editing||(campusMode&&!modelReady)?'':button('保存并聊聊','checkinTalk'))}
   </form>`;
 }
 function profileSubmit(label,extra=''){
-  return `<div class="profile-submit"><p class="muted">保存在当前浏览器，共用设备的其他使用者也可能看到。</p>
+  return `<div class="profile-submit"><p class="muted">${campusMode?'保存在你的账号中。使用共用设备时，离开前请退出账号。':'保存在当前浏览器，共用设备的其他使用者也可能看到。'}</p>
     <p role="alert" class="notice" hidden></p><div class="row"><button type="submit" class="primary">${label}</button>${extra}</div></div>`;
 }
 function sourceRefs(item){
@@ -2467,7 +2691,9 @@ function saveProfileForm(form,withChat){
   if(kind==='checkin'){
     const mood=Number(data.get('mood'));
     if(!moodOptions[mood])throw new Error('请先选一个状态。');
-    Object.assign(record,{mood,date:localDay(savedAt),note:data.get('note').trim()});
+    const happyMoment=(data.get('happyMoment')||'').trim();
+    if(happyMoment.length>120)throw new Error('请将这一刻写在 120 字以内。');
+    Object.assign(record,{mood,date:localDay(savedAt),note:data.get('note').trim(),happyMoment});
   }else{
     const base=original||currentSummary();
     for(const key of Object.keys(summaryFields))record[key]=data.get(key).trim();
@@ -2492,18 +2718,19 @@ function saveProfileForm(form,withChat){
     if(chat)chat.fields=state.fields;
   }
   resetFilters();
-  state.profileNotice=editing?'修改已保存。':recordNames[kind]+'已保存到本机。';
+  state.profileNotice=editing?'修改已保存。':recordNames[kind]+(campusMode?'已保存到账号。':'已保存到本机。');
   state.screen='myRecords';
   render();
   window.scrollTo(0,0);
   if(withChat)shareCheckin(record);
 }
 function shareCheckin(item){
+  if(campusMode&&!modelReady)return;
   const text=['我刚记下的状态是「'+moodOptions[item.mood]+'」',item.emotions.length?'感到'+item.emotions.join('、'):'',
     item.tags.length?'与'+item.tags.join('、')+'有关':''].filter(Boolean).join('，')+'。可以和我聊聊吗？';
   const warning=state.pending||state.draft.trim()?'<p>开启新对话会放弃当前草稿或正在生成的回复。</p>':'';
-  modal('带着这条状态聊聊',`<p>确认后会开启新对话，仅将下方内容发给模型。随记与其他档案不会发送。</p>
-    <p class="recap quote">${esc(text)}</p>${warning}<small>${autoSaveChats?'新对话也会自动保存到本机。':'新对话默认临时保留。'}</small>`,'确认发送',()=>{
+  modal('带着这条状态聊聊',`<p>确认后会开启新对话，仅将下方内容发给模型。开心时刻、随记与其他档案不会发送。</p>
+    <p class="recap quote">${esc(text)}</p>${warning}<small>${autoSaveChats?'新对话也会自动'+saveChatLabel+'。':'新对话默认临时保留。'}</small>`,'确认发送',()=>{
     if(!serviceReady||!modelReady)throw new Error('模型还未就绪。打卡已保存，稍后可从档案再试。');
     if(!state.checkins.some(r=>r.uid===item.uid))throw new Error('这条记录已删除。');
     switchChat();state.screen='home';window.scrollTo(0,0);
@@ -2516,7 +2743,8 @@ function renderRecord({kind,item}){
   const id=item.uid;
   const title=kind==='assessment'?questionnaires[item.id].title:recordNames[kind];
   const detail=kind==='assessment'?assessmentResult(item):kind==='checkin'?
-    (item.note?`<p class="quote">${esc(item.note)}</p>`:'<p class="muted">这次没有写随记。</p>'):
+    ((item.happyMoment?'<div class="entry-moment"></div>':'')+
+      (item.note?`${item.happyMoment?'<small>一句话随记</small>':''}<p class="quote">${esc(item.note)}</p>`:item.happyMoment?'':'<p class="muted">这次没有写随记。</p>')):
     `${item.editedByUser?'<small>本人确认稿</small>':''}<p class="quote">${esc(item.text)}</p>${sourceRefs(item)}`;
   const mood=kind==='checkin'?`<span class="mood-read"><i class="mood-dot mood-${item.mood}"></i>${moodOptions[item.mood]}</span>`:'';
   const badges=kind==='assessment'?`<small>${esc(assessmentScore(item))}</small>`:
@@ -2524,7 +2752,7 @@ function renderRecord({kind,item}){
   return `<details data-kind="${kind}" id="record-${id}" class="profile-entry">
     <summary><span class="record-head"><time>${esc(profileTime(item.savedAt))}</time><strong>${esc(title)}</strong>${mood}${badges}</span></summary>
     <div class="entry-body">${detail}<div class="row">
-    ${kind==='checkin'?button('带着这条状态聊聊','chatCheckin',{id}):''}
+    ${kind==='checkin'&&(!campusMode||modelReady)?button('带着这条状态聊聊','chatCheckin',{id}):''}
     ${kind==='summary'&&item.nextStep?button((item.nextStepHelpful?'✓ ':'')+'试过，有点用','helpfulStep',{id,active:item.nextStepHelpful}):''}
     ${kind!=='assessment'?button('编辑','editRecord',{id}):''}${button('删除','deleteRecord',{id})}
     </div></div></details>`;
@@ -2561,7 +2789,7 @@ function profileCare(days,today){
     ${button('心情自评 · PHQ-9','careRoute',{id:'phq9'})}
     ${button('焦虑自评 · GAD-7','careRoute',{id:'gad7'})}
     ${button('找咨询师','careRoute',{id:'schoolDirectory'})}</div>
-    <small>仅根据本机打卡显示，不作诊断，也不会通知他人。</small>
+    <small>仅根据${campusMode?'你的':'本机'}打卡显示，不作诊断，也不会通知他人。</small>
   </aside>`;
 }
 function calendarMonth(today,delta=0){
@@ -2666,7 +2894,7 @@ function maskedView(){
     <p>在本标签页点「显示档案」可恢复查看。这里只遮住档案内容，不会锁定账号或隐藏聊天。</p></div>`;
 }
 function toggleProfileMask(){
-  if(!privateScreen()&&state.screen!=='mine')return;
+  if(!privateScreen()&&!['mine','checkin'].includes(state.screen))return;
   if(dialog.open)dialog.close();
   form.onsubmit=null;
   document.querySelector('#dialogBody').replaceChildren();
@@ -2681,6 +2909,15 @@ function toggleProfileMask(){
     if(masking)sessionStorage.setItem('jiaowoxin-profile-masked','1');
     else sessionStorage.removeItem('jiaowoxin-profile-masked');
   }catch{} // The view can still be hidden if storage is unavailable.
+  if(state.screen==='checkin'){
+    refreshHappyCard();
+    const mask=document.getElementById('profileMask');
+    if(mask){
+      mask.outerHTML=profileMaskButton();
+      document.getElementById('profileMask').focus({preventScroll:true});
+    }
+    return;
+  }
   render('profileMask');
   window.scrollTo(0,0);
 }
@@ -2688,28 +2925,29 @@ function toggleProfileMask(){
 // Share only the three opted-in record types, never a raw dump of browser storage.
 const backupFormat='jiaowoxin-profile';
 const backupMaxBytes=8*1024*1024;
+const v1CheckinFields=['uid','savedAt','updatedAt','mood','emotions','tags','note'];
 const backupFields={
-  checkin:['uid','savedAt','updatedAt','mood','emotions','tags','note'],
+  checkin:[...v1CheckinFields,'happyMoment'],
   summary:['uid','savedAt','updatedAt','emotions','tags','suds',...Object.keys(summaryFields),'nextStepHelpful','editedByUser'],
   assessment:['uid','savedAt','id','totals','counts','difficulty','needsSupport']
 };
 const backupEntry=(item,kind)=>Object.fromEntries(backupFields[kind].map(k=>[k,item[k]]));
 const backupDate=value=>Number.isSafeInteger(value)&&value>=0&&value<253402300800000;
 function makeProfileBackup(){
-  const backup={format:backupFormat,version:1,exportedAt:Date.now()};
+  const backup={format:backupFormat,version:2,exportedAt:Date.now()};
   for(const [kind,key] of Object.entries(profileLists))backup[key]=state[key].map(item=>backupEntry(item,kind));
   return backup;
 }
 function decodeBackup(text){
   const file=JSON.parse(text);
   const fields=['format','version','exportedAt',...Object.values(profileLists)];
-  if(!file||file.format!==backupFormat||file.version!==1||!backupDate(file.exportedAt)||
+  if(!file||file.format!==backupFormat||![1,2].includes(file.version)||!backupDate(file.exportedAt)||
       Object.keys(file).some(k=>!fields.includes(k)))throw new Error();
   const seen=new Set(),records={};
   for(const [kind,key] of Object.entries(profileLists)){
     if(!Array.isArray(file[key])||file[key].length+seen.size>10000)throw new Error();
     records[key]=file[key].map((raw,index)=>{
-      const keys=backupFields[kind];
+      const keys=kind==='checkin'&&file.version===1?v1CheckinFields:backupFields[kind];
       if(!raw||Object.keys(raw).length!==keys.length||!keys.every(k=>Object.hasOwn(raw,k))||
         typeof raw.uid!=='string'||!(/^[\da-f]{32}$/.test(raw.uid)||new RegExp('^legacy-'+kind+'-[0-9]{1,8}$').test(raw.uid))||
         seen.has(raw.uid)||!backupDate(raw.savedAt))throw new Error();
@@ -2722,6 +2960,12 @@ function decodeBackup(text){
         if(!backupDate(raw.updatedAt)||!list(raw.emotions,kind==='checkin'?2:3)||!list(raw.tags,64))throw new Error();
         const texts=kind==='checkin'?['note']:Object.keys(summaryFields);
         if(texts.some(k=>typeof raw[k]!=='string'||raw[k].length>16000))throw new Error();
+        if(kind==='checkin'){
+          // Validate the legacy field set before migrating. Both versions then share a comparison format.
+          if(file.version===1)raw.happyMoment='';
+          if(typeof raw.happyMoment!=='string'||raw.happyMoment.length>120)throw new Error();
+          raw.happyMoment=raw.happyMoment.trim();
+        }
       }
       // Reject values the ordinary reader would silently normalize or drop.
       const item=profileItem(raw,kind,index);
@@ -2755,9 +2999,9 @@ function mergeBackup(plan){
 }
 
 function backupPanel(){
-  if(state.profileMasked)return '';
+  if(campusMode||state.profileMasked)return '';
   return `<section id="backupPanel" class="backup-panel" aria-label="备份与恢复" hidden>
-    <p>备份包含微打卡和随记、对话小结、测评结果，不另附完整聊天、逐题答案或校园意向。文件未经加密，请妥善保管。</p>
+    <p>备份包含开心时刻、随记和小结等私密文字，也包含打卡状态和测评结果。文件未加密，请妥善保管。完整聊天、逐题答案和校园意向不会导出。</p>
     <div class="row">${button('导出备份','backupExport')}${button('导入备份','backupImport')}</div>
     <input type="file" id="backupFile" accept=".json,application/json" hidden>
     <small>只读取本机选择的交我心备份。确认后合并，保留本机已有记录。</small>
@@ -2776,7 +3020,7 @@ function resetBackup(){
 }
 dialog.addEventListener('close',()=>{if(backupHandler&&!dialog.open)resetBackup();});
 function canBackup(){
-  return hasConsent&&state.screen==='myRecords'&&!state.profileMasked;
+  return !campusMode&&hasConsent&&state.screen==='myRecords'&&!state.profileMasked;
 }
 function confirmBackup(title,body,label,apply){
   const version=backupVersion,session=state,original=state.profileRaw;
@@ -2795,7 +3039,7 @@ function backupAction(action){
   if(action!=='backupExport')return;
   const count=allRecords().length;
   if(!count){modal('暂无可导出的档案','保存打卡、小结或测评结果后就可以备份。');return;}
-  confirmBackup('导出档案备份',`<p>将下载 ${count} 条记录，包含个人随记。任何拿到文件的人都可以阅读，请避免保存在公用设备上。</p>
+  confirmBackup('导出档案备份',`<p>将下载 ${count} 条记录，包含开心时刻、随记和小结等私密文字。文件未加密，任何拿到文件的人都可以阅读，请避免保存在公用设备上。</p>
     <p>文件不会随本机档案一起删除。</p>`,'下载 JSON',()=>{
     const text=JSON.stringify(makeProfileBackup());
     const blob=new Blob([text],{type:'application/json;charset=utf-8'});
@@ -2978,8 +3222,8 @@ function archive(){
   const types=Object.entries({all:'全部',...recordNames}).map(([kind,name])=>button(name,'recordFilter',{id:kind,active:kind===state.recordType})).join('');
   return `<div class="record-toolbar">
     <div class="row">${button(icon('plus')+'记一下此刻状态','checkin',{primary:true})}${button(icon('clipboard')+'整理给咨询师看','memo')}
-      <button type="button" data-action="toggleBackup" aria-expanded="false" aria-controls="backupPanel">${icon('backup')}备份与恢复</button></div>
-    <p class="profile-hint">${icon('lock')} 档案只保存在当前浏览器。清除浏览器数据前，请先备份。</p>
+      ${campusMode?'':`<button type="button" data-action="toggleBackup" aria-expanded="false" aria-controls="backupPanel">${icon('backup')}备份与恢复</button>`}</div>
+    <p class="profile-hint">${icon('lock')} ${campusMode?'主动保存的内容留在你的账号中，退出后可重新登录查看。共用设备用完请退出账号。':'档案只保存在当前浏览器。清除浏览器数据前，请先备份。'}</p>
     ${backupPanel()}
     </div>
     ${profileCare(days,today)}
@@ -3017,7 +3261,7 @@ function profileAction(action,id){
     case 'recordFilter':state.recordType=id;state.recordPage=0;state.profileNotice='';render();focusRecords();return;
     case 'resetFilters':resetFilters();render();focusRecords();return;
     case 'clearProfile':
-      modal('清空个人心理档案',`<p>将删除当前浏览器里的全部微打卡、已保存的小结和测评结果，无法恢复。团辅意向、功能室意向和历史对话都会保留。</p>`,'确认清空',()=>{
+      modal('清空个人心理档案',`<p>将删除${campusMode?'账号中':'当前浏览器里'}的全部微打卡、已保存的小结和测评结果，无法恢复。团辅意向、功能室意向和历史对话都会保留。</p>`,'确认清空',()=>{
         changeProfile({},'records');resetFilters();state.profileNotice='已清空个人档案。';
       });return;
     case 'deleteRecord':
@@ -3103,8 +3347,8 @@ function memoPage(){
   }).join('');
   const scores=state.assessmentHistory.map(item=>option('memoAssessment',item,memoScoreLine(item))).join('');
   const recent=!!memoRhythmText(state.checkins);
-  return `<div id="memoBuilder">
-    <p>只勾选你愿意带去面谈的内容。备忘在本机生成，离开此页即清空，不会随预约提交。</p>
+  return `<div id="memoBuilder" ${campusMode?'data-campus':''}>
+    <p>只勾选你愿意带去面谈的内容。备忘在${campusMode?'本页':'本机'}生成，离开此页即清空，不会随预约提交。</p>
     <div class="memo-grid">
       <div>
         <fieldset><legend>对话小结</legend><div class="memo-options">${summaries||'<small>还没有保存过小结。</small>'}</div></fieldset>
@@ -3201,8 +3445,30 @@ async function handleMemoAction(action){
   if(action==='memoReset')return resetMemo();
   const text=refreshMemo(root);
   if(!text)return;
+  if(campusMode){
+    const label={memoCopy:'复制',memoPrint:'打印或另存 PDF',memoTxt:'下载 TXT',memoMd:'下载 Markdown'}[action];
+    if(!label)return;
+    const session=state;
+    modal('确认'+label,'<p>只输出你在备忘预览中选定的内容，长小结可能节选。</p><p>共用设备请清理下载文件、打印件与剪贴板。退出或删除档案不会清除这些副本。</p>',
+      '确认'+label,()=>{
+        if(!hasConsent||session!==state||state.screen!=='memo'||state.profileMasked||
+           !root.isConnected||refreshMemo(root)!==text)throw new Error('备忘已变化，请重新确认预览。');
+        dialog.close();
+        return outputMemo(action,root,text);
+      },false);
+    return;
+  }
+  return outputMemo(action,root,text);
+}
+async function outputMemo(action,root,text){
   const status=root.querySelector('#memoStatus');
-  if(action==='memoPrint')return window.print();
+  if(action==='memoPrint'){
+    if(!campusMode)return window.print();
+    const preview=root.querySelector('#memoPreview');
+    preview.classList.add('print-ready');
+    try{window.print();}finally{preview.classList.remove('print-ready');}
+    return;
+  }
   if(action==='memoCopy'){
     const preview=root.querySelector('#memoPreview');
     try{
@@ -3325,6 +3591,12 @@ function clearAnswerError(group){
   group.querySelector('.answer-error')?.remove();
 }
 document.addEventListener('change',event=>{
+  if(event.target.name==='mood'&&event.target.form?.id==='checkinForm'){
+    const [title,prompt]=momentPrompts[event.target.value];
+    document.getElementById('happyLabel').textContent=title;
+    document.getElementById('happyPrompt').textContent=prompt;
+    return;
+  }
   if(event.target.id==='recordTag'){
     state.recordTag=event.target.value;state.recordPage=0;state.profileNotice='';render('recordTag');focusRecords();return;
   }
@@ -3359,9 +3631,18 @@ document.addEventListener('click',event=>{
   const control=event.target.closest('[data-action]');
   if(!control)return;
   const {action,id}=control.dataset;
+  if(campusMode&&['acceptConsent','reviewConsent','declineConsent','privacyConsent'].includes(action))return;
   if(!hasConsent&&!['acceptConsent','declineConsent','reviewConsent','urgent','close'].includes(action))return;
   if(action==='maskProfile'){toggleProfileMask();return;}
   if(state.profileMasked&&privateScreen()&&!['mine','features','home','myRecords','urgent','close','declineConsent'].includes(action))return;
+  if(action==='happyToggle'){
+    const field=document.getElementById('happyField');
+    field.hidden=!field.hidden;
+    control.setAttribute('aria-expanded',String(!field.hidden));
+    document.getElementById('happyStatus').textContent=field.hidden&&document.getElementById('happyMoment').value.trim()?'已填，随打卡保存':'选填';
+    return;
+  }
+  if(action==='happyRecall'){recallHappyMoment();return;}
   if(action.startsWith('backup')){backupAction(action);return;}
   if(action.startsWith('calendar')||action==='clearDay'){calendarAction(action,id);return;}
   if(action==='toggleBackup'){
@@ -3516,7 +3797,7 @@ document.addEventListener('click',event=>{
       modal('记下期望时间',`<p>${esc(room.name)}</p>
         <label>星期<select name="weekday" required><option value="">请选择</option>${weekdays.map(day=>`<option>${day}</option>`).join('')}</select></label>
         <label>期望时间<input type="time" name="time" required></label>
-        <p>仅在当前浏览器保存，不会向学校提交。正式预约请通过「交我办」或心理中心前台办理。</p>`,'保存意向',data=>{
+        <p>仅在${campusMode?'你的账号中':'当前浏览器'}保存，不会向学校提交。正式预约请通过「交我办」或心理中心前台办理。</p>`,'保存意向',data=>{
         const day=data.get('weekday'),time=data.get('time');
         if(!weekdays.includes(day)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))throw new Error('请填写星期和期望时间。');
         changeProfile({roomBooking:{roomId:room.id,time:day+' '+time}});
@@ -3525,7 +3806,7 @@ document.addEventListener('click',event=>{
     }
     case 'cancelRoom':case 'leaveWorkshop':case 'cancelHandoff':{
       const key={cancelRoom:'roomBooking',leaveWorkshop:'joined',cancelHandoff:'handoff'}[action];
-      const scope=key==='handoff'?'本页':'本机';
+      const scope=key==='handoff'?'本页':campusMode?'账号内的':'本机';
       modal('撤销'+scope+'意向','<p>仅移除'+scope+'意向，不影响学校正式记录。</p>','确认撤销',()=>{
         if(key==='handoff')state.handoff=null;
         else changeProfile({[key]:key==='joined'?false:null});
@@ -3578,7 +3859,7 @@ document.addEventListener('click',event=>{
     case 'slots':focusSchoolConsult();return;case 'archive':state.screen='myRecords';break;
     case 'close':dialog.close();return;
     case 'clearLocalProfile':
-      modal('清空本机记录','<p>将删除当前浏览器中全部微打卡、小结、测评结果、团辅和功能室意向，无法恢复。当前对话、历史对话和本页人工协助意向会保留。</p>','确认清空',()=>{
+      modal(clearRecordsLabel,'<p>将删除'+(campusMode?'你的账号':'当前浏览器')+'中全部微打卡、小结、测评结果、团辅和功能室意向，无法恢复。当前对话、历史对话和本页人工协助意向会保留。</p>','确认清空',()=>{
         changeProfile({},'all');resetFilters();
       });return;
     case 'activities':state.screen='library';break;
@@ -3598,9 +3879,9 @@ document.addEventListener('click',event=>{
       break;
     }
     case 'clearChats':
-      modal('清空历史对话','<p>将清除本页聊天和当前浏览器中交我心已保存的全部对话，无法恢复。已单独存入个人档案的小结不受影响。</p>','确认清空',()=>{
+      modal('清空历史对话','<p>将清除本页聊天和'+(campusMode?'账号':'当前浏览器')+'中交我心已保存的全部对话，无法恢复。已单独存入个人档案的小结不受影响。</p>','确认清空',()=>{
         try{for(const key of chatKeys())localStorage.removeItem(key);}
-        catch{throw new Error('未能清空本机对话，请检查浏览器存储权限。');}
+        catch{throw new Error(campusMode?'未能清空历史对话，请稍后重试。':'未能清空本机对话，请检查浏览器存储权限。');}
         chatHistory.clear();
         switchChat();
       });return;
@@ -3624,7 +3905,10 @@ const statusReady=localApp?fetch('/api/status').then(response=>{
   if(!response.ok)throw new Error('Local service unavailable');
   return response.json();
 }).then(result=>{
-  modelReady=result.configured===true;
+  if(campusMode&&!hasConsent)return;
+  const before=modelReady;
+  modelReady=result.configured===true&&(!campusMode||(campus.model&&campus.modelAvailable&&!campus.preview));
+  if(campusMode)guidesReady=modelReady&&(result.guides??campus.guides)===true;
   state.modelName=result.model||'';
   const url=result.hotline_url;
   if(typeof url==='string' && /^tel:\+?\d[\d-]{2,25}$/.test(url))hotlineUrl=url;
@@ -3634,7 +3918,8 @@ const statusReady=localApp?fetch('/api/status').then(response=>{
       if(parsed.hostname&&!parsed.username&&!parsed.password)hotlineUrl=parsed.href;
     }catch{} // Invalid configuration uses the school lookup instructions.
   }
-  serviceReady=modelReady||result.offline===true;
+  serviceReady=campusMode||modelReady||result.offline===true;
+  if(campusMode&&((before!==modelReady&&state.screen==='home')||state.screen==='assessmentResult'))render();
 }).catch(()=>{}):Promise.resolve();
 loadChats();loadProfile();
 render();
