@@ -134,7 +134,7 @@
       headers.set('X-CSRF-Token',session.csrf);
     }
     const signals=[lifetime.signal,options.signal,AbortSignal.timeout(
-      ['/api/chat/stream','/api/assessment/explain'].includes(url)?130000:15000
+      ['/api/chat/stream','/api/assessment/explain','/api/review/generate'].includes(url)?130000:15000
     )].filter(Boolean);
     const response=await fetch(endpoint.href,{...options,headers,credentials:'same-origin',cache:'no-store',
       mode:'same-origin',redirect:'error',signal:AbortSignal.any(signals)});
@@ -179,6 +179,10 @@
         const saved=await json('/api/records',{revision,data:records});
         if(saved.revision!==revision+1)throw Error();
         revision=saved.revision;
+        if(saved.reviews){
+          campus.reviews=saved.reviews;
+          campus.refreshReviews?.();
+        }
         channel?.postMessage('records');
       }
     }catch(e){
@@ -191,10 +195,55 @@
     }
   }
 
+  // Review writes use the same revision fence as profile and chat saves. Only the
+  // dedicated endpoints may produce or delete a signed review in the account vault.
+  async function reviewRequest(operation,body,signal){
+    if(ended||exiting||saving)throw Error('请等待账号同步完成。');
+    const write=operation==='save'||operation==='delete';
+    if(write){
+      saving=true;
+      savingNote.hidden=false;
+      app.inert=true;
+    }
+    try{
+      if(operation==='preview'||operation==='delete')body={...body,revision};
+      const response=await request('/api/review/'+operation,{
+        method:'POST',signal,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
+      });
+      const data=await response.json();
+      if(ended||exiting)throw Error(closed);
+      if(!response.ok){
+        if(response.status===409){
+          if(write)stop(changed);
+          else await verify(true);
+        }
+        throw Object.assign(Error(data.error||'暂时无法完成，请重新核对。'),{handled:true});
+      }
+      if(write){
+        if(data.revision!==revision+1||!Array.isArray(data.reviews))throw Error();
+        revision=data.revision;
+        campus.reviews=data.reviews;
+        channel?.postMessage('records');
+      }
+      return data;
+    }catch(error){
+      if(write&&!error.handled)stop(saveFailed);
+      if(error.handled)throw error;
+      throw Error('连接中断，未自动重新发送。请重新核对后再试。');
+    }finally{
+      if(write){
+        saving=false;
+        savingNote.hidden=true;
+        if(!ended&&dirty)scheduleSave();
+        else if(!ended&&cover.hidden)app.inert=false;
+      }
+    }
+  }
+
   function accept(info,since){
     if(!info.authenticated||info.domain!=='student'||!info.core||!info.binding||!info.csrf||
        ![info.now,info.absolute,info.idle,info.expires].every(Number.isFinite)||
-       (session&&['binding','model','modelAvailable','guides','csrf'].some(k=>session[k]!==info[k]))){
+       (session&&['binding','model','modelAvailable','reviewAvailable','guides','csrf'].some(k=>session[k]!==info[k]))){
       stop(closed);
       return false;
     }
@@ -309,8 +358,8 @@
       revision=snapshot.revision;
       records=memory(snapshot.data,scheduleSave);
       transient=memory({'jiaowoxin-informed-consent-v6':'accepted'});
-      const {model,modelAvailable,guides,preview,view}=session;
-      campus={model,modelAvailable,guides,preview,view};
+      const {model,modelAvailable,reviewAvailable,guides,preview,view}=session;
+      campus={model,modelAvailable,reviewAvailable,guides,preview,view,reviews:snapshot.reviews||[],reviewRequest};
       actions.querySelector('#spacePreview').hidden=!preview;
       boot(records,transient,request,campus);
       ready=true;
