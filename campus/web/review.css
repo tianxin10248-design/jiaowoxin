@@ -1,0 +1,83 @@
+/* Growth review lives below the existing profile insights. */
+#growthReview {scroll-margin-top:150px;margin:20px 0;min-width:0}
+#growthReview button {min-height:42px;font-size:.93rem}
+#growthReview .gr-launch {
+  width:100%;display:flex;align-items:center;gap:14px;padding:18px 20px;border:1px solid transparent;
+  text-align:left;background:var(--soft);color:var(--teal);font-size:1.05rem;font-weight:600;border-radius:15px;
+}
+#growthReview .gr-launch:hover {border-color:var(--teal)}
+.gr-launch .icon {width:23px;height:23px;flex-shrink:0;margin:0}
+.gr-launch span {flex:1}
+.gr-launch small,.gr-past small,.gr-stat-choice small {display:block;margin-top:3px;font-weight:400}
+.gr-panel {padding:clamp(14px,2.5vw,26px);border:1px solid var(--line);border-radius:17px}
+.gr-panel>* {max-width:780px;margin-inline:auto}
+.gr-head h2 {margin:0;outline:none}
+#growthReview .gr-link {color:var(--teal);background:transparent;border:0;padding:5px 9px;min-height:40px}
+#growthReview .gr-link:hover {text-decoration:underline;text-underline-offset:4px}
+#growthReview .gr-link .icon {vertical-align:-.17em}
+.gr-panel .gr-head {margin-bottom:12px}
+.gr-range {padding-bottom:15px;border-bottom:1px solid var(--line)}
+.gr-stat-choice,.gr-toggle,.gr-option>label {display:flex;gap:11px;align-items:flex-start;padding-block:15px;cursor:pointer}
+#growthReview input[type=checkbox] {
+  width:18px;height:18px;flex:none;position:static;opacity:1;clip-path:none;margin:4px 0 0;
+}
+.gr-stat-choice,.gr-toggle {line-height:1.6}
+.gr-option span {min-width:0}
+.gr-groups,.gr-part,.gr-past {border-block-end:1px solid var(--line)}
+.gr-none,.gr-group {border-top:1px solid var(--line)}
+.gr-group summary,.gr-history>summary,.gr-evidence summary {color:var(--teal);cursor:pointer;min-height:42px;padding-block:10px}
+.gr-group summary,.gr-none {padding-block:13px;list-style:none;display:flex;align-items:center;flex-wrap:wrap;gap:3px 10px}
+.gr-group summary::-webkit-details-marker {display:none}
+.gr-group summary span {margin-left:auto;font-size:.89rem}
+.gr-group summary span::after {content:'＋';display:inline-block;margin-left:6px}
+.gr-group[open] summary span::after {content:'−'}
+.gr-none {color:var(--muted)}
+.gr-none b {font-weight:400}
+.gr-options,.gr-evidence>div {max-height:min(460px,60vh);overflow:auto;border-radius:12px;background:var(--paper);padding:0 16px}
+.gr-options {margin-bottom:14px}
+.gr-option+.gr-option,.gr-source+.gr-source {border-top:1px solid var(--line)}
+.gr-option small {display:inline-block;font-variant-numeric:tabular-nums}
+.gr-copy {padding-left:28px;padding-bottom:8px}
+.gr-copy label,.gr-edit {font-size:.92rem;color:var(--muted)}
+.gr-copy textarea,.gr-edit textarea {display:block;margin:5px 0 7px;background:var(--white);color:var(--ink);font-size:1rem;line-height:1.6}
+.gr-edit textarea {background:var(--paper)}
+.gr-text {display:block;white-space:pre-wrap;line-height:1.75;margin:4px 0;overflow-wrap:anywhere}
+.gr-hint {font-size:.92rem;color:var(--muted);line-height:1.65}
+.gr-hint .icon {vertical-align:-.16em}
+.gr-bottom {justify-content:flex-end;margin-top:14px}
+.gr-material {margin-block:12px;border-radius:12px;background:var(--paper);padding:12px 16px}
+.gr-material small {color:var(--teal)}
+.gr-progress,.gr-empty {display:grid;justify-items:center;gap:10px;padding:22px 0;text-align:center}
+.gr-part {padding-block:17px}
+.gr-part h3 {color:var(--teal);margin-bottom:6px;font-size:1.02rem}
+.gr-part h3 small {margin-left:12px;font-weight:400}
+.gr-dimension {margin-top:8px}
+.gr-dimension .row {font-variant-numeric:tabular-nums;color:var(--muted)}
+.gr-source {padding:7px 0 12px}
+.gr-foot {display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 10px}
+.gr-foot:has(details[open]) {display:block}
+.gr-evidence {margin-top:4px;font-size:.93rem}
+.gr-evidence summary {width:fit-content}
+.gr-actions {justify-content:flex-end;gap:3px}
+.gr-suggestion {margin-block:14px;padding:16px;border-radius:14px;background:var(--soft);border:none}
+.gr-suggestion .gr-evidence>div {background:var(--white)}
+.gr-message {margin-block:10px;background:var(--notice-bg);color:var(--notice-text);border-radius:12px;padding:10px 14px}
+.gr-history {padding-top:8px}
+.gr-past {padding:14px 0}
+@media(max-width:620px){
+  #growthReview {scroll-margin-top:178px}
+  #growthReview .gr-launch {padding:14px 12px;gap:10px;font-size:1rem}
+  #growthReview .gr-panel {padding:14px 0;border-inline:0;border-radius:0}
+  #growthReview .gr-range>.row {width:100%;flex-wrap:nowrap;gap:4px}
+  #growthReview .gr-range button {flex:1;padding-inline:1px}
+  .gr-options,.gr-evidence>div {padding:0 10px}
+  .gr-copy {padding-left:0}
+  #growthReview :is(button,input,textarea,summary) {scroll-margin-block:165px 85px}
+  .gr-past,.gr-bottom {display:grid;grid-template-columns:minmax(0,1fr)}
+  .gr-bottom button {width:100%}
+  .gr-group summary {gap:4px 6px}
+  .gr-group summary small {font-size:.81rem}
+  .gr-foot {display:block}
+  .gr-actions {justify-content:flex-start}
+  #growthReview .gr-actions button.gr-link {padding-inline:6px}
+}
