@@ -9,20 +9,20 @@
 body {margin:0;color:var(--ink);background:var(--paper);font:1rem/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
 .wrap {width:min(1100px,calc(100% - 56px));margin:auto}
 .top,.toolbar,.brand {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.top {min-height:88px;padding-block:14px}
-.brand {font-size:1.45rem;font-weight:750;color:var(--ink);text-decoration:none}
-.brand-mark {width:44px;height:44px}
-.top a:not(.brand) {background:var(--white);border:1px solid var(--control-border);border-radius:30px;font-size:.94rem;text-decoration:none;padding:10px 16px;font-weight:600}
+.top {min-height:72px;padding-block:12px}
+.brand {font-size:1.35rem;font-weight:700;letter-spacing:-.01em;color:var(--ink);text-decoration:none}
+.brand-mark {width:40px;height:40px}
+.top a:not(.brand) {background:var(--white);border:1px solid var(--control-border);border-radius:999px;font-size:.9rem;text-decoration:none;padding:8px 16px;font-weight:600}
 .top a:not(.brand):hover {background:var(--soft);border-color:var(--border-hover)}
 a {color:var(--teal);text-underline-offset:4px;display:inline-flex;align-items:center;min-height:44px}
 h1,h2,h3,p {margin:0}
 .vista {padding:12px 0 24px;margin:0}
-h1 {font-size:clamp(1.8rem,3.5vw,2.25rem);line-height:1.32;margin-bottom:10px}
-h2 {font-size:1.32rem;margin-bottom:18px}
-h3 {font-size:1.1rem}
+h1 {font-size:clamp(1.75rem,3.2vw,2.15rem);line-height:1.25;letter-spacing:-.02em;margin-bottom:8px}
+h2 {font-size:1.18rem;font-weight:650;margin-bottom:16px}
+h3 {font-size:1.075rem}
 .intro,small,aside p,textarea::placeholder {color:var(--muted)}
-.layout {display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);align-items:start;gap:22px;padding-bottom:48px}
-section,aside {background:var(--white);border-radius:24px;padding:clamp(20px,3vw,32px)}
+.layout {display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);align-items:start;gap:24px;padding-bottom:48px}
+section,aside {background:var(--white);border:1px solid var(--line);border-radius:22px;padding:clamp(20px,2.8vw,28px)}
 aside p {border-top:1px solid var(--line);padding-top:18px;font-size:.94rem}
 ol {list-style:none;padding:0;counter-reset:steps;margin:0 0 22px}
 li {position:relative;padding-left:42px;margin:0 0 18px}
