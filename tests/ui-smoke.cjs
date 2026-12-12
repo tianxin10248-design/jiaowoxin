@@ -25,16 +25,24 @@ async function inspect(browser, width, height, colorScheme, enlarged = false) {
     return route.fulfill({json:{counselors:[],filters:{},booking_notes:[]}});
   });
   const click = action => page.locator('[data-action="'+action+'"]').first().click();
+  const scenario = `${width}×${height} ${colorScheme} ${enlarged?'200%':'100%'}`;
+  async function openPage(url) {
+    await page.goto(url);
+    if (enlarged) await page.addStyleTag({content:'html{font-size:200%}'});
+    const actual = await page.evaluate(() => [
+      innerWidth, innerHeight, getComputedStyle(document.documentElement).fontSize
+    ]);
+    assert.deepEqual(actual,[width,height,enlarged?'32px':'16px'],url+' viewport and root font at '+scenario);
+  }
   async function check(name) {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth-innerWidth);
-    assert.equal(overflow, 0, name+' overflow at '+width);
+    assert.equal(overflow, 0, name+' overflow at '+scenario);
     if (process.env.UI_SNAPSHOTS) {
       const file = name+width+(enlarged?'-large':'')+'.jpg';
       await page.screenshot({path:path.join(process.env.UI_SNAPSHOTS,file),quality:85});
     }
   }
-  await page.goto('http://localhost/');
-  if (enlarged) await page.addStyleTag({content:'html{font-size:200%}'});
+  await openPage('http://localhost/');
   await check('welcome');
   const copy = await page.locator('.welcome-copy').boundingBox();
   const panel = await page.locator('.consent-panel').boundingBox();
@@ -59,20 +67,23 @@ async function inspect(browser, width, height, colorScheme, enlarged = false) {
   await click('privacyConsent');
   await click('declineConsent');
   assert.equal(await page.locator('.dock').count(),0);
-  await page.goto('http://localhost/guide/');
-  if (enlarged) await page.addStyleTag({content:'html{font-size:200%}'});
+  await openPage('http://localhost/guide/');
   await check('guide');
   await page.locator('.chips button').first().click();
   await page.getByText('测试回答').waitFor();
   assert.deepEqual(errors,[]);
   await page.close();
-  console.log('OK',width,colorScheme,enlarged?'200%':'100%');
+  console.log('OK',scenario);
 }
 
 (async()=>{
   const browser = await chromium.launch({executablePath:process.env.CHROME_PATH});
   try {
-    for (const view of [[1360,840,'light'],[390,844,'light'],[320,700,'dark'],[768,1024,'light'],[1024,768,'dark'],[375,812,'light',true]]) {
+    // UI-02 checks each width at the default root size, then repeats 375px at 200%.
+    for (const view of [
+      [320,700,'dark'], [375,812,'light'], [390,844,'light'], [768,1024,'light'],
+      [1024,768,'dark'], [1280,800,'light'], [1360,840,'light'], [375,812,'light',true]
+    ]) {
       await inspect(browser,...view);
     }
   } finally {
