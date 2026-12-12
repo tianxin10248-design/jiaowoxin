@@ -4,25 +4,17 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>交我心｜校园心理服务</title>
 <style>
+/* Campus palette and system controls */
 :root {
-  color-scheme: light;
-  --ink: #20372f;
-  --muted: #51695d;
-  --teal: #215747;
-  --line: #d9e2d8;
-  --soft: #e6efe3;
-  --paper: #f4f5ed;
-  --white: #fffdf8;
-  --shadow: 0 14px 40px rgba(29, 56, 43, .06);
-  --heading: "Noto Serif CJK SC", "Songti SC", SimSun, serif;
+  color-scheme:light dark;
+  --paper:#f1f6f6; --white:#fff; --ink:#143739; --muted:#496366;
+  --teal:#006e65; --soft:#e0f3ee; --line:#d8e5e4; --on-accent:white;
+  --sky:linear-gradient(155deg,#d3efed,#fcf7e9 68%,#fae5c8);
+  --shadow:0 12px 42px #214d500d,0 2px 6px #214d5006;
+  --heading:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
 }
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  color: var(--ink);
-  background: linear-gradient(165deg, #edf2e8 0, var(--paper) 420px);
-  font: 15px/1.65 "Microsoft YaHei UI", "PingFang SC", "Segoe UI", sans-serif;
-}
+* {box-sizing:border-box}
+body {margin:0;color:var(--ink);font:1rem/1.6 var(--heading); background:var(--paper); overflow-wrap:anywhere}
 h1, h2, h3, p { margin: 0; }
 h1 { font: 600 clamp(28px, 4vw, 40px)/1.25 var(--heading); }
 h2 { font-size: 19px; line-height: 1.4; }
@@ -32,65 +24,38 @@ small, .muted { color: var(--muted); }
 a { color: var(--teal); text-underline-offset: 3px; }
 button, input, textarea { font: inherit; }
 button {
-  border: 1px solid #aec4b6;
-  border-radius: 9px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
   background: var(--white);
   color: var(--teal);
-  padding: 8px 13px;
+  padding: 8px 15px;
   cursor: pointer;
   transition: background-color .16s, border-color .16s, box-shadow .16s;
 }
 button:hover:not(:disabled) { background: var(--soft); border-color: #8eab9b; }
 button:disabled { cursor: default; opacity: .58; }
 button.primary { background: var(--teal); border-color: var(--teal); color: #fff; font-weight: 600; }
-button.primary:hover:not(:disabled) { background: #173e33; }
 button[aria-pressed=true] { background: var(--soft); border-color: #8eab9b; font-weight: 600; }
-:focus-visible { outline: 3px solid #957134; outline-offset: 3px; }
 textarea {
   width: 100%; min-width: 0; border: 1px solid #aabfb1; border-radius: 10px;
   padding: 10px 12px; background: #fffefa; color: var(--ink);
 }
 textarea { resize: vertical; }
-textarea::placeholder { color: #667b70; }
 input { accent-color: var(--teal); }
 [hidden] { display: none !important; }
-.site-header { color: #fcfbef; background: #1b3e33; }
 .bar {
-  max-width: 1180px;
-  min-height: 76px;
   margin: 0 auto;
   padding: 12px 30px;
   display: flex; gap: 12px; justify-content: space-between; align-items: center;
 }
 .brand-lockup { display: flex; align-items: center; gap: 10px; }
-.brand-mark {
-  position: relative; width: 38px; height: 38px; flex: none;
-  border: 1px solid #8eab95; border-radius: 50%;
-  background: #2e5443;
-}
-.brand-mark::before, .brand-mark::after {
-  content: ""; position: absolute; width: 11px; height: 16px;
-  border: 1.5px solid #e0edd1; border-radius: 70% 12% 70% 12%;
-  transform: rotate(27deg);
-}
-.brand-mark::before { left: 9px; top: 13px; }
-.brand-mark::after { left: 17px; top: 7px; }
-.brand { font: 700 24px/1.1 var(--heading); letter-spacing: .06em; }
-.bar small { color: #d1e2d2; font-size: 11px; }
-.bar button {
-  display: inline-flex; align-items: center; gap: 7px;
-  color: #fff9eb; background: #2b5042; border-color: #7f9e89; border-radius: 999px;
-  white-space: nowrap; font-weight: 600; font-size: 13px; padding: 8px 13px;
-}
-.bar button::before { content: ""; width: 6px; height: 6px; background: #eed49b; border-radius: 50%; }
-.bar button:hover:not(:disabled) { background: #3a6452; border-color: #c6dbbe; }
 main { max-width: 1180px; margin: 0 auto; padding: 18px 30px 50px; }
-.dock { display: flex; gap: 6px; border-bottom: 1px solid var(--line); padding: 0 0 12px; margin-bottom: 24px; }
+.dock { display: flex; gap: 6px; }
 .dock button {
-  min-width: 86px; padding: 7px 17px; border: 1px solid transparent;
+  padding: 7px 17px; border: 1px solid transparent;
   border-radius: 999px; background: transparent; color: var(--muted);
 }
-.dock button[aria-pressed=true] { color: #234937; background: #dce9d8; border-color: #cadac6; }
+
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .between { justify-content: space-between; }
 .grid { display: grid; grid-template-columns: minmax(0,.8fr) minmax(0,1.2fr); gap: 18px; align-items: start; }
@@ -98,16 +63,9 @@ main { max-width: 1180px; margin: 0 auto; padding: 18px 30px 50px; }
 .pad { padding: clamp(15px, 3vw, 24px); }
 .home-intro {
   position: relative; isolation: isolate; overflow: hidden;
-  min-height: 56px; display: flex; align-items: center;
-  border: 1px solid #d6e1d3; border-radius: 12px; margin-bottom: 10px;
-  background: linear-gradient(105deg, #f9f7eb, #e5eddb); padding: 8px 17px;
+  display: flex; align-items: center;
 }
-.home-intro h1 { font-size: 24px; }
-.home-intro::after {
-  content: ""; z-index: -1; position: absolute; inset: 0 0 0 auto; width: 48%;
-  background: repeating-radial-gradient(ellipse at 88% 137%, transparent 0 13px, #567b632b 14px 15px, transparent 16px 25px);
-  mask-image: linear-gradient(90deg, transparent, #000 64%);
-}
+
 .home-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr); gap: 16px; align-items: start; }
 .school-consult { padding: clamp(16px, 2.5vw, 24px); scroll-margin-block: 16px; }
 .school-consult.is-recommended { border-color: #8eab9b; }
@@ -119,7 +77,6 @@ main { max-width: 1180px; margin: 0 auto; padding: 18px 30px 50px; }
   padding: 8px 13px; border: 1px solid var(--teal); border-radius: 9px;
   background: var(--teal); color: #fff; text-decoration: none; font-weight: 600;
 }
-.school-consult-actions .school-consult-link:hover { background: #173e33; }
 .school-consult-status:not(:empty) { display: block; margin-top: 8px; }
 .school-data-note { font-size: 12px; line-height: 1.6; padding: 10px; background: #faf4e7; border-radius: 8px; margin-top: 16px; }
 .school-filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
@@ -214,14 +171,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 18px 30px 50px; }
 .feature-resource-grid strong { line-height: 1.45; }
 .resource-grid { margin: 0 0 19px; }
 .personal-page { max-width: 100%; }
-.consent-panel { max-width: 770px; margin: 12px auto 0; padding: clamp(16px,4vw,32px); }
-.consent-panel h1 { margin-bottom: 12px; }
-.consent-sections { display: grid; gap: 14px; margin: 16px 0; }
-.consent-sections h2 { margin-bottom: 5px; }
-.consent-sections p { margin: 0 0 6px; }
-.consent-sections ol { margin: 6px 0 8px; padding-left: 24px; }
-.consent-exceptions { padding: 12px 14px; border-radius: 10px; background: #f5f0e1; }
-.consent-actions { margin-top: 12px; }
+
 .privacy-link { margin-top: 14px; }
 .personal-grid { gap: 18px; }
 .personal-grid button {
@@ -279,10 +229,6 @@ audio { width: 100%; max-width: 360px; margin-block: 10px; }
 .local-settings button { margin-top: 9px; }
 .campus-simulation { margin-top: 16px; }
 @media (max-width: 759px) {
-  .bar { min-height: 64px; padding-inline: 15px; }
-  .brand-mark { width: 34px; height: 34px; }
-  .brand { font-size: 21px; }
-  .bar button { min-height: 40px; padding-inline: 10px; font-size: 12px; }
   main { padding: 15px 13px calc(85px + env(safe-area-inset-bottom)); }
   .dock {
     position: fixed; z-index: 3; left: 0; right: 0; bottom: 0; justify-content: center; margin: 0;
@@ -290,10 +236,7 @@ audio { width: 100%; max-width: 360px; margin-block: 10px; }
     background: var(--white); box-shadow: 0 -6px 24px #22413713;
   }
   .dock button { flex: 1; min-width: 0; max-width: 155px; min-height: 42px; }
-  .home-intro { min-height: 44px; margin-bottom: 8px; padding: 6px 12px; }
-  .home-intro h1 { font-size: 18px; }
   .grid, .home-layout { grid-template-columns: minmax(0,1fr); gap: 12px; }
-  .timeline { height: clamp(160px, 28vh, 270px); }
   .service-list { grid-template-columns: minmax(0,1fr); }
   .feature-resource-grid { grid-template-columns: minmax(0,1fr); }
   .personal-grid { gap: 10px; }
@@ -303,8 +246,193 @@ audio { width: 100%; max-width: 360px; margin-block: 10px; }
   .feature-resource-grid button, .feature-primary button { min-height: 72px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none; } }
+button,.school-consult-link,.school-filters :is(input,select),summary,.assessment-options label,.check {min-height:44px}
+button:active:not(:disabled) {transform:scale(.98)}
+button.primary,.school-consult-actions .school-consult-link {color:var(--on-accent);border-radius:14px}
+button.primary:hover:not(:disabled),.school-consult-actions .school-consult-link:hover {background:var(--teal);filter:brightness(.93)}
+:focus-visible {outline:3px solid var(--teal);outline-offset:3px}
+.icon {height:1.25em;width:1.25em;flex:none;vertical-align:-.25em}
+.site-header {color:var(--ink);background:transparent;position:relative;z-index:1}
+.bar {flex-wrap:wrap;min-height:84px;max-width:1240px;padding-inline:clamp(20px,5vw,60px)}
+.brand-lockup {gap:12px}
+.brand-mark {width:44px;height:44px;flex:none}
+.brand {font:750 1.45rem/1.3 var(--heading);letter-spacing:.04em}
+.bar small {display:block;font-size:.8rem;color:var(--muted)}
+.bar button {display:flex;align-items:center;gap:8px;font-size:.93rem;white-space:nowrap;color:var(--teal);background:color-mix(in srgb,var(--white) 78%,transparent);border-radius:30px;border-color:transparent;box-shadow:0 2px 12px #234a480b}
+.panel,dialog {border-radius:24px}
+body:has(.welcome) {background:var(--sky);min-height:100svh;position:relative;isolation:isolate}
+main:has(.welcome) {padding:0 clamp(24px,5vw,60px) 38px;max-width:1240px}
+.welcome {display:grid;grid-template-columns:1fr minmax(470px,49%);align-items:center;gap:3vw;min-height:calc(100svh - 122px)}
+.scenery,.landscape {position:absolute;bottom:0;left:0;width:100%;z-index:-1;pointer-events:none}
+.scenery {height:min(62%,45vw);overflow:hidden}
+.landscape {height:100%}
+.welcome-copy {align-self:start;padding:clamp(54px,10vh,132px) 0 0 4%}
+.welcome-copy p {font-size:clamp(3rem,4.45vw,4.35rem);font-weight:750;letter-spacing:.015em;line-height:1.28;margin:0 0 20px}
+.welcome-copy span {font-size:clamp(1rem,1.38vw,1.22rem);color:var(--muted);letter-spacing:.035em}
+.consent-panel {padding:clamp(24px,2.7vw,42px) clamp(26px,3vw,46px) 18px;background:var(--white);border:none;border-radius:32px;box-shadow:0 24px 75px #2047451c,0 2px 8px #20474508}
+.consent-panel h1 {font-size:1.84rem;font-weight:700;letter-spacing:.015em;margin-bottom:24px}
+.consent-sections {display:grid;gap:18px}
+.consent-sections section {display:grid;grid-template-columns:auto 1fr;gap:14px}
+.seal {display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:var(--soft);color:var(--teal);font-size:1.15rem}
+.consent-sections h2 {font-size:1.075rem;margin-bottom:4px}
+.consent-sections p {color:var(--muted);font-size:.95rem;line-height:1.63;margin:0}
+.consent-actions {display:flex;gap:12px;margin-top:26px;flex-wrap:wrap}
+.consent-actions button {min-height:50px;font-weight:600}
+.consent-actions button.primary {display:flex;align-items:center;justify-content:center;gap:12px;flex:2 1 auto}
+.consent-actions button:not(.primary) {background:var(--paper);color:var(--muted);border-color:transparent;flex:1 1 auto}
+.help-note {font-size:.825rem;color:var(--muted);text-align:center;margin:6px 0 0}
+.help-note button {padding:0;background:none;border:0;text-decoration:underline;text-underline-offset:3px}
+.dock {width:fit-content;border:none;padding:5px;background:var(--white);margin:0 auto 24px;border-radius:32px;box-shadow:var(--shadow)}
+.dock button {display:flex;align-items:center;justify-content:center;gap:8px;min-width:112px}
+.dock button[aria-pressed=true] {color:var(--teal);background:var(--soft);border:0}
+.home-intro {background:var(--sky);border:none;min-height:136px;padding:26px 32px;margin-bottom:20px;border-radius:25px}
+.home-intro h1 {font-size:clamp(1.4rem,2.3vw,2rem);max-width:55%}
+.home-intro .landscape {height:145%;width:64%;left:auto;right:-8%;bottom:-19%;mask-image:linear-gradient(to right,transparent,#000 17%)}
+.home-layout {gap:20px}
+.chat-title h2,.school-consult h2 {display:flex;align-items:center;gap:9px;font-size:1.15rem}
+.chat-title .icon,.school-consult .icon,.feature-primary .icon {color:var(--teal)}
+.chat-title,.chat-bottom {border:0;padding-block:18px}
+.timeline {background:var(--white);height:clamp(195px,calc(100dvh - 605px),510px);padding-top:6px}
+.msg,.msg.student {border:0;background:var(--paper);border-radius:20px 20px 20px 5px;padding:12px 17px}
+.msg.student {background:var(--soft);border-radius:20px 20px 5px}
+.msg small,.chat-actions button,#chatKeyboardHint,.feature-resource-grid small,.feature-resource-grid span,.service-list small {font-size:.875rem}
+.composer {border:1px solid var(--line);border-radius:21px;background:var(--paper);padding:8px;align-items:end}
+.composer:focus-within {box-shadow:0 0 0 2px var(--teal)}
+.composer textarea {background:none;border:none;outline:0;min-height:44px;padding:8px}
+.composer button {border-radius:30px}
+textarea, .school-filters input,.school-filters select {background:var(--white);font:inherit;color:var(--ink)}
+textarea::placeholder {color:var(--muted)}
+.school-consult {max-height:none;overflow:visible}
+.school-consult-actions {margin-bottom:22px;border-bottom:1px solid var(--line);padding-bottom:16px}
+.school-consult-actions a {display:inline-flex;align-items:center;min-height:44px}
+.school-consult-actions .school-consult-link {justify-content:center;width:100%}
+.service {margin-inline:auto}
+.page-top {flex-wrap:wrap}
+.feature-primary button,.feature-primary button+button {min-height:112px;background:var(--soft);border:0;padding-inline-start:22px}
+.feature-primary .icon {margin-bottom:6px;font-size:1.35rem}
+.personal-preview,.personal-preview.empty-preview,.school-slot,.recap,.service-list:not(.feature-primary,.personal-grid) button,.feature-resource-grid button,.feature-resource-grid button[data-action=openScienceArticle] {background:var(--paper);border-color:var(--line)}
+.feature-resource-grid button[data-action=openScienceArticle]:hover,.service-list button:hover:not(:disabled) {background:var(--soft)}
+.assessment-options label,.check {display:flex;align-items:center;gap:6px}
+.questionnaire fieldset {min-inline-size:0}
+input[type=radio],input[type=checkbox] {width:20px;height:20px;flex:none}
+@media(max-width:900px) {
+  main:has(.welcome) {padding-inline:16px;max-width:660px}
+  .welcome {grid-template-columns:minmax(0,1fr);gap:0;min-height:0}
+  .welcome-copy {grid-row:1}
+  .welcome .consent-panel {position:relative;margin-top:-52px}
+  body:has(.welcome) {background:linear-gradient(var(--sky-top,#d3efed),var(--paper) 340px)}
+  .welcome-copy {padding:22px 8px 0}
+  .welcome-copy p {font-size:clamp(2rem,6vw,2.6rem);line-height:1.2;margin-bottom:10px}
+  .welcome-copy span {font-size:.94rem;letter-spacing:0}
+  .scenery {position:relative;grid-row:2;width:100vw;left:50%;transform:translateX(-50%);height:260px;margin-top:-38px}
+  .consent-panel {border-radius:25px;padding:26px 24px 12px}
+
+  .home-layout {grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:759px) {
+  main:not(:has(.welcome)) {padding-bottom:calc(5rem + 24px + env(safe-area-inset-bottom))}
+  html {scroll-padding-bottom:calc(5rem + 24px)}
+  .bar {min-height:70px;padding:12px 17px}
+  .brand-mark {width:38px;height:38px}
+  .brand-lockup {gap:8px}
+  .bar small {display:none}
+  .bar button {font-size:.875rem;padding-inline:12px}
+  .bar .brand {font-size:1.3rem}
+  .dock {margin:0 auto;bottom:max(10px,env(safe-area-inset-bottom));width:min(94%,410px);border:1px solid var(--line);box-shadow:0 6px 30px #163a3930}
+  .dock button {flex-wrap:wrap;min-width:0;min-height:48px;font-size:.94rem;gap:5px;padding:6px 4px}
+  .home-intro {min-height:104px;padding:16px}
+  .home-intro h1 {max-width:50%;font-size:1.18rem}
+  .home-intro .landscape {width:96%;height:115%;right:-43%;bottom:-5%}
+  .chat-meta {justify-content:flex-end}
+  #chatKeyboardHint {display:none}
+  .personal-grid,.feature-primary,.service-list {grid-template-columns:minmax(0,1fr)}
+  .personal-grid button {min-height:120px}
+  .consent-sections section {gap:10px}
+  .seal {width:34px;height:34px;font-size:1rem;border-radius:11px}
+  .consent-panel h1 {font-size:1.45rem;margin-bottom:20px}
+  .consent-actions {gap:8px}
+  .consent-actions button {padding-inline:10px}
+  .school-directory .school-filters {grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:560px) {
+
+  .scenery {height:255px;margin-top:-36px}
+  .scenery .landscape {width:185%}
+
+  .consent-panel {padding:22px 18px 12px}
+  .welcome-copy {padding-top:16px}
+  .welcome-copy span {font-size:.9rem}
+  .home-intro h1 {text-wrap:balance}
+  .dock button {flex-direction:column;line-height:1.2;font-size:.875rem}
+  .welcome-copy p {font-size:clamp(1.65rem,8.5vw,2.6rem);text-wrap:balance}
+  .welcome-copy {position:relative;z-index:1}
+  .consent-panel h1 {text-wrap:balance}
+}
+@media(prefers-color-scheme:dark) {
+  :root {--sky-top:#102b37;--paper:#102326;--ink:#edf9f6;--white:#193135;--teal:#7cded0;--muted:#bbd0d0;--soft:#22494a;--line:#365457;--on-accent:#0f322f;--sky:linear-gradient(140deg,#102b37,#203940 68%,#554739)}
+  .landscape {filter:brightness(.54) saturate(.82) hue-rotate(22deg)}
+  .notice,.tag.wait,.school-data-note {color:#ffe1b0;background:#463522;border-color:#6f5435}
+}
+@media(prefers-contrast:more) { :root {--muted:var(--ink);--line:var(--muted)} }
+@media(prefers-reduced-motion:reduce) {button:active:not(:disabled){transform:none}}
+@media(prefers-reduced-transparency:reduce) {.bar button {background:var(--white)}}
 </style>
-<header class="site-header"><div class="bar"><div class="brand-lockup"><span class="brand-mark" aria-hidden="true"></span><div><div class="brand">交我心</div><small>上海交通大学心理健康教育与咨询中心</small></div></div><button type="button" data-action="urgent">24小时心理热线</button></div></header>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <linearGradient id="mist" x2="0" y2="1"><stop stop-color="#fff2cf" stop-opacity="0"/><stop offset=".75" stop-color="#ffe2bb"/><stop offset="1" stop-color="#fff8dc"/></linearGradient>
+  <linearGradient id="lake" x2=".15" y2="1"><stop stop-color="#c3ded5"/><stop offset=".55" stop-color="#95c8c1"/><stop offset="1" stop-color="#619e9e"/></linearGradient>
+  <linearGradient id="hill" x2="0" y2="1"><stop stop-color="#7caaa0"/><stop offset="1" stop-color="#aac5ad"/></linearGradient>
+  <linearGradient id="sun" x2=".2" y2="1"><stop stop-color="#fff5bf"/><stop offset="1" stop-color="#ffb56e"/></linearGradient>
+  <radialGradient id="glow"><stop stop-color="#ffefb0"/><stop offset="1" stop-color="#ffe5af" stop-opacity="0"/></radialGradient>
+  <pattern id="windows" width="15" height="21" patternUnits="userSpaceOnUse"><rect width="15" height="21" fill="#ce825e"/><path d="M4 17V5Q7.5 1 11 5V17Z" fill="#604f44" stroke="#ffdda9" stroke-width="1.4"/></pattern>
+  <g id="tree"><path fill="currentColor" d="M0 0Q-25 1-21-17Q-33-30-19-39Q-22-53-11-55Q-10-71 3-66Q19-68 17-46Q29-40 21-27Q34-11 14-4Z"/><path d="M-1 5L1-53L2-29L14-41L2-25L3-15L-12-32L3-11V5" opacity=".34" fill="#234f4d"/></g>
+  <g id="grove"><use href="#tree" x="0" y="0"/><use href="#tree" transform="translate(28 1) scale(.7 1.25)"/><use href="#tree" transform="translate(53 3) scale(.8 .75)"/><use href="#tree" transform="translate(77 1) scale(1.15 .95)"/></g>
+  <g id="campus">
+    <path d="M-25 0L25-76H274L310 0" fill="#935841"/>
+    <path d="M0 0V-57H292V0" fill="url(#windows)"/>
+    <path d="M-3-58H295M0-21H292" stroke="#ffe0ae" stroke-width="4"/>
+    <path d="M112 0V-109H171V0" fill="#b5684d"/>
+    <path d="M115-83H168V0H115Z" fill="url(#windows)"/>
+    <path d="M105-108L141-150L178-108Z" fill="#7b574a"/>
+    <path d="M141-166V-142" stroke="#795742" stroke-width="3"/>
+    <path d="M106-108H177M110-78H174M111-45H172" stroke="#fff1c9" stroke-width="5"/>
+    <path d="M116 0V-106M166 0V-106" stroke="#ffe3b6" stroke-width="4"/>
+    <circle cx="141" cy="-93" r="10" fill="#fff2d5"/>
+    <path d="M141-100V-93L146-90" stroke="#795742" fill="none" stroke-width="2"/>
+    <path d="M127 0V-24A14 14 0 0 1 155-24V0" fill="#675345" stroke="#ffe3bc" stroke-width="4"/>
+  </g>
+  <g id="bank">
+    <path d="M-2 310Q77 256 210 282T480 299Q593 276 690 289T1010 278T1450 247V355H-2Z" fill="url(#hill)"/>
+    <g color="#769c86"><use href="#grove" transform="translate(0 329) scale(1.4)"/><use href="#grove" transform="translate(320 335) scale(1 .71)"/><use href="#grove" transform="translate(407 336) scale(.9 .5)"/><use href="#grove" transform="translate(605 335) scale(1 .6)"/></g>
+    <use href="#campus" transform="translate(80 326) scale(.91)"/>
+    <g color="#52877a"><use href="#grove" transform="translate(5 340) scale(1.53)"/><use href="#grove" transform="translate(308 344) scale(.8 .91)"/><use href="#grove" transform="translate(680 334) scale(1.7 1.3)"/><use href="#grove" transform="translate(1320 345) scale(1.9 1.6)"/></g>
+    <g color="#8aa46b"><use href="#grove" transform="translate(133 340) scale(.75 .42)"/><use href="#grove" transform="translate(237 345) scale(.83 .48)"/><use href="#grove" transform="translate(580 344) scale(1 .42)"/></g>
+    <path fill="#41776d" d="M0 318Q150 350 243 328Q304 316 402 345L416 350H0ZM579 350Q640 321 738 315T1440 296V350Z"/>
+    <path d="M356 350Q485 249 617 350H575Q489 281 398 350Z" fill="#b28f72"/>
+    <path d="M357 342Q487 245 618 342M358 327Q487 231 618 327" fill="none" stroke="#fff0cc" stroke-width="5"/>
+    <path d="M359 337Q487 239 618 337" fill="none" stroke="#fff0cc" stroke-width="16" stroke-dasharray="3 14"/>
+  </g>
+  <path id="bird" d="M-13-6Q-4-6 0 0Q5-9 14-9Q6-6 0 4Q-5-3-13-6" fill="#467270"/>
+  <g id="reed" fill="currentColor"><path d="M0 0Q-25-63-65-59Q-31-40 0 0M0 0Q-16-66 17-102Q13-69 0 0M0 0Q-4-101-35-127Q-31-77 0 0M0 0Q32-65 55-55Q24-35 0 0"/></g>
+  <symbol id="shore" viewBox="0 0 1440 560" preserveAspectRatio="none">
+    <rect width="1440" height="352" fill="url(#mist)"/>
+    <circle cx="502" cy="207" r="184" fill="url(#glow)"/><circle cx="502" cy="207" r="52" fill="url(#sun)"/>
+    <path d="M0 201Q58 194 113 206T273 212Q92 218 0 211M363 238Q407 224 471 230T636 222Q548 245 363 238M640 106Q731 87 913 100L700 109" fill="#fffdf2" opacity=".73"/>
+    <use href="#bird" transform="translate(397 120) rotate(-8)"/><use href="#bird" transform="translate(441 95) rotate(10) scale(.7)"/><use href="#bird" transform="translate(460 126) scale(.46)"/>
+    <path d="M0 246Q145 210 300 257T650 249T1050 219T1440 200V350H0" fill="#b7ccc0"/>
+    <use href="#bank"/>
+    <rect y="350" width="1440" height="210" fill="url(#lake)"/>
+    <use href="#bank" transform="translate(0 620) scale(1 -.77)" opacity=".31"/>
+    <path d="M431 350H569L512 362H586L520 374L558 380L497 389L578 402L479 407L534 415L461 434L585 454L421 447L450 419L407 405L467 393L440 381L462 372L415 365" fill="#fff4ce" opacity=".57"/>
+    <path stroke="#fff9e0" stroke-width="2" opacity=".82" d="M40 363h66m14 11h134m52-15h134m-68 18h59m-59 40h87m89-55h177m-98 23h92m-156 22h24m-126 13h79m-158 21h152m-64 38h154m-378-30h85m-218-40h167m-165-24h71m43 83h61m320-6h47m19-28h199m-50 61h148m306-123h121"/>
+    <path fill="#376f68" d="M0 430Q60 418 130 477T390 560H0M1102 560Q1364 521 1440 390V560"/>
+    <g color="#285e59"><use href="#reed" transform="translate(49 476)"/><use href="#reed" transform="translate(113 516) scale(.82)"/><use href="#reed" transform="translate(250 557) scale(.64)"/><use href="#reed" transform="translate(1410 475) scale(-1 1.2)"/></g>
+    <path fill="#245854" d="M0 447Q150 556 276 534L435 560H0M1440 445L1252 560H1440"/>
+  </symbol>
+</defs></svg>
+
+<header class="site-header"><div class="bar"><div class="brand-lockup"><svg class="brand-mark" aria-hidden="true" viewBox="0 0 48 48"><rect width="48" height="48" rx="15" fill="#00796e"/><path d="M24 38C19 34 7 26 8 17C9 9 19 8 24 15C29 8 39 9 40 17C41 26 29 34 24 38Z" fill="#f2fffa"/><path d="M9 23h9l3-5 5 11 3-6h10" stroke="#00796e" stroke-width="2.6" stroke-linejoin="round" fill="none"/></svg><div><div class="brand">交我心</div><small>上海交通大学心理健康教育与咨询中心</small></div></div><button type="button" data-action="urgent"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" fill="none" stroke-linejoin="round"><path d="M6 3h3l2 5-2 2c1 2 3 4 5 5l2-2 5 2v3a3 3 0 0 1-3 3C10 20 4 14 3 6a3 3 0 0 1 3-3Z"/></svg>人工求助方式</button>
+</div></header>
 <main id="app"></main>
 <dialog id="dialog" aria-labelledby="dialogTitle"><h2 id="dialogTitle"></h2><form id="confirmForm"><div id="dialogBody"></div><div class="row"><button type="button" data-action="close">返回</button><button type="submit" class="primary" id="confirmButton">确认</button></div></form></dialog>
 <script>
@@ -376,40 +504,48 @@ const records=()=>[state.handoff].filter(Boolean);
 const recordTitle=record=>record.title;
 const activitySavedHint='保存后，可在「我的活动」查看。';
 const status=record=>({booked:'时段已保存',waiting:'候补已保存',pending:'请求已保存',accepted:'已接单',done:'已处理',cancelled:'已取消'})[record.status];
+const paths={
+  chat:'M21 11a9 8 0 0 1-9 8l-6 2 1-3a9 8 0 1 1 14-7ZM8 10h8m-8 4h5',
+  lock:'M5 10h14v11H5ZM8 10V7a4 4 0 0 1 8 0v3m-4 4v3',
+  shield:'M12 2 3.5 5v6Q4 18 12 22q8-4 8.5-11V5ZM8 12l3 3 5-6',
+  exit:'M10 4H4v16h6M9 12h12m-5-5 5 5-5 5',
+  features:'M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z',
+  mine:'M8 8a4 4 0 1 0 8 0 4 4 0 1 0-8 0ZM4 21a8 7 0 0 1 16 0',
+  arrow:'M4 12h16m-7-7 7 7-7 7',
+  book:'M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1ZM12 6v14',
+  heart:'M12 21C-6 10 7-3 12 6c5-9 18 4 0 15Z'
+};
+const icon=name=>`<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
+const landscape=()=>'<svg class="landscape" aria-hidden="true"><use href="#shore" width="100%" height="100%"/></svg>';
 function consentDetails(){
-  return `<p>交我心提供 AI 倾诉、心理自评和校园服务指引。AI 的回答可能有误，不能代替真人心理咨询、诊断或紧急救助。</p>
-    <div class="consent-sections">
-      <section>
-        <h2>隐私保护与数据使用</h2>
-        <p>请只提供与求助有关的信息，尽量避免输入姓名、学号、证件号码和他人的身份信息。</p>
-        <p>启用在线模型后，近期对话会发送给所配置的模型服务处理。聊天记录、测评答卷及结果、主动保存的对话小结保留在当前页面，刷新或关闭后清除。通过本机服务保存的预约与候补记录会保留在本机。</p>
-        <p>你可以选择不使用，也可以在「我的 → 隐私与知情同意」中撤回同意并退出。撤回后停止使用，已提交给模型服务的消息和已在本机保存的记录不会随之删除。</p>
-      </section>
-      <section class="consent-exceptions">
-        <h2>保密例外与学校报告</h2>
-        <p>心理服务信息原则上保密。以下情况属于保密例外。经核实需要学校介入的，应按校方流程向心理中心或承担处置职责的授权人员报告必要信息。</p>
-        <ol>
-          <li>有严重伤害自己或他人的危险，例如表达自杀意愿且经判断存在严重自伤风险。</li>
-          <li>未成年人等不具备完全民事行为能力的人受到性侵害或虐待，需要采取保护措施。</li>
-          <li>涉及依法必须报告或披露的违法犯罪情形，或其他法定披露情形。</li>
-        </ol>
-        <p>报告仅涉及保护安全或履行法定义务所需的信息。普通情绪表达或仅提到某个关键词，不作为单独上报的依据。</p>
-      </section>
-    </div>
-    <p class="notice"><strong>如需即时帮助，请通过人工求助入口直接联系。</strong>交我心无法代为求助。</p>`;
+  const sections=[
+    ['chat','关于 AI 陪伴','AI 回答可能有误，不能代替心理咨询、诊断或紧急救助。请避免输入姓名、学号、证件号码或他人身份信息。'],
+    ['lock','你的数据如何使用','开启在线模型后，近期对话会发送给配置的模型服务。接收方与留存期限请先向维护人员确认。聊天、小结、测评答卷与结果、模拟登记只在本页保存，刷新或关闭即清除。模拟登记不会提交给学校。'],
+    ['shield','学校通知与保密','本页不会自动向学校或家长报告。校方保密范围、通知条件和接收人尚未核实，请向心理中心确认。'],
+    ['exit','随时可以退出','可以在「我的 → 隐私与知情同意」中撤回同意并退出。关闭页面可清空本页记录。已发出的消息无法撤回。']
+  ];
+  return '<div class="consent-sections">'+sections.map(([symbol,title,text])=>
+    `<section><span class="seal">${icon(symbol)}</span><div><h2>${title}</h2><p>${text}</p></div></section>`
+  ).join('')+'</div>';
 }
 function consentPage(){
-  if(declinedConsent){
-    return `<section class="panel consent-panel"><h1 id="consentHeading" tabindex="-1">暂不使用交我心</h1>
-      <p>你仍可以查看人工求助方式，也可以重新阅读知情同意。</p>
-      <div class="row consent-actions">${button('查看人工求助方式','urgent')}${button('重新查看知情同意','reviewConsent')}</div></section>`;
-  }
-  return `<section class="panel consent-panel" aria-labelledby="consentHeading">
-    <h1 id="consentHeading" tabindex="-1">使用前知情同意</h1>
-    ${consentDetails()}
-    <div class="row consent-actions">${button('我已阅读并同意','acceptConsent',{primary:true})}
-      ${button('暂不使用','declineConsent')}${button('查看人工求助方式','urgent')}</div></section>`;
+  const title=declinedConsent?'暂不使用交我心':'使用前知情同意';
+  return `<div class="welcome">
+    <div class="scenery" aria-hidden="true">${landscape()}</div>
+    <div class="welcome-copy"><p>心里的话，<br>可以慢慢说。</p>
+      <span>AI 倾诉、心理自评与校园服务指引</span>
+    </div>
+    <section class="panel consent-panel" aria-labelledby="consentHeading">
+      <h1 id="consentHeading" tabindex="-1">${title}</h1>
+      ${declinedConsent?`<p>你仍可以查看人工求助方式，也可以重新阅读知情同意。</p>
+        <div class="consent-actions">${button('重新查看知情同意','reviewConsent',{primary:true})}${button('查看人工求助方式','urgent')}</div>`:
+      `${consentDetails()}
+        <div class="consent-actions">${button('我已阅读并同意'+icon('arrow'),'acceptConsent',{primary:true})}${button('暂不使用','declineConsent')}</div>
+        <p class="help-note">交我心无法代为求助。如需即时帮助，请<button type="button" data-action="urgent">联系人工支持</button>。</p>`}
+    </section>
+  </div>`;
 }
+
 function render(focusId){
   app.innerHTML=!hasConsent?consentPage():state.role==='student'?navigation()+(state.screen==='home'?student():servicePage()):center();
   const timeline=document.querySelector('#timeline');
@@ -486,7 +622,7 @@ async function querySchoolData(text='',filters={}){
 
 function schoolConsultCard(){
   return `<aside class="panel school-consult${state.messages.at(-1)?.schoolConsult?' is-recommended':''}" id="schoolConsult" tabindex="-1" aria-labelledby="schoolConsultTitle">
-    <h2 id="schoolConsultTitle">找学校心理咨询</h2>
+    <h2 id="schoolConsultTitle">${icon("heart")}学校心理咨询</h2>
     <p>手机上也可以在交我办 App 搜索<strong>“${schoolConsultKeyword}”</strong>。</p>
     <div class="row school-consult-actions">
       <a class="school-consult-link" href="${esc(schoolConsultBookingUrl)}" target="_blank" rel="noopener noreferrer">打开预约</a>
@@ -511,11 +647,11 @@ async function copySchoolConsult(){
   }
 }
 function student(){
-  return `<div class="home"><div class="home-intro"><h1>有话想说，可以从这里开始</h1></div><div class="home-layout">
-  <section class="panel chat-panel"><div class="chat-title"><h2>和交我心聊聊</h2></div>
+  return `<div class="home"><div class="home-intro">${landscape()}<h1>有话想说，可以从这里开始</h1></div><div class="home-layout">
+  <section class="panel chat-panel"><div class="chat-title"><h2>${icon("chat")}和交我心聊聊</h2></div>
   <div class="timeline" id="timeline" role="log" aria-label="对话记录">${state.messages.map(item=>`<div class="msg ${item.who==='学生'?'student':''}"><small>${item.who}</small>${esc(item.text)}${item.schoolConsult?`<span class="school-consult-reply">${button('查看老师资料与排班','schoolConsult')}<small class="muted">排班资料非实时，当前名额请以学校官网为准。</small></span>`:''}</div>`).join('')}${state.pending?'<div class="msg" aria-live="off"><small>助手</small><span id="streamReply">'+esc(state.streamText||'正在回复…')+'</span></div>':''}</div>
   <div class="chat-bottom">
-  ${state.hotlineNotice?'<div class="notice" role="status"><p>你可以尽快联系人工支持，或请身边可信任的人陪你。</p>'+button('24小时心理热线','urgent')+'</div>':''}
+  ${state.hotlineNotice?'<div class="notice" role="status"><p>你可以尽快联系人工支持，或请身边可信任的人陪你。</p>'+button('人工求助方式','urgent')+'</div>':''}
   ${!state.pending&&!state.hotlineNotice?toolSuggestion()+quickReplies():''}
   <form id="chatForm" class="composer"><textarea id="chat" rows="2" maxlength="600" aria-label="输入想说的话" aria-describedby="chatKeyboardHint" placeholder="输入想说的话" required>${esc(state.draft)}</textarea><button type="submit" class="primary" ${state.pending?'disabled':''}>${state.pending?'回复中…':'发送'}</button></form>
   ${state.error?`<p class="notice" role="status">${esc(state.error)}</p>`:''}
@@ -835,7 +971,7 @@ function questionnairePage() {
     if (!scale.options) {
       return `<label class="check"><input type="checkbox" name="q${index}" value="1" ${draft.answers[index] === 1 ? 'checked' : ''}> ${index+1}. <span lang="en">${esc(text)}</span></label>`;
     }
-    return `<fieldset><legend>${index+1}. ${esc(text)}</legend><div class="assessment-options">${scale.options.map((option, value) =>
+    return `<fieldset><legend>${index+1}. <span lang="${draft.id==='orvis'?'en':draft.id==='ipip50'?'zh-Hant':'zh-CN'}">${esc(text)}</span></legend><div class="assessment-options">${scale.options.map((option, value) =>
       `<label><input type="radio" required name="q${index}" value="${value}" ${draft.answers[index] === value ? 'checked' : ''}> ${esc(option)}</label>`).join('')}</div></fieldset>`;
   }).join('');
   const hasSymptoms = scale.thresholds && draft.answers.some(value => value > 0);
@@ -1020,7 +1156,7 @@ const supportCards={
 };
 function navigation(){
  const group=['mine','privacyConsent','myRecords','myAssess','myBookings','myActivities'].includes(state.screen)?'mine':['features','schoolDirectory','assessment','questionnaire','assessmentResult',...resourcePages].includes(state.screen)?'features':'home';
- return '<nav class="dock" aria-label="主导航">'+[['首页','home'],['功能','features'],['我的','mine']].map(([name,id])=>button(name,id,{active:id===group})).join('')+'</nav>';
+ return '<nav class="dock" aria-label="主导航">'+[['首页','home'],['功能','features'],['我的','mine']].map(([name,id])=>button(icon(id==='home'?'chat':id)+name,id,{active:id===group})).join('')+'</nav>';
 }
 function servicePage(){
   const b=button;
@@ -1121,8 +1257,8 @@ function featureOverview(){
     entry.action,{id:entry.id}
   )).join('');
   return `<div class="service-list feature-primary">
-      ${button('<strong class="service-heading">心理测评</strong><small>填写问卷并查看结果</small>','assessment')}
-      ${button('<strong class="service-heading">咨询师资料与排班</strong><small>查看老师介绍、可约日期与官方预约入口</small>','schoolConsult')}
+      ${button(icon('book')+'<strong class="service-heading">心理测评</strong><small>填写问卷并查看结果</small>','assessment')}
+      ${button(icon('mine')+'<strong class="service-heading">咨询师资料与排班</strong><small>查看老师介绍、可约日期与官方预约入口</small>','schoolConsult')}
     </div>
     <section class="feature-resources" aria-labelledby="featureResourcesTitle">
       <div class="row between feature-resources-head"><h2 id="featureResourcesTitle">活动与资源</h2>${button('查看全部','library')}</div>
@@ -1520,7 +1656,7 @@ document.addEventListener('click',event=>{
     case 'urgent':{
       const official=hotlineUrl?'<p><a class="hotline-link" href="'+esc(hotlineUrl)+'">联系学校心理热线</a></p>':
         '<p>可通过学校心理健康教育与咨询中心官网查询热线及服务时间。</p>';
-      modal('24小时心理热线',official+'<p>如有紧迫人身危险，请立即联系当地紧急服务。</p><p><a class="hotline-link" href="tel:120">中国大陆医疗急救 120</a></p>');
+      modal('人工求助方式',official+'<p>如有紧迫人身危险，请立即联系当地紧急服务。</p><p><a class="hotline-link" href="tel:120">中国大陆医疗急救 120</a></p>');
       return;
     }
     case 'home':case 'features':case 'schoolDirectory':case 'mine':case 'assessment':case 'summary':case 'tutorial':case 'library':case 'groupWorkshops':case 'workshop':case 'wellnessRooms':case 'relaxAudio':case 'psychoEducation':case 'article':case 'myRecords':case 'myAssess':case 'myActivities':case 'myBookings':
