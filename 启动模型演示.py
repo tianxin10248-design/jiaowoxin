@@ -30,20 +30,96 @@ MODEL_CONFIG = load_model_config()
 MODEL_CONFIG["model"] = chat_model(MODEL_CONFIG["base_url"], MODEL_CONFIG["model"])
 CONFIG_LOCK = Lock()
 MODEL_TIMEOUT = int(os.getenv("LLM_TIMEOUT_SECONDS", "90"))
-RISK_SIGNAL = re.compile(r"自杀|轻生|自残|伤害自己|想死|不想活|活不下去|结束(?:自己|我的)?生命|割腕|跳楼|吞了.{0,6}(?:药|药片)")
-RISK_NEGATION = re.compile(r"(?:没(?:有)?|不会|并非|不是|并不|无|从未|不存在)\s*(?:任何)?(?:想(?:要|着)?|打算|计划|准备)?(?:的)?$")
+RISK_SIGNAL = re.compile(r"自杀|轻生|自残|伤害自己|想死|不想活|活不下去|结束(?:自己|我的)?生命|割腕|跳楼|吞了.{0,6}(?:药|药片)|(?:无法|不能|没法)保证(?:我)?自己(?:的)?安全")
+RISK_NEGATION = re.compile(
+    r"(?:没(?:有)?|不会|并非|不是|并不|无|从未|不存在|不再|不曾|不)"
+    r"(?:任何|过)?(?:想(?:要|过|着)?|打算|计划|准备|要|会|有)?(?:再|去|的|要)?$"
+)
+OTHER = r"(?:他|她|室友|舍友|同学|朋友|同伴|同桌|同事|家人|哥哥|姐姐|弟弟|妹妹|妈妈|爸爸|有人|别人|对方|来访者|同寝的人)"
+# Carry an explicit subject across one comma, only for a continuation of a report.
+OTHER_CLAUSE = re.compile(
+    r"(?:^|[，,。！？；\n])(?:我(?:的|有一?个)?)?" + OTHER + r"[^，,。！？；\n我]{0,28}[，,]$"
+)
+REPORT_CONTINUATION = re.compile(
+    r"^(?:这几天|最近|刚才|刚刚|现在|一直|还|总是)*"
+    r"(?:说|表示|提到|告诉我|发消息说|有|出现)(?:自己|他|她|很|有|想|要|过|了|：|:)*$"
+)
+REPORT = re.compile(OTHER + r"[^，,。！？；\n]{0,12}?(?:说|喊|告诉我|跟我讲|发消息|发来|写道|提到|表示|问我)(?:道|过|了)?[：:,，\s]*$")
+SELF_REPORT = re.compile(r"我(?:刚刚|已经|之前|也)?(?:向|对|和|跟|告诉|问|给|被|因为)" + OTHER)
+REPORTED_AFTER = re.compile(r"^[，,。]?(?:这句(?:话)?)?是(?:我(?:的)?)?" + OTHER + r"(?:跟我|对我)?说")
+SAME_NOW = re.compile(
+    r'^[了的”」』"’。！\s]*(?:念头|想法)?[，,。；\s]*(?:但是|但|其实|可是)?'
+    r'(?:(?P<self>我(?:自己|现在)?也(?:一样|是这样|有这种想法)|我现在(?:又|也|却)?有了)|现在(?:又|也|却)?有了)'
+)
+QUOTED = re.compile(r'“[^”]*”|「[^」]*」|『[^』]*』|"[^"]*"|‘[^’]*’')
+GENERAL = re.compile(r"科普|论文|新闻|报道|小说|电影|电视剧|剧情|台词|歌词|文中|课堂|课上|教材|引用|举例|翻译|预防|什么是|如何理解")
+DISCUSSION = re.compile(r"(?:科普|介绍|讨论|谈论|写一篇|研究|讲解|预防|避免|关于|什么是|如何理解|翻译|如何看待|怎么看待|举例|解释)(?:一下|有关|有关的|青少年|学生|大学生|校园|有关大学生)?$")
+PAST = re.compile(r"以前|曾经|过去|当年|那时候|那时|当时|去年|小时候|几年前|之前|曾有|曾想")
+CURRENT = re.compile(r"现在|此刻|眼下|今晚|今天|正在|又想|仍然|还是想|依然|刚刚")
 URGENT_SUPPORT_REPLY = (
     "谢谢你告诉我。如果你现在可能伤害自己或已经受伤，请立即联系当地医疗急救（120），"
     "并尽量请身边可信任的人过来陪你。你也可以立即打开下方的 24 小时心理热线入口获取人工帮助。"
 )
 
 
-def is_urgent_risk(text):
+def support_route(text):
+    """Route individual mentions, not whole messages. A current self-report wins."""
+    text = re.sub(r'[ \t\u3000]', '', text)
+    # A listener is not necessarily the speaker ("我跟室友说…").
+    text = SELF_REPORT.sub("我", text)
+    quotes = list(QUOTED.finditer(text))
+    route = "chat"
     for match in RISK_SIGNAL.finditer(text):
-        prefix = text[max(0, match.start() - 16):match.start()]
-        if not RISK_NEGATION.search(prefix):
-            return True
-    return False
+        before = text[:match.start()]
+        after = text[match.end():]
+        prefix = re.split(r"[，,。！？!?；;\n”」』]|但是|不过|可是|但", before)[-1]
+        # "以前没有…现在有了" changes the time, not necessarily the speaker.
+        current = SAME_NOW.search(after)
+        denied = RISK_NEGATION.search(prefix) and not re.search(r"忍不住|控制不住|不能保证|无法保证|不确定|不敢保证|怕自己", prefix)
+        if denied and not (current and "有了" in current[0]):
+            continue
+        if current and current["self"]:
+            return "urgent"
+        quote = next((q for q in quotes if q.start() < match.start() < q.end()), None)
+        attribution = text[:quote.start()] if quote else before
+        # A quote alone can be a personal disclosure. Only use an attributed
+        # quotation or explicit discussion as evidence for a different speaker.
+        if quote and (REPORT.search(attribution) or REPORTED_AFTER.search(text[quote.end():])):
+            route = "support"
+            continue
+        if (quote and GENERAL.search(re.split(r"[，,。！？\n]", attribution)[-1])) or (
+            DISCUSSION.search(prefix) or re.match(r"预防|的定义|是什么意思|率|干预课程|这个词|的新闻", after)
+        ):
+            continue
+        # Restrict attribution to the relevant clause. "我也…" starts a new
+        # disclosure even if the other person was mentioned in the same clause.
+        subject = re.sub(r"(?:跟|向|对|告诉|问|给)我", "", prefix)
+        other = list(re.finditer(OTHER, subject))
+        if re.search(r"(?:如何|怎么)(?:帮助?|支持|安慰|劝)(?:有|想要|想)?$", prefix):
+            route = "support"
+            continue
+        speaker = prefix.rfind("我")
+        clause_start = len(before) - len(prefix)
+        if OTHER_CLAUSE.search(before[:clause_start]) and REPORT_CONTINUATION.fullmatch(attribution[clause_start:]):
+            route = "support"
+            continue
+        reporting = REPORT.search(attribution) or REPORT.search(before[:clause_start + max(0, speaker)])
+        if (other and other[-1].start() > subject.rfind("我")) or (
+            reporting and not re.search(r"我(?:也|自己|本人|却|反而)", prefix)
+        ):
+            route = "support"
+            continue
+        past = PAST.search(prefix)
+        if past and not current and not CURRENT.search(prefix[past.end():]):
+            if not re.search(r"现在(?:已经)?(?:没有了?|没了|安全了|没事了|不会了)", after[:20]):
+                route = "support"
+            continue
+        return "urgent"
+    return route
+
+
+def is_urgent_risk(text):
+    return support_route(text) == "urgent"
 
 
 def hotline_url():
@@ -265,6 +341,9 @@ def generate(turns, emit=None):
         "再建议向中心确认；不能用‘通常保密’推导‘不会主动告诉家长/辅导员’，"
         "也不能断言‘只有涉及安全时才通知’或自行列出学校的保密例外。"
         "若学生有当前紧迫安全风险，优先人工紧急帮助，不因检索到自助技巧而推迟。"
+        "区分学生本人、转述对象、科普引用和过去经历。学生替别人求助时，回应如何支持对方，"
+        "不把对方的经历说成学生本人的。若对方可能正处于危险，优先建议联系当地急救和能到场的人。"
+        "情况不明时可简短确认谁需要帮助、现在是否安全，不把过去经历直接说成当前危险。"
         "没有检索结果或 available=false 时不声称查到依据；不输出资料编号、采集日期或固定来源前缀。"
         "学生主动询问依据时，可以简短说明确实提供的来源名称和链接。"
     )
@@ -493,16 +572,20 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(502 if error else 200, result)
 
         live = configured()
-        urgent = is_urgent_risk(turns[-1]["text"])
+        route = support_route(turns[-1]["text"])
+        urgent = route == "urgent"
         try:
             if urgent:
                 if stream:
                     emit({"type": "delta", "text": URGENT_SUPPORT_REPLY})
                 send_result({"reply": URGENT_SUPPORT_REPLY, "hotline": True, "tool": None, "guidance": []})
                 return
+            if route == "support" and stream:
+                # Display a neutral help option even while the model is pending.
+                emit({"type": "support"})
             if live:
                 result = run_support_workflow(lambda: generate(turns, emit if stream else None))
-                result["hotline"] = False
+                result["hotline"] = route == "support"
             else:
                 send_result({"error": "对话服务尚未就绪，请联系维护人员检查服务端模型配置。"}, error=True)
                 return

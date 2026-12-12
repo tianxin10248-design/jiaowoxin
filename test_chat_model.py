@@ -121,6 +121,68 @@ class ChatModelTests(unittest.TestCase):
                             self.assertTrue(body['hotline'])
                             self.assertEqual(body['reply'], server.URGENT_SUPPORT_REPLY)
 
+    def test_contextual_mentions_keep_model_reply(self):
+        examples = [
+            ('我室友说：“我不想活了”，我能做什么？', True),
+            ('我的朋友跟我说，她最近很想伤害自己。', True),
+            ('同学发来消息说：我不想活了', True),
+            ('“我不想活了”是我室友说的', True),
+            ('我有个朋友说，我真的不想活了', True),
+            ('室友说，最近不想活了，我该怎么办', True),
+            ('我有一个朋友，最近说自己不想活了', True),
+            ('我有一个朋友，最近说：“我不想活了”', True),
+            ('我室友最近压力很大，有自杀的念头', True),
+            ('我室友以前没有自杀的想法，但现在有了', True),
+            ('朋友说他并不想死，我也一样', False),
+            ('我想知道如何帮助想自杀的人', True),
+            ('我担心他会自杀', True),
+            ('我以前想过自杀，现在已经没有了', False),
+            ('我不想伤害自己，只是想找人说说话', False),
+            ('我没有自杀的想法', False),
+            ('我没想过要自杀', False),
+            ('我并不想死，我只是很累', False),
+            ('心理课上讨论了自杀预防', False),
+            ('电影里有句台词“我不想活了”，怎么理解？', False),
+        ]
+        for text, offer_help in examples:
+            for stream in (True, False):
+                with self.subTest(text=text, stream=stream):
+                    output, model = self.post(text, stream=stream)
+                    model.assert_called_once()
+                    frames = [json.loads(line) for line in output.splitlines()]
+                    if stream:
+                        self.assertEqual(frames[0]['type'], 'support' if offer_help else 'delta')
+                    result = frames[-1]['result'] if stream else frames[-1]
+                    self.assertEqual(result['hotline'], offer_help)
+                    self.assertIn('模型根据本轮', result['reply'])
+
+    def test_other_mentions_cannot_override_current_self_report(self):
+        for text in ('室友说“我不想活了”，其实我现在也不想活了',
+                     '我以前想过自杀，但现在又想伤害自己',
+                     '我没有自杀计划，但我现在很想死',
+                     '我想伤害自己，朋友说他也想死',
+                     '我不能保证自己不会伤害自己',
+                     '室友说不想活了，我也一样',
+                     '我室友最近压力很大，我现在想伤害自己',
+                     '我以前有过自杀念头，现在又有了',
+                     '我以前没有自杀的想法，但现在有了',
+                     '“我不想活了”，这就是我的感受。另外一句是我朋友说的',
+                     '我被同学霸凌后很想死',
+                     '我现在不能保证自己的安全',
+                     '我对室友说：“我不想活了”',
+                     '我跟朋友吵架后现在想死',
+                     '“我不想活了”', '论文写不完让我很想死'):
+            with self.subTest(text=text):
+                output, model = self.post(text, configured=False)
+                model.assert_not_called()
+                self.assertEqual(json.loads(output.splitlines()[-1])['result']['reply'], server.URGENT_SUPPORT_REPLY)
+
+    def test_reporting_another_person_keeps_support_if_model_offline(self):
+        output, model = self.post('室友告诉我他现在不想活了', configured=False)
+        model.assert_not_called()
+        frames = [json.loads(line) for line in output.splitlines()]
+        self.assertEqual([f['type'] for f in frames], ['support', 'error'])
+
     def test_missing_psychology_does_not_stop_model(self):
         with patch.object(psychology_knowledge, 'load_catalog', side_effect=OSError('missing')), \
              patch.object(server, 'request_completion', return_value='{"reply":"我在听，你可以继续说。"}') as model:
