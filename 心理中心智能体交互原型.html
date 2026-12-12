@@ -1150,6 +1150,7 @@ function consentPage(){
 
 function render(focusId){
   if(campusMode&&!hasConsent){app.replaceChildren();return;}
+  if(state.screen!=='myRecords')growthReview?.reset();
   resetBackup();
   if(state.coveredDraft?.screen!==state.screen)state.coveredDraft=null;
   if(state.careReturn!==state.screen)state.careReturn='';
@@ -1752,6 +1753,8 @@ let aiAssessmentNotes = new WeakMap();
 let aiAssessmentGuides = null;
 
 if(campusMode)campus.clear=()=>{
+  growthReview?.reset();
+  campus.reviews=[];
   hasConsent=false;
   autoSaveChats=serviceReady=modelReady=false;
   resetBackup();
@@ -2445,6 +2448,8 @@ function changeProfile(patch,clear=''){
     const decoded=decodeProfile(next);
     if(next===null)localStorage.removeItem(profileStorageKey);
     else localStorage.setItem(profileStorageKey,next);
+    growthReview?.reset();
+    if(growthReview)campus.reviews=[]; // Do not display a stale paragraph while the source write is pending.
     Object.assign(state,decoded,{profileRaw:next,profileError:''});
   }catch(e){
     if(e.message==='changed')throw new Error('档案已在其他页面更新。请重新打开个人心理档案再试。');
@@ -2904,6 +2909,7 @@ function toggleProfileMask(){
   if(masking&&['memo','recordEdit'].includes(state.screen)){
     state.coveredDraft={screen:state.screen,element:app.querySelector('.service > .panel')};
   }
+  if(masking)growthReview?.conceal();
   state.profileMasked=masking;
   try{
     if(masking)sessionStorage.setItem('jiaowoxin-profile-masked','1');
@@ -3212,6 +3218,31 @@ function timelineEntries(shown,hasRecords){
     <button type="button" data-action="recordPage" data-id="${page+1}" ${page+1===pages?'disabled':''}>下一页</button>
   </div>`;
 }
+// The campus shell alone loads the review module and its authenticated request adapter.
+const growthReview=campusMode&&typeof createGrowthReview==='function'?createGrowthReview({
+  app,campus,esc,icon,modal,localDay,profileTime,summaryFields,moodOptions,questionnaires,
+  allRecords,assessmentScore,
+  visible:()=>hasConsent&&state.screen==='myRecords'&&!state.profileMasked,
+  locate(uid){
+    const pos=allRecords().findIndex(({item})=>item.uid===uid);
+    if(pos<0)return;
+    resetFilters();
+    state.recordPage=Math.floor(pos/recordsPerPage);
+    render();focusRecords(uid);
+  },
+  chat(text){
+    const fill=()=>{
+      switchChat();
+      state.draft=text;
+      state.screen='home';
+      render('chat');
+      document.getElementById('chat')?.scrollIntoView({block:'center'});
+    };
+    if(state.pending||state.draft.trim()){
+      modal('在新对话里继续','<p>这会替换当前输入框里的草稿或停止正在生成的回复。只填入选中的段落，由你决定是否发送。</p>','继续',fill,false);
+    }else fill();
+  }
+}):null;
 function archive(){
   if(state.profileMasked)return maskedView();
   const records=allRecords(),days=profileDays(records),today=new Date();
@@ -3229,6 +3260,7 @@ function archive(){
     ${profileCare(days,today)}
     ${state.profileNotice?`<p role="status" class="saved-note">${esc(state.profileNotice)}</p>`:''}
     <div class="profile-overview">${moodCalendar(days,today)}${profileInsights(today)}</div>
+    ${growthReview?.entry()||''}
     <div class="row between record-title"><div class="row">
       <h2 id="timelineHeading" tabindex="-1">成长时间轴</h2>
       ${state.recordDay?`<button type="button" class="day-filter" data-action="clearDay" aria-label="清除日期筛选 ${state.recordDay}">${state.recordDay} ${icon('close')}</button>`:''}
@@ -3237,7 +3269,7 @@ function archive(){
       <select id="recordTag" aria-label="按情境标签筛选"><option value="">全部情境</option>${tags.map(t=>`<option ${state.recordTag===t?'selected':''} value="${esc(t)}">${esc(t)}</option>`).join('')}</select></div>`:''}
     <div id="profileTimeline">${timelineEntries(shown,records.length>0)}</div>
     <div class="row between record-bottom"><small>仅作自我观察，不作医学或临床诊断。</small>
-    ${records.length?button('清空个人档案','clearProfile'):''}</div>`;
+    ${(records.length||growthReview&&campus.reviews.length)?button('清空个人档案','clearProfile'):''}</div>`;
 }
 function summaryPrompt(){
   if(state.pending||state.hotlineNotice||state.suppressSuggestions||!state.summaryPrompt)return '';
@@ -3261,12 +3293,12 @@ function profileAction(action,id){
     case 'recordFilter':state.recordType=id;state.recordPage=0;state.profileNotice='';render();focusRecords();return;
     case 'resetFilters':resetFilters();render();focusRecords();return;
     case 'clearProfile':
-      modal('清空个人心理档案',`<p>将删除${campusMode?'账号中':'当前浏览器里'}的全部微打卡、已保存的小结和测评结果，无法恢复。团辅意向、功能室意向和历史对话都会保留。</p>`,'确认清空',()=>{
+      modal('清空个人心理档案',`<p>将删除${campusMode?'账号中':'当前浏览器里'}的全部微打卡、已保存的小结、测评结果${campusMode?'和成长回顾':''}，无法恢复。团辅意向、功能室意向和历史对话都会保留。</p>`,'确认清空',()=>{
         changeProfile({},'records');resetFilters();state.profileNotice='已清空个人档案。';
       });return;
     case 'deleteRecord':
       if(!record)return;
-      modal('删除这条'+recordNames[record.kind],'删除后无法恢复。其他记录和历史对话不受影响。','确认删除',()=>{
+      modal('删除这条'+recordNames[record.kind],campusMode?'删除后无法恢复，用到这条记录的成长回顾将隐藏，历史对话不受影响。':'删除后无法恢复。其他记录和历史对话不受影响。','确认删除',()=>{
         const key=profileLists[record.kind];
         changeProfile({[key]:state[key].filter(item=>item.uid!==id)});
         resetFilters();state.profileNotice='记录已删除。';
@@ -3859,7 +3891,7 @@ document.addEventListener('click',event=>{
     case 'slots':focusSchoolConsult();return;case 'archive':state.screen='myRecords';break;
     case 'close':dialog.close();return;
     case 'clearLocalProfile':
-      modal(clearRecordsLabel,'<p>将删除'+(campusMode?'你的账号':'当前浏览器')+'中全部微打卡、小结、测评结果、团辅和功能室意向，无法恢复。当前对话、历史对话和本页人工协助意向会保留。</p>','确认清空',()=>{
+      modal(clearRecordsLabel,'<p>将删除'+(campusMode?'你的账号':'当前浏览器')+'中全部微打卡、小结、测评结果、'+(campusMode?'成长回顾、':'')+'团辅和功能室意向，无法恢复。当前对话、历史对话和本页人工协助意向会保留。</p>','确认清空',()=>{
         changeProfile({},'all');resetFilters();
       });return;
     case 'activities':state.screen='library';break;

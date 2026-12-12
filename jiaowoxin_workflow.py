@@ -74,3 +74,45 @@ async def run_readonly_workflow(read_context, generate_reply, *, workflow_id="ji
     if result.state != WorkflowExecutionState.COMPLETED or response is None:
         raise BookingWorkflowError("openJiuwen did not complete the reply step")
     return response
+
+
+def run_review_workflow(read_confirmed, generate, validate):
+    """Keep even temporary references out of the SDK state and tracing."""
+    if not OPENJIUWEN_AVAILABLE or _sdk_import_error is not None:
+        raise BookingWorkflowError("Unable to import openJiuwen") from _sdk_import_error
+
+    async def run():
+        # A separate closure for each request. Only success flags cross node edges.
+        value = None
+        failed = False
+
+        class Step(WorkflowComponent):
+            def __init__(self, fn):
+                super().__init__()
+                self.fn = fn
+
+            async def invoke(self, inputs, session, context=None):
+                nonlocal value, failed
+                if not failed:
+                    try:
+                        value = self.fn(value)
+                    except Exception:
+                        failed, value = True, None
+                return {"ok": not failed}
+
+        workflow = Workflow(card=WorkflowCard(
+            id="jiaowoxin-growth-review", name="个人成长回顾", version="1.0.0"))
+        workflow.set_start_comp("start", Start())
+        previous = "start"
+        for name, fn in (("read", lambda _: read_confirmed()), ("draft", generate), ("check", validate)):
+            workflow.add_workflow_comp(name, Step(fn))
+            workflow.add_connection(previous, name)
+            previous = name
+        workflow.set_end_comp("end", End(), inputs_schema={"ok": "${check.ok}"})
+        workflow.add_connection("check", "end")
+        result = await Runner.run_workflow(workflow, inputs={})
+        if failed or result.state != WorkflowExecutionState.COMPLETED or value is None:
+            raise BookingWorkflowError("Growth review unavailable")
+        return value
+
+    return asyncio.run(run())
