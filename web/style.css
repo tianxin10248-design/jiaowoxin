@@ -12,7 +12,8 @@ body {margin:0;color:var(--ink);background:var(--paper);font:1rem/1.6 -apple-sys
 .top {min-height:88px;padding-block:14px}
 .brand {font-size:1.45rem;font-weight:750;color:var(--ink);text-decoration:none}
 .brand-mark {width:44px;height:44px}
-.top a:not(.brand) {background:var(--white);border-radius:30px;font-size:.94rem;text-decoration:none;padding:10px 16px;font-weight:600}
+.top a:not(.brand) {background:var(--white);border:1px solid var(--control-border);border-radius:30px;font-size:.94rem;text-decoration:none;padding:10px 16px;font-weight:600}
+.top a:not(.brand):hover {background:var(--soft);border-color:var(--border-hover)}
 a {color:var(--teal);text-underline-offset:4px;display:inline-flex;align-items:center;min-height:44px}
 h1,h2,h3,p {margin:0}
 .vista {position:relative;isolation:isolate;overflow:hidden;border-radius:28px;background:var(--sky);padding:52px 4%;margin:12px 0 24px}

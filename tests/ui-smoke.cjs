@@ -58,10 +58,12 @@ async function inspect(browser, width, height, colorScheme, enlarged = false) {
   await page.locator('dialog[open]').waitFor();
   const links=page.locator('dialog .hotline-link');
   assert.equal(await links.count(),[320,390].includes(width)?2:1);
+  assert.ok((await links.first().boundingBox()).height>=44,scenario+' hotline link target');
   if(width===390)assert.equal(await links.first().getAttribute('target'),'_blank');
   if(width===320)assert.equal(await links.first().getAttribute('href'),'tel:000000');
   await page.keyboard.press('Escape');
   await page.locator('dialog').waitFor({state:'hidden'});
+  assert.equal(await page.locator(':focus').getAttribute('data-action'),'urgent',scenario+' focus after Esc');
   await click('declineConsent');
   await click('reviewConsent');
   await click('acceptConsent');
@@ -81,6 +83,14 @@ async function inspect(browser, width, height, colorScheme, enlarged = false) {
       const box=await page.locator(selector).first().boundingBox();
       assert.ok(box.y>=0 && box.y+box.height<=height,selector+' below fold');
     }
+  }
+  if(enlarged){
+    const sizes=await page.evaluate(()=>[
+      parseFloat(getComputedStyle(document.body).fontSize),
+      parseFloat(getComputedStyle(document.querySelector('.home-intro h1')).fontSize),
+      parseFloat(getComputedStyle(document.querySelector('.msg small')).fontSize)
+    ]);
+    assert.ok(sizes[0]>=32 && sizes[1]>=46 && sizes[2]>=28,scenario+' enlarged font sizes '+sizes.join(','));
   }
   if(width<=390 && !enlarged){
     const lines=await page.locator('.home-intro h1').evaluate(h=>h.offsetHeight/parseFloat(getComputedStyle(h).lineHeight));
@@ -103,6 +113,7 @@ async function inspect(browser, width, height, colorScheme, enlarged = false) {
   const back=page.locator('[data-action=closeProfile]');
   assert.equal(await back.locator('svg.icon').count(),1);
   assert.equal((await back.innerText()).trim(),'返回列表');
+  assert.ok((await page.locator('.school-profile a').first().boundingBox()).height>=44,scenario+' profile link target');
   assert.equal(await page.locator('.profile-links').isVisible(),width>900);
   assert.match(await page.locator('.school-profile').innerText(),/排班已过期/);
   await click('closeProfile');
@@ -115,6 +126,9 @@ async function inspect(browser, width, height, colorScheme, enlarged = false) {
     [card.querySelector('.category')?.textContent,card.querySelector('.category svg path')?.getAttribute('d')]));
   assert.ok(categories.length>=4 && categories.every(([text,d])=>text&&d),scenario+' category icons');
   assert.equal(new Set(categories.map(([text])=>text)).size,new Set(categories.map(([,d])=>d)).size);
+  await page.locator('[data-action=openScienceArticle]').first().click();
+  assert.ok((await page.locator('.science-copy footer a').boundingBox()).height>=44,scenario+' science source target');
+  await click('features');
   await click('assessment');
   await check('assessment');
   if(width===390){

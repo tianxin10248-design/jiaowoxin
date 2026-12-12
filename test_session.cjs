@@ -143,3 +143,17 @@ test('questionnaire language and optional checklists follow the selected instrum
   assert.match(questions('ipip50'),/lang="zh-Hant">非常不貼切/);
   assert.match(questions('orvis'),/lang="en"/);
 });
+
+test('AI assessment failure preserves local result, announces warm notice and restores retry', async () => {
+  let rejectFetch;
+  const {run} = page(() => new Promise((_, reject) => { rejectFetch = reject; }));
+  run("state.assessmentResult={id:'gad7',totals:[6],counts:[7],difficulty:1,needsSupport:false};state.screen='assessmentResult';render()");
+  const pending = run('explainAssessment()');
+  assert.match(run('app.innerHTML'), /<button type="button" disabled>解读中…<\/button>/);
+  rejectFetch(new Error('服务繁忙'));
+  await pending;
+  const html = run('app.innerHTML');
+  assert.match(html, /6 \/ 21/);
+  assert.match(html, /<p class="notice" role="alert">服务繁忙<\/p>/);
+  assert.match(html, /重试 AI 解读/);
+});

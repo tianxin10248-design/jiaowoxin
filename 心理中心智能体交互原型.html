@@ -125,7 +125,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 18px 30px 50px; }
 .chat-meta { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 7px 12px; margin-top: 8px; }
 .chat-actions { display: flex; flex-wrap: wrap; gap: 5px; }
 .chat-actions button { border-color: transparent; background: transparent; font-size:0.875rem; padding: 4px 7px; }
-.chat-actions button:hover:not(:disabled) { border-color: var(--line); background: var(--soft); }
+.chat-actions button:hover:not(:disabled) { border-color: var(--border-hover); background: var(--soft); }
 #chatKeyboardHint { font-size:0.875rem; }
 .quick-replies { margin: 0 0 9px; }
 .quick-replies button { background: var(--soft); font-size:0.875rem; }
@@ -255,7 +255,7 @@ button.primary:hover:not(:disabled),.school-consult-link:hover {background:var(-
 .brand-mark {width:44px;height:44px;flex:none}
 .brand {font:750 1.45rem/1.3 var(--heading);letter-spacing:.04em}
 .bar small {display:block;font-size:.875rem;color:var(--muted)}
-.bar button {display:flex;align-items:center;gap:8px;font-size:.93rem;white-space:nowrap;color:var(--teal);background:var(--white);border-radius:30px;border-color:transparent;}
+.bar button {display:flex;align-items:center;gap:8px;font-size:.93rem;white-space:nowrap;color:var(--teal);background:var(--white);border-radius:30px;border-color:var(--control-border);}
 .panel,dialog {border-radius:24px}
 body:has(.welcome) {background:var(--sky);min-height:100svh;position:relative;isolation:isolate}
 main:has(.welcome) {padding:0 clamp(24px,5vw,60px) 38px;max-width:1240px}
@@ -294,7 +294,7 @@ main:has(.welcome) {padding:0 clamp(24px,5vw,60px) 38px;max-width:1240px}
 .msg.student {background:var(--soft);border-radius:20px 20px 5px}
 .msg small,.chat-actions button,#chatKeyboardHint,.feature-resource-grid small,.feature-resource-grid span,.service-list small {font-size:.875rem}
 .composer {border:1px solid var(--control-border);border-radius:21px;background:var(--paper);padding:8px;align-items:end}
-.composer:focus-within {box-shadow:0 0 0 3px var(--focus-ring)}
+.composer:focus-within {outline:3px solid var(--focus-ring);outline-offset:2px}
 .composer textarea {background:none;border:none;outline:0;min-height:44px;padding:8px}
 .composer button {border-radius:30px}
 textarea, .school-filters input,.school-filters select {background:var(--white);font:inherit;color:var(--ink)}
@@ -367,7 +367,7 @@ input[type=radio],input[type=checkbox] {width:20px;height:20px;flex:none}
 }
 
 .word,.school-consult strong {white-space:nowrap}
-.school-consult-link,.hotline-link,.school-profile a,.service-status a {display:inline-flex;align-items:center;justify-content:center;min-height:44px;max-width:100%}
+.school-consult-link,.hotline-link,.school-profile a,.service-status a,.science-copy footer a {display:inline-flex;align-items:center;justify-content:center;min-height:44px;max-width:100%}
 .school-consult-link:active {filter:brightness(.9)}
 .hotline-link {display:flex;gap:10px;justify-content:flex-start;background:var(--soft);padding:14px;border-radius:16px;margin-block:12px}
 .hotline-link .icon {flex:none}
@@ -423,7 +423,6 @@ progress {accent-color:var(--teal);width:100%;display:block;margin:8px 0}
 }
 @media(prefers-contrast:more) { :root {--muted:var(--ink);--line:var(--muted)} }
 @media(prefers-reduced-motion:reduce) {button:active:not(:disabled){transform:none}}
-@media(prefers-reduced-transparency:reduce) {.bar button {background:var(--white)}}
 </style>
 <svg aria-hidden="true" width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg">
 <defs>
@@ -487,6 +486,11 @@ progress {accent-color:var(--teal);width:100%;display:block;margin:8px 0}
 'use strict';
 const app=document.querySelector('#app');
 const dialog=document.querySelector('#dialog');
+let modalTrigger=null;
+dialog.addEventListener('close',()=>{
+  if(modalTrigger?.isConnected)modalTrigger.focus();
+  modalTrigger=null;
+});
 const form=document.querySelector('#confirmForm');
 const labels=['主要困扰','日常影响','希望获得的帮助'];
 const campusRooms=[
@@ -619,7 +623,7 @@ function schoolLink(url){
   try{const parsed=new URL(url);return parsed.protocol==='https:'&&parsed.hostname==='cps.sjtu.edu.cn'?parsed.href:schoolConsultBookingUrl}catch{return schoolConsultBookingUrl}
 }
 function schoolProfiles(){
-  if(schoolError)return `<p class="notice" role="status">${esc(schoolError)}</p>${button('重试读取资料','retrySchoolData')}`;
+  if(schoolError)return `<p class="notice" role="alert">${esc(schoolError)}</p>${button('重试读取资料','retrySchoolData')}`;
   if(schoolLoading||!schoolData)return `<p role="status">${schoolLoading?'正在读取咨询资料…':'暂无校方资料，请通过官网查看。'}</p>`;
   const p=schoolData.counselors[state.profileIndex];
   const option=(value,label,current)=>`<option value="${esc(value)}" ${value===current?'selected':''}>${esc(label)}</option>`;
@@ -741,7 +745,7 @@ function student(){
   ${state.hotlineNotice?'<div class="notice" role="status"><p><strong>人工求助</strong><br>你可以尽快联系人工支持，或请身边可信任的人陪你。</p>'+button('人工求助方式','urgent')+button('收起提示','dismissNotice')+'</div>':''}
   ${!state.pending&&!state.hotlineNotice&&!state.suppressSuggestions?toolSuggestion()+quickReplies():''}
   <form id="chatForm" class="composer"><textarea id="chat" rows="2" maxlength="600" aria-label="输入想说的话" aria-describedby="chatKeyboardHint" placeholder="输入想说的话" required>${esc(state.draft)}</textarea><button type="submit" class="primary" ${state.pending?'disabled':''}>${state.pending?'回复中…':'发送'}</button></form>
-  ${state.error?`<p class="notice" role="status">${esc(state.error)}</p>`:''}
+  ${state.error?`<p class="notice" role="alert">${esc(state.error)}</p>`:''}
   <div class="chat-meta"><small id="chatKeyboardHint">回车发送 · Shift + 回车换行</small>
   <div class="chat-actions">${button('查看对话小结','summary')}${button('新手教程','tutorial')}</div></div></div></section>
   ${schoolConsultCard()}</div>
@@ -1182,7 +1186,7 @@ function clearSession(){
 function aiAssessmentPanel(result) {
   if (result.needsSupport) return '';
   const note = aiAssessmentNotes.get(result);
-  const status = note?.pending ? '正在生成解读…' : note?.error || '';
+  const status = note?.pending ? '<p role="status">正在生成解读…</p>' : note?.error ? '<p class="notice" role="alert">'+esc(note.error)+'</p>' : '';
   const content = note?.text
     ? '<p class="quote">'+esc(note.text)+'</p>'
     : '<p class="muted">可以查看 AI 生成的量表阅读指南。你的分数、答卷和聊天记录留在本机。</p>';
@@ -1190,8 +1194,7 @@ function aiAssessmentPanel(result) {
     ? '<button type="button" disabled>解读中…</button>' : modelReady
     ? button(note?.error ? '重试 AI 解读' : 'AI 帮我理解','explainAssessment')
     : '<p class="muted">AI 解读暂不可用，请稍后重试。</p>';
-  return '<section class="record"><h3>AI 阅读指南</h3>'+content+control+
-    (status ? '<p role="status">'+esc(status)+'</p>' : '')+'</section>';
+  return '<section class="record"><h3>AI 阅读指南</h3>'+content+control+status+'</section>';
 }
 
 async function explainAssessment() {
@@ -1617,6 +1620,7 @@ async function sendToModel(text){
   }
 }
 function modal(title,body,label,callback){
+  modalTrigger=document.activeElement;
   document.querySelector('#dialogTitle').textContent=title;
   document.querySelector('#dialogBody').innerHTML=body;
   const confirm=document.querySelector('#confirmButton');
