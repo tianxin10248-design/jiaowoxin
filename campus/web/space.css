@@ -1,0 +1,42 @@
+#spaceActions, #spaceStatus, #spaceClock {
+  display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;
+}
+#spaceActions {font-size:.9rem}
+#spaceActions a {padding-block:8px;text-decoration:none;font-weight:500}
+#spaceActions a:hover {text-decoration:underline}
+#spaceActions button {border-color:var(--line);border-radius:12px}
+#spacePreview {color:var(--notice-text);font-size:.82rem;line-height:1.5}
+#spaceHelp {margin-left:auto}
+#spaceStatus {justify-content:center;font-size:.92rem;color:var(--notice-text);background:var(--notice-bg)}
+#spaceStatus:not(:has(>[hidden]+[hidden])) {padding:6px 16px}
+#spaceStatus time {font-variant-numeric:tabular-nums;font-weight:600}
+#spaceClock {justify-content:center}
+#spaceClock button {padding:5px 14px}
+#spaceCover {
+  max-width:540px;margin:clamp(38px,13vh,128px) auto;padding:24px;
+  color:var(--ink);font-size:1.05rem;text-align:center;
+}
+#spaceCover .row {justify-content:center;gap:14px;margin-top:18px}
+#spaceSupport {max-width:min(450px,calc(100vw - 28px))}
+#spaceSupport h2 {margin-bottom:14px}
+#spaceSupport .hotline-link {display:block;margin-block:8px}
+.chat-panel:has(.campus-model-note):has(.timeline:empty) {min-height:auto}
+.campus-model-note ~ .timeline:empty {display:none}
+body[data-saving] #app .saved-note {visibility:hidden}
+body[data-saving] #spaceActions :is(button,a) {opacity:.62;cursor:wait}
+body #app[hidden],body #app[hidden] * {display:none!important}
+@media(max-width:815px) {
+  body .site-header .bar {gap:3px 12px}
+  #spaceActions {flex:1 0 100%;justify-content:flex-end;font-size:.875rem;gap:3px 12px}
+  #spaceActions :is(button,a) {padding-block:5px;min-height:35px}
+  #spacePreview {margin-right:auto;font-size:.78rem}
+}
+@media(max-width:350px) {
+  #spaceActions {gap:2px 7px}
+  #spaceActions button {padding-inline:9px}
+  #spacePreview {font-size:.72rem}
+}
+@media print {
+  #spaceStatus,#spaceActions,#spaceCover,#spaceSupport {display:none!important}
+  body #app[hidden] * {visibility:hidden!important}
+}
