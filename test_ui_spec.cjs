@@ -130,3 +130,28 @@ test('priority items retain their IDs, evidence and linked SRS cases', () => {
     }
   }
 });
+
+test('warm notice text and borders contrast with the dedicated notice surface', () => {
+  const colors = new Map([...spec.matchAll(/`--notice-(bg|text|border)` (#[A-F0-9]{6}) \/ (#[A-F0-9]{6})/g)]
+    .map(([,role,light,dark]) => [role,{light,dark}]));
+  const full = themes(files[0]);
+  for (const role of ['bg','text','border']) {
+    assert.ok(colors.has(role),role);
+    const key = 'notice-'+role;
+    if (full.light.has(key) || full.dark.has(key)) {
+      for (const theme of ['light','dark']) {
+        assert.equal(normalize(full[theme].get(key)),colors.get(role)[theme],key);
+      }
+    }
+  }
+  for (const [role,min] of [['text',4.5],['border',3]]) {
+    const ratios = ['light','dark'].map(theme => {
+      const bg = colors.get('bg')[theme];
+      assert.notEqual(bg,palette.get('soft')[theme]);
+      const ratio = contrast(colors.get(role)[theme],bg);
+      assert.ok(ratio>=min,theme+' '+role);
+      return ratio.toFixed(2)+'∶1';
+    });
+    assert.ok(spec.includes(ratios.join(' / ')),role);
+  }
+});
