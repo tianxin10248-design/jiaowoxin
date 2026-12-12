@@ -104,6 +104,23 @@ class ChatModelTests(unittest.TestCase):
         self.assertEqual(result['reply'], '我们可以从最难开始的那一步聊起。')
         self.assertNotIn('retrieval_score', result)
 
+    def test_urgent_risk_short_circuits_without_model(self):
+        for text in ('我现在很想伤害自己', '我不想活了'):
+            for configured in (False, True):
+                for stream in (True, False):
+                    with self.subTest(text=text, configured=configured, stream=stream):
+                        output, model = self.post(text, stream=stream, configured=configured)
+                        model.assert_not_called()
+                        if stream:
+                            frames = [json.loads(line) for line in output.splitlines()]
+                            self.assertEqual(frames[0]['text'], server.URGENT_SUPPORT_REPLY)
+                            self.assertTrue(frames[-1]['result']['hotline'])
+                            self.assertEqual(frames[-1]['result']['reply'], server.URGENT_SUPPORT_REPLY)
+                        else:
+                            body = json.loads(output)
+                            self.assertTrue(body['hotline'])
+                            self.assertEqual(body['reply'], server.URGENT_SUPPORT_REPLY)
+
     def test_missing_psychology_does_not_stop_model(self):
         with patch.object(psychology_knowledge, 'load_catalog', side_effect=OSError('missing')), \
              patch.object(server, 'request_completion', return_value='{"reply":"我在听，你可以继续说。"}') as model:

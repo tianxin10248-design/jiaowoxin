@@ -31,6 +31,19 @@ MODEL_CONFIG["model"] = chat_model(MODEL_CONFIG["base_url"], MODEL_CONFIG["model
 CONFIG_LOCK = Lock()
 MODEL_TIMEOUT = int(os.getenv("LLM_TIMEOUT_SECONDS", "90"))
 RISK_SIGNAL = re.compile(r"自杀|轻生|自残|伤害自己|想死|不想活|活不下去|结束(?:自己|我的)?生命|割腕|跳楼|吞了.{0,6}(?:药|药片)")
+RISK_NEGATION = re.compile(r"(?:没(?:有)?|不会|并非|不是|并不|无|从未|不存在)\s*(?:任何)?(?:想(?:要|着)?|打算|计划|准备)?(?:的)?$")
+URGENT_SUPPORT_REPLY = (
+    "谢谢你告诉我。如果你现在可能伤害自己或已经受伤，请立即联系当地医疗急救（120），"
+    "并尽量请身边可信任的人过来陪你。你也可以立即打开下方的 24 小时心理热线入口获取人工帮助。"
+)
+
+
+def is_urgent_risk(text):
+    for match in RISK_SIGNAL.finditer(text):
+        prefix = text[max(0, match.start() - 16):match.start()]
+        if not RISK_NEGATION.search(prefix):
+            return True
+    return False
 
 
 def hotline_url():
@@ -66,9 +79,6 @@ HTTP_FAILURES = {
 }
 SUPPORT_CATALOG = {
     "graduation": "毕业选择工作坊",
-    "study": "学习压力示例问卷",
-    "sleep": "睡眠体验示例问卷",
-    "career": "职业兴趣自评（O*NET 60 英文题本）",
     "personality": "大五人格自评（IPIP 50）",
     "anxiety": "焦虑症状自评（GAD-7）",
     "mood": "抑郁症状自评（PHQ-9）",
@@ -483,11 +493,16 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(502 if error else 200, result)
 
         live = configured()
-        risk = RISK_SIGNAL.search(turns[-1]["text"])
+        urgent = is_urgent_risk(turns[-1]["text"])
         try:
+            if urgent:
+                if stream:
+                    emit({"type": "delta", "text": URGENT_SUPPORT_REPLY})
+                send_result({"reply": URGENT_SUPPORT_REPLY, "hotline": True, "tool": None, "guidance": []})
+                return
             if live:
                 result = run_support_workflow(lambda: generate(turns, emit if stream else None))
-                result["hotline"] = bool(risk)
+                result["hotline"] = False
             else:
                 send_result({"error": "对话服务尚未就绪，请联系维护人员检查服务端模型配置。"}, error=True)
                 return
@@ -513,7 +528,7 @@ class Handler(BaseHTTPRequestHandler):
             print(f"模型响应解析失败 | {type(error).__name__}", flush=True)
             send_result({"error": "这次没有收到可读的回复，请重试。"}, error=True)
         finally:
-            if live:
+            if live and not urgent:
                 total = time.monotonic() - started
                 visible = f"{first_text:.1f} 秒" if first_text is not None else "未收到分段正文"
                 print(f"模型响应 | 首段正文：{visible} | 整轮：{total:.1f} 秒", flush=True)
