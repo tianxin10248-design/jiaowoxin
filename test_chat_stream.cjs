@@ -10,7 +10,7 @@ const handlers = html.slice(html.indexOf('async function readChatStream('), html
 const decline = html.slice(html.indexOf('function declinesSchoolConsult('), html.indexOf('function hasRiskSignal('));
 
 async function chat({text = '你不能帮我做推荐吗？', tool = null, reply = '可以，我们先结合你刚才提到的需要，一起梳理选择。'} = {}) {
-  const state = {messages: [], fields: [], draft: text, screen: 'home'};
+  const state = {controller:new AbortController(), messages: [], fields: [], draft: text, screen: 'home'};
   const visible = [];
   const context = vm.createContext({
     state, serviceReady: true, modelReady: true, supportCards: {},

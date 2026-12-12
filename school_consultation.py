@@ -19,15 +19,36 @@ def catalog():
     return json.loads(DATA_PATH.read_text(encoding="utf-8"))
 
 
+def current_catalog(now):
+    """Keep profiles, but remove expired snapshot details from both consumers."""
+    data = catalog()
+    today = now.date().isoformat()
+    people = []
+    for person in data["counselors"]:
+        counts = [d for d in person["daily_counts"] if d["date"] >= today]
+        slots = [s for s in person["slots"]
+                 if datetime.fromisoformat(f"{s['date']}T{s['start']}").replace(tzinfo=now.tzinfo) > now]
+        people.append({**person, "daily_counts": counts, "slots": slots})
+    return {**data, "counselors": people,
+            "schedule_expired": not any(p["daily_counts"] or p["slots"] for p in people)}
+
+
+def shanghai_time(now):
+    zone = ZoneInfo("Asia/Shanghai")
+    if now is None:
+        return datetime.now(zone)
+    return now.astimezone(zone) if now.tzinfo else now.replace(tzinfo=zone)
+
+
 def model_context(now=None):
     """Supply facts, never a prewritten answer or a keyword-filtered shortlist."""
-    current = now or datetime.now(ZoneInfo("Asia/Shanghai"))
+    current = shanghai_time(now)
     monday = current.date() - timedelta(days=current.weekday())
     calendar = {label: {"周" + day: (monday + timedelta(days=offset + index)).isoformat()
                         for index, day in enumerate(WEEKDAYS)}
                 for label, offset in (("本周", 0), ("下周", 7), ("下下周", 14))}
     try:
-        data = catalog()
+        data = current_catalog(current)
         people = [{
             "name": p["name"], "intro": p["intro"], "expertise": p["expertise"],
             "campuses": p["campuses"], "modes": p["modes"],
@@ -36,7 +57,7 @@ def model_context(now=None):
                       for s in p["slots"]],
         } for p in data["counselors"]]
         return {
-            "available": True, "current_date": current.date().isoformat(), "calendar": calendar,
+            "available": True, "schedule_expired": data["schedule_expired"], "current_date": current.date().isoformat(), "calendar": calendar,
             "observed_on": data["observed_on"], "live": False,
             "source_url": data["source_url"], "guide_url": data["guide_url"],
             "booking_notes": data["booking_notes"],
@@ -52,7 +73,7 @@ def model_context(now=None):
 def snapshot_schedule(now=None):
     """Exact observed slots only; used for local simulations, never official writes."""
     data = catalog()
-    current = now or datetime.now(ZoneInfo("Asia/Shanghai"))
+    current = shanghai_time(now)
     rows = []
     for person in data["counselors"]:
         for slot in person["slots"]:
@@ -83,10 +104,11 @@ def is_consultation_query(text):
 
 
 def query(text="", filters=None, now=None):
-    data = catalog()
-    today = (now or datetime.now(ZoneInfo("Asia/Shanghai"))).date()
+    current = shanghai_time(now)
+    data = current_catalog(current)
+    today = current.date()
     filters = filters or {}
-    picked = {k: str(filters.get(k, ""))[:100] for k in ("name", "topic", "campus", "mode", "date")}
+    picked = {k: str(filters.get(k) or "").strip()[:100] for k in ("name", "topic", "campus", "mode", "date")}
     for p in data["counselors"]:
         if p["name"] in text:
             picked["name"] = p["name"]
@@ -104,6 +126,8 @@ def query(text="", filters=None, now=None):
     month_day = re.search(r"(\d{1,2})月(\d{1,2})[日号]?", text)
     day = re.search(r"(下周|本周|这周|周|星期)([一二三四五六日天])", text)
     try:
+        if picked["date"] and datetime.strptime(picked["date"], "%Y-%m-%d").date().isoformat() != picked["date"]:
+            raise ValueError()
         if explicit:
             picked["date"] = datetime.strptime(explicit[1], "%Y-%m-%d").date().isoformat()
         elif month_day:
@@ -121,7 +145,7 @@ def query(text="", filters=None, now=None):
                 delta += 7
             picked["date"] = (today + timedelta(days=delta)).isoformat()
     except ValueError:
-        return {**data, "counselors": [], "filters": picked, "reply": "日期格式有误，请使用例如 2026-12-18 的有效日期。", "live": False}
+        return {**data, "invalid_date": True, "counselors": [], "filters": picked, "reply": "日期格式有误，请使用例如 2026-12-18 的有效日期。", "live": False}
     matched = []
     for p in data["counselors"]:
         if picked["name"] and picked["name"] not in p["name"]:
@@ -139,6 +163,8 @@ def query(text="", filters=None, now=None):
         matched.append({**p, "daily_counts": counts, "slots": slots})
     notice = (f"校方资料快照，采集日期 {data['observed_on']}，非实时；已收录 {len(data['counselors'])} 位老师。"
               f"{data['coverage']} 最新名额和预约条件请以学校官网为准。")
+    if data["schedule_expired"]:
+        notice += "排班快照已过期，不能据此判断当前无号，请查看官网。"
     lines = [notice]
     if not matched:
         lines.append("当前资料中没有符合全部筛选条件的老师；这不代表学校没有合适的老师或没有号源。可清除筛选或进入学校官网查看完整名单。")

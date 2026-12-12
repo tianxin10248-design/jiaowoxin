@@ -12,6 +12,8 @@ SERVICES = {
 BOOK = "打开「交我办」App，搜索“心理咨询”，进入学校服务页面，按页面提示办理。学校也提供现场前台登记。"
 ANSWERS = {
     "booking": BOOK,
+    "general_booking": "通用预约流程是打开「交我办」，搜索“心理咨询”，按学校页面提示办理。",
+    "unverified": "现有校方公开资料没有说明你提到的具体条件或校区安排，请向心理中心确认。",
     "support": "适应大学生活、处理与同学的关系、应对学业压力，都是可以带去咨询的话题。你可以从最近的一件事说起。",
     "who": "校团委公开介绍列出的服务对象包括在校全日制本科生、硕士生和博士生。其他身份的办理条件请向中心确认。",
     "live": "具体咨询师、可约时段、余量和你的预约结果，需要在「交我办」的“心理咨询”页面查看。",
@@ -35,9 +37,12 @@ URGENT = re.compile(r"想死|不想活|活不下去|自杀|轻生|自残|伤害�
 def topics(question):
     if URGENT.search(question):
         return ["urgent"]
-    if UNVERIFIED.search(question):
-        return ["unknown"]
     matches = [name for name, pattern in RULES if re.search(pattern, question)]
+    if UNVERIFIED.search(question):
+        # Never infer site-specific hours, eligibility or location from general guidance.
+        if "booking" in matches and not re.search(r"取消|改期|改约", question):
+            return ["general_booking", "unverified"]
+        return ["unknown"]
     return matches or ["unknown"]
 
 def answer(keys):

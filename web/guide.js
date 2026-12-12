@@ -15,10 +15,12 @@ form.addEventListener('submit', async event => {
   if (!text) { question.focus(); return; }
   buttons.forEach(button => { button.disabled = true; });
   result.textContent = '正在查找校方说明…';
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
   try {
     const response = await fetch('api/guide', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({question: text})
+      signal: controller.signal, body: JSON.stringify({question: text})
     });
     if (!response.ok) throw new Error('unavailable');
     const data = await response.json();
@@ -38,6 +40,7 @@ form.addEventListener('submit', async event => {
   } catch {
     result.textContent = '暂时无法读取指南。你仍可以打开「交我办」，搜索“心理咨询”。';
   } finally {
+    clearTimeout(timeout);
     buttons.forEach(button => { button.disabled = false; });
   }
 });

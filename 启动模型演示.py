@@ -11,10 +11,10 @@ from pathlib import Path
 from threading import Lock
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import Request, build_opener, HTTPRedirectHandler
 
 from jiaowoxin_workflow import OPENJIUWEN_AVAILABLE, BookingWorkflowError, run_support_workflow
-from model_settings import load_model_config
+from model_settings import allowed_endpoint, load_model_config
 from psychology_knowledge import model_context as psychology_context
 from school_consultation import query as query_consultation, model_context as consultation_context
 
@@ -26,10 +26,29 @@ def chat_model(base_url, model):
 
 
 PAGE = Path(__file__).with_name("心理中心智能体交互原型.html")
-MODEL_CONFIG = load_model_config()
-MODEL_CONFIG["model"] = chat_model(MODEL_CONFIG["base_url"], MODEL_CONFIG["model"])
+
+
+def startup_config():
+    try:
+        config = load_model_config()
+        if not allowed_endpoint(config["base_url"]):
+            raise ValueError()
+        config["model"] = chat_model(config["base_url"], config["model"])
+        return config
+    except (OSError, ValueError):
+        print("模型已停用，请维护人员检查私密配置格式、权限和 LLM_ALLOWED_BASE_URL。", flush=True)
+        return {"base_url": "", "model": "", "key": ""}
+
+
+MODEL_CONFIG = startup_config()
 CONFIG_LOCK = Lock()
-MODEL_TIMEOUT = int(os.getenv("LLM_TIMEOUT_SECONDS", "90"))
+try:
+    MODEL_TIMEOUT = int(os.getenv("LLM_TIMEOUT_SECONDS", "").strip() or "90")
+    if MODEL_TIMEOUT <= 0:
+        raise ValueError()
+except ValueError:
+    MODEL_TIMEOUT = 90
+    print("LLM_TIMEOUT_SECONDS 应为正整数，已使用默认值 90 秒。", flush=True)
 RISK_SIGNAL = re.compile(r"自杀|轻生|自残|伤害自己|想死|不想活|活不下去|结束(?:自己|我的)?生命|割腕|跳楼|吞了.{0,6}(?:药|药片)")
 
 
@@ -51,10 +70,11 @@ def configured():
     return bool(MODEL_CONFIG["base_url"] and MODEL_CONFIG["model"] and MODEL_CONFIG["key"])
 
 
-def valid_base_url(value):
-    parsed = urlsplit(value)
-    return (parsed.scheme == "https" or
-            (parsed.scheme == "http" and parsed.hostname in ("127.0.0.1", "localhost"))) and bool(parsed.netloc) and not parsed.query and not parsed.fragment
+class NoModelRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
 BOOKING_DAYS = ("全部", "周一", "周二", "周三", "周四", "周五", "周六", "周日")
 HTTP_FAILURES = {
     400: "模型服务拒绝了请求（HTTP 400）。请确认 API 地址和模型支持 Chat Completions。",
@@ -196,6 +216,11 @@ def validated_chat_facts(facts, turns):
     return clean
 
 
+def validate_reply_text(reply):
+    if len(reply) > 1200 or re.search(r"<\s*/?\s*(?:think|analysis|reasoning)(?![a-z0-9_])", reply, re.I):
+        raise ValueError("Invalid model reply")
+
+
 def model_stream(response, emit):
     chunks = []
     size = 0
@@ -228,7 +253,12 @@ def model_stream(response, emit):
             continue
         fragment = JSON_STRING_PREFIX.match(content, start)
         reply_finished = content[fragment.end():fragment.end() + 1] == '"'
-        reply = json.loads('"' + fragment.group() + '"').lstrip()[:1200]
+        reply = json.loads('"' + fragment.group() + '"')
+        validate_reply_text(reply)
+        # Withhold an unfinished tag even if its name spans several frames.
+        if reply.rfind("<") > reply.rfind(">"):
+            reply = reply[:reply.rfind("<")]
+        reply = reply.lstrip()
         if len(reply) > len(displayed):
             emit({"type": "delta", "text": reply[len(displayed):]})
             displayed = reply
@@ -288,10 +318,9 @@ def generate(turns, emit=None):
     }
     answer = parse_chat_answer(request_completion(config, payload, emit))
     reply = answer.get("reply")
-    if not isinstance(reply, str) or not reply.strip() or len(reply) > 1200:
+    if not isinstance(reply, str) or not reply.strip():
         raise ValueError("Invalid model response")
-    if re.search(r"</?(?:think|analysis|reasoning)\b", reply, re.IGNORECASE):
-        raise ValueError("Unexpected reasoning markup in reply")
+    validate_reply_text(reply)
     result = {"reply": clean_reply(reply), "tool": run_tool(answer.get("action"), turns[-1]["text"]),
               "guidance": clean_guidance(answer.get("guidance"))}
     facts = validated_chat_facts(answer.get("facts"), turns)
@@ -301,6 +330,8 @@ def generate(turns, emit=None):
 
 
 def request_completion(config, payload, emit=None, timeout=MODEL_TIMEOUT):
+    if not allowed_endpoint(config["base_url"]):
+        raise ValueError("未确认的模型接收方")
     if emit:
         payload["stream"] = True
     if urlsplit(config["base_url"]).hostname == "api.deepseek.com":
@@ -309,7 +340,7 @@ def request_completion(config, payload, emit=None, timeout=MODEL_TIMEOUT):
     if config["key"]:
         headers["Authorization"] = f"Bearer {config['key']}"
     request = Request(config["base_url"] + "/chat/completions", json.dumps(payload).encode(), headers)
-    with urlopen(request, timeout=timeout) as response:
+    with build_opener(NoModelRedirect()).open(request, timeout=timeout) as response:
         if emit and response.headers.get_content_type() == "text/event-stream":
             return model_stream(response, emit)
         return json.load(response)["choices"][0]["message"]["content"]
@@ -363,6 +394,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(data)))
+        self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
+        self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.end_headers()
@@ -385,9 +418,15 @@ class Handler(BaseHTTPRequestHandler):
         else:
             self.send_json(404, {})
 
+    def body_length(self):
+        values = self.headers.get_all("Content-Length", [])
+        if len(values) != 1 or not re.fullmatch(r"[0-9]{1,10}", values[0]):
+            return 0
+        return int(values[0])
+
     def explain_assessment(self):
         try:
-            length = int(self.headers.get("Content-Length", "0"))
+            length = self.body_length()
             if self.headers.get_content_type() != "application/json" or not 0 < length <= 1024:
                 raise ValueError()
             if json.loads(self.rfile.read(length)) != {}:
@@ -411,19 +450,24 @@ class Handler(BaseHTTPRequestHandler):
             return
         if self.path == "/api/school-consultation/query":
             try:
-                length = int(self.headers.get("Content-Length", "0"))
+                length = self.body_length()
                 if self.headers.get_content_type() != "application/json" or not 0 < length <= 8000:
                     raise ValueError()
                 payload = json.loads(self.rfile.read(length))
                 text = payload.get("text", "")
                 filters = payload.get("filters", {})
-                if not isinstance(text, str) or len(text) > 1200 or not isinstance(filters, dict):
+                if (not isinstance(text, str) or len(text) > 1200 or not isinstance(filters, dict)
+                        or any(v is not None and not isinstance(v, str) for v in filters.values())):
                     raise ValueError()
             except (ValueError, TypeError, AttributeError):
                 self.send_json(400, {"error": "查询格式有误。"})
                 return
             try:
-                self.send_json(200, query_consultation(text, filters))
+                result = query_consultation(text, filters)
+                if result.get("invalid_date"):
+                    self.send_json(400, {"error": result["reply"]})
+                else:
+                    self.send_json(200, result)
             except (OSError, ValueError, KeyError, TypeError):
                 self.send_json(503, {"error": "校方资料暂时无法读取，请前往学校官网查看。"})
             return
@@ -433,7 +477,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path not in ("/api/chat", "/api/chat/stream"):
             self.send_json(404, {})
             return
-        length = int(self.headers.get("Content-Length", "0"))
+        length = self.body_length()
         if self.headers.get_content_type() != "application/json" or not 0 < length <= 128000:
             self.send_json(400, {"error": "请求格式有误或对话过长。"})
             return
@@ -446,7 +490,7 @@ class Handler(BaseHTTPRequestHandler):
                 if type(turn["id"]) is not int or turn["role"] not in ("student", "assistant"):
                     raise ValueError()
                 limit = 1200 if turn["role"] == "student" else 16000
-                if not isinstance(turn["text"], str) or not 0 < len(turn["text"]) <= limit:
+                if not isinstance(turn["text"], str) or not turn["text"].strip() or len(turn["text"]) > limit:
                     raise ValueError()
                 # Directory replies can be long; keep model history bounded.
                 turn["text"] = turn["text"][:1200]
@@ -494,8 +538,8 @@ class Handler(BaseHTTPRequestHandler):
             send_result(result)
         except (BrokenPipeError, ConnectionResetError):
             return
-        except BookingWorkflowError as error:
-            print(f"openJiuwen | {error}", flush=True)
+        except BookingWorkflowError:
+            print("openJiuwen | 工作流调用失败", flush=True)
             send_result({"error": "对话服务暂时不可用，请稍后重试。"}, error=True)
         except HTTPError as error:
             detail = HTTP_FAILURES.get(error.code, f"模型服务返回 HTTP {error.code}。请稍后重试或检查服务状态。")

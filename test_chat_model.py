@@ -74,7 +74,9 @@ class ChatModelTests(unittest.TestCase):
         turns = [{'id': 0, 'role': 'student', 'text': '我想了解学业压力相关的老师'},
                  {'id': 1, 'role': 'assistant', 'text': '你有校区偏好吗？'},
                  {'id': 2, 'role': 'student', 'text': '闵行，还有其他的吗？'}]
-        with patch.object(server, 'request_completion', return_value='{"reply":"可以一起看看资料。"}') as model:
+        snapshot = school_consultation.model_context(datetime(2026, 12, 11, tzinfo=ZoneInfo('Asia/Shanghai')))
+        with patch.object(server, 'consultation_context', return_value=snapshot), \
+             patch.object(server, 'request_completion', return_value='{"reply":"可以一起看看资料。"}') as model:
             server.generate(turns)
         payload = model.call_args.args[1]
         context = json.loads(payload['messages'][1]['content'])

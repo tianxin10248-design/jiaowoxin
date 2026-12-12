@@ -459,7 +459,7 @@ function wellnessRoomSchedule(){
     return rooms.map(room=>`<div class="record">
       <h3>${esc(label+' · '+room.name)}</h3><p>${esc(room.detail)}</p>
       ${state.roomBooking?.roomId===room.id&&state.roomBooking.time===label
-        ?'<p>时段已保存</p>':button('选择此时段','bookRoom',{id:room.id+':'+index})}
+        ?'<p>时段已保存。'+localOnly+'</p>':button('选择此时段','bookRoom',{id:room.id+':'+index})}
     </div>`);
   });
   return `<p>功能空间位于学生中心大楼四层 A 区。下列时段供选择参考，实际开放时间以学校公布为准。</p>
@@ -470,18 +470,19 @@ function wellnessRoomSchedule(){
 
 const weekdays=['周一','周二','周三','周四','周五','周六','周日'];
 const initial=()=>({
+  controller:new AbortController(),
   screen:'home',day:'全部',joined:false,assessment:null,savedAssessment:null,role:'student',panel:'summary',messages:[{who:'助手',text:'你好，我是交我心。你可以提问或说说最近的困扰；想了解服务，也可以打开新手教程。'}],
   fields:[],archive:[],handoff:null,selected:null,filter:'all',draft:'',pending:false,error:'',tool:null,
 
   questionnaire:null, assessmentResult:null, assessmentHistory:[],
-  campusRoom:'',roomDay:'全部',guidance:[],hotlineNotice:false,streamText:'',roomBooking:null,assessmentFocus:'',supportBack:'',featurePreview:null,bookingOrigin:null
+  campusRoom:'',roomDay:'全部',guidance:[],hotlineNotice:false,suppressSuggestions:false,streamText:'',roomBooking:null,assessmentFocus:'',supportBack:'',featurePreview:null,bookingOrigin:null
 });
 let state=initial();
 let modelReady=false;
 let serviceReady=false;
 let hotlineUrl='';
 const localApp=location.protocol==='http:'||location.protocol==='https:';
-const consentKey='jiaowoxin-informed-consent-v1';
+const consentKey='jiaowoxin-informed-consent-v2';
 let hasConsent=false;
 let declinedConsent=false;
 try { hasConsent=sessionStorage.getItem(consentKey)==='accepted'; } catch {}
@@ -502,7 +503,8 @@ const schoolConsultSource='https://sac.sjtu.edu.cn/index.php?a=show&catid=89&id=
 const slotName=slot=>`${slot.calendar_date||''} ${slot.date} ${slot.time} · ${slot.person}`.trim();
 const records=()=>[state.handoff].filter(Boolean);
 const recordTitle=record=>record.title;
-const activitySavedHint='保存后，可在「我的活动」查看。';
+const localOnly='仅在本页保存，未向学校提交。';
+const activitySavedHint='仅在本页保存，不会向学校提交。可在「我的活动」撤销。';
 const status=record=>({booked:'时段已保存',waiting:'候补已保存',pending:'请求已保存',accepted:'已接单',done:'已处理',cancelled:'已取消'})[record.status];
 const paths={
   chat:'M21 11a9 8 0 0 1-9 8l-6 2 1-3a9 8 0 1 1 14-7ZM8 10h8m-8 4h5',
@@ -522,7 +524,7 @@ function consentDetails(){
     ['chat','关于 AI 陪伴','AI 回答可能有误，不能代替心理咨询、诊断或紧急救助。请避免输入姓名、学号、证件号码或他人身份信息。'],
     ['lock','你的数据如何使用','开启在线模型后，近期对话会发送给配置的模型服务。接收方与留存期限请先向维护人员确认。聊天、小结、测评答卷与结果、模拟登记只在本页保存，刷新或关闭即清除。模拟登记不会提交给学校。'],
     ['shield','学校通知与保密','本页不会自动向学校或家长报告。校方保密范围、通知条件和接收人尚未核实，请向心理中心确认。'],
-    ['exit','随时可以退出','可以在「我的 → 隐私与知情同意」中撤回同意并退出。关闭页面可清空本页记录。已发出的消息无法撤回。']
+    ['exit','随时可以退出','在「我的 → 隐私与知情同意」中撤回同意，会停止页面请求并清空本页记录。已发出的消息无法撤回。']
   ];
   return '<div class="consent-sections">'+sections.map(([symbol,title,text])=>
     `<section><span class="seal">${icon(symbol)}</span><div><h2>${title}</h2><p>${text}</p></div></section>`
@@ -553,7 +555,8 @@ function render(focusId){
   if(focusId)document.getElementById(focusId)?.focus();
 }
 let schoolData=null, schoolError='', schoolLoading=false;
-let schoolFilters={name:'',topic:'',campus:'',mode:'',date:''};
+const emptyFilters=()=>({name:'',topic:'',campus:'',mode:'',date:''});
+let schoolFilters=emptyFilters();
 let schoolRequestVersion=0;
 function schoolLink(url){
   try{const parsed=new URL(url);return parsed.protocol==='https:'&&parsed.hostname==='cps.sjtu.edu.cn'?parsed.href:schoolConsultBookingUrl}catch{return schoolConsultBookingUrl}
@@ -562,7 +565,7 @@ function schoolProfiles(){
   if(schoolError)return `<p class="notice" role="status">${esc(schoolError)}</p>${button('重试读取资料','retrySchoolData')}`;
   if(!schoolData)return `<p role="status">${schoolLoading?'正在读取咨询资料…':'暂无校方资料，请通过官网查看。'}</p>`;
   const option=(value,label,current)=>`<option value="${esc(value)}" ${value===current?'selected':''}>${esc(label)}</option>`;
-  return `<p class="school-data-note">已收录 ${esc(schoolData.directory_total||schoolData.counselors.length)} 位咨询师 · <strong>参考排班</strong><br>实际名额和地点请以学校官网为准。</p>
+  return `<p class="school-data-note">已收录 ${esc(schoolData.directory_total||schoolData.counselors.length)} 位咨询师 · <strong>${schoolData.schedule_expired?'排班快照已过期，无法判断当前余号':'参考排班'}</strong><br>实际名额和地点请以学校官网为准。</p>
     <details class="school-filter-panel" open><summary>筛选老师与日期</summary><form id="schoolFilterForm" class="school-filters">
       <label>姓名<input name="name" aria-label="咨询师姓名" maxlength="30" value="${esc(schoolFilters.name||'')}" placeholder="输入老师姓名"></label>
       <label>关注主题<select name="topic" aria-label="关注主题">${[['','全部主题'],['压力','学习与工作压力'],['关系','人际与亲密关系'],['情绪','情绪困扰'],['发展','未来与职业发展'],['适应','适应问题']].map(([v,l])=>option(v,l,schoolFilters.topic)).join('')}</select></label>
@@ -575,9 +578,9 @@ function schoolProfiles(){
     <div class="school-profile-list">${schoolData.counselors.map(p=>`<details class="school-profile" ${schoolData.counselors.length===1?'open':''}>
       <summary><strong>${esc(p.name)}</strong><span>${esc(p.expertise||'点击查看老师介绍')}</span><span>展开资料与排班日期</span></summary>
       <p>${esc(p.intro)}</p><p>校区：${esc(p.campuses.join('、')||'待官网确认')}<br>咨询方式：${esc(p.modes.join('、')||'待官网确认')}</p>
-      <h3>日期与参考余量（老师当日合计）</h3>
+      ${schoolData.schedule_expired?'':`<h3>日期与参考余量（老师当日合计）</h3>
       ${p.daily_counts.length?`<ul class="school-days">${p.daily_counts.map(d=>`<li>${esc(d.date)} · 参考余量 ${esc(d.remaining)}${d.date<schoolData.checked_on?'（日期已过）':''}</li>`).join('')}</ul>`:'<p>暂无所选日期的信息，请到官网查看。</p>'}
-      ${p.slots.length?p.slots.map(s=>`<p class="school-slot">${esc(s.date)} ${esc(s.start)}—${esc(s.end)}<br>${esc(s.campus||'校区待确认')} · ${esc(s.room||'具体地点待官网确认')}<br><small>已记录时段，当前可约状态未核验</small></p>`).join(''):'<p class="muted">具体时段和地点尚未录入，请到官网查看。</p>'}
+      ${p.slots.length?p.slots.map(s=>`<p class="school-slot">${esc(s.date)} ${esc(s.start)}—${esc(s.end)}<br>${esc(s.campus||'校区待确认')} · ${esc(s.room||'具体地点待官网确认')}<br><small>已记录时段，当前可约状态未核验</small></p>`).join(''):'<p class="muted">暂无可展示的后续时段，请到官网查看。</p>'}`}
       <a href="${esc(schoolLink(p.source_url))}" target="_blank" rel="noopener noreferrer">到官网查看与预约 · ${esc(p.name)}</a>
     </details>`).join('')||'<p class="empty">当前资料没有匹配结果，不代表学校没有合适的老师或没有号源。请清除筛选或查看官网完整名单。</p>'}</div>
     <details class="school-booking-notes"><summary>预约须知与测评要求</summary><ol>${schoolData.booking_notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ol></details>`;
@@ -586,30 +589,40 @@ function renderSchoolData(){
   const section=document.querySelector('#schoolData');
   if(section)section.innerHTML=schoolProfiles();
 }
-async function loadSchoolData(){
-  if(!hasConsent)return;
-  const version=++schoolRequestVersion;
-  schoolLoading=true;schoolError='';renderSchoolData();
+async function sessionJson(url,options,timeout){
+  const parent=state.controller.signal;
+  const controller=new AbortController();
+  const abort=()=>controller.abort();
+  parent.addEventListener('abort',abort,{once:true});
+  const timer=setTimeout(abort,timeout);
   try{
-    if(!localApp)throw new Error('请通过本地启动脚本打开网页以读取咨询资料。');
-    const response=await fetch('/api/school-consultation',{signal:AbortSignal.timeout(10000)});
-    if(!response.ok)throw new Error('暂时无法读取校方资料，请到官网查看。');
+    const response=await fetch(url,{...options,signal:controller.signal});
     const result=await response.json();
-    if(!Array.isArray(result.counselors))throw new Error('校方资料格式有误，请到官网查看。');
-    if(version!==schoolRequestVersion||!hasConsent)return;
-    schoolData=result;schoolFilters=result.filters;
-  }catch(error){if(version===schoolRequestVersion)schoolError=error.message;}
-  finally{if(version===schoolRequestVersion){schoolLoading=false;renderSchoolData();}}
+    if(!response.ok)throw new Error(result.error||'服务暂时不可用，请稍后重试。');
+    return result;
+  }catch(error){
+    if(controller.signal.aborted)throw new Error('请求已停止或超时，请重试。');
+    throw error;
+  }finally{
+    clearTimeout(timer);
+    parent.removeEventListener('abort',abort);
+  }
+}
+function loadSchoolData(){
+  return querySchoolData('',null);
 }
 async function querySchoolData(text='',filters={}){
-  if(schoolLoading)return;
+  if(!hasConsent||schoolLoading)return;
   const version=++schoolRequestVersion, session=state;
   schoolLoading=true;schoolError='';
   renderSchoolData();
   try{
-    const response=await fetch('/api/school-consultation/query',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,filters}),signal:AbortSignal.timeout(10000)});
-    if(!response.ok)throw new Error('暂时无法读取校方资料，请通过官方预约入口查看。');
-    const result=await response.json();
+    if(!localApp)throw new Error('请通过本地启动脚本打开网页以读取咨询资料。');
+    const result=filters===null
+      ? await sessionJson('/api/school-consultation',{},10000)
+      : await sessionJson('/api/school-consultation/query',{
+          method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,filters})
+        },10000);
     if(!Array.isArray(result.counselors))throw new Error('校方资料格式有误，请到官网查看。');
     if(version!==schoolRequestVersion||session!==state||!hasConsent)return;
     schoolData=result;schoolFilters=result.filters;
@@ -635,6 +648,7 @@ function schoolConsultCard(){
 }
 function focusSchoolConsult(){
   state.screen='schoolDirectory';state.featurePreview=null;state.supportBack='';render();
+  if(localApp)void querySchoolData('',schoolFilters);
   document.querySelector('h1')?.scrollIntoView({block:'start'});
 }
 async function copySchoolConsult(){
@@ -649,10 +663,10 @@ async function copySchoolConsult(){
 function student(){
   return `<div class="home"><div class="home-intro">${landscape()}<h1>有话想说，可以从这里开始</h1></div><div class="home-layout">
   <section class="panel chat-panel"><div class="chat-title"><h2>${icon("chat")}和交我心聊聊</h2></div>
-  <div class="timeline" id="timeline" role="log" aria-label="对话记录">${state.messages.map(item=>`<div class="msg ${item.who==='学生'?'student':''}"><small>${item.who}</small>${esc(item.text)}${item.schoolConsult?`<span class="school-consult-reply">${button('查看老师资料与排班','schoolConsult')}<small class="muted">排班资料非实时，当前名额请以学校官网为准。</small></span>`:''}</div>`).join('')}${state.pending?'<div class="msg" aria-live="off"><small>助手</small><span id="streamReply">'+esc(state.streamText||'正在回复…')+'</span></div>':''}</div>
+  <div class="timeline" id="timeline" role="log" aria-label="对话记录">${state.messages.map(item=>`<div class="msg ${item.who==='学生'?'student':''}"><small>${item.who}</small>${esc(item.text)}${item.schoolConsult&&!state.hotlineNotice?`<span class="school-consult-reply">${button('查看老师资料与排班','schoolConsult')}<small class="muted">排班资料非实时，当前名额请以学校官网为准。</small></span>`:''}</div>`).join('')}${state.pending?'<div class="msg" aria-live="off"><small>助手</small><span id="streamReply">'+esc(state.streamText||'正在回复…')+'</span></div>':''}</div>
   <div class="chat-bottom">
-  ${state.hotlineNotice?'<div class="notice" role="status"><p>你可以尽快联系人工支持，或请身边可信任的人陪你。</p>'+button('人工求助方式','urgent')+'</div>':''}
-  ${!state.pending&&!state.hotlineNotice?toolSuggestion()+quickReplies():''}
+  ${state.hotlineNotice?'<div class="notice" role="status"><p>你可以尽快联系人工支持，或请身边可信任的人陪你。</p>'+button('人工求助方式','urgent')+button('收起提示','dismissNotice')+'</div>':''}
+  ${!state.pending&&!state.hotlineNotice&&!state.suppressSuggestions?toolSuggestion()+quickReplies():''}
   <form id="chatForm" class="composer"><textarea id="chat" rows="2" maxlength="600" aria-label="输入想说的话" aria-describedby="chatKeyboardHint" placeholder="输入想说的话" required>${esc(state.draft)}</textarea><button type="submit" class="primary" ${state.pending?'disabled':''}>${state.pending?'回复中…':'发送'}</button></form>
   ${state.error?`<p class="notice" role="status">${esc(state.error)}</p>`:''}
   <div class="chat-meta"><small id="chatKeyboardHint">回车发送 · Shift + 回车换行</small>
@@ -1071,8 +1085,25 @@ function assessmentResult(result) {
     ${interpretation}${assessmentSources(scale)}`;
 }
 
-const aiAssessmentNotes = new WeakMap();
+let aiAssessmentNotes = new WeakMap();
 let aiAssessmentGuides = null;
+
+function clearSession(){
+  const previous=state;
+  state=initial();
+  ++schoolRequestVersion;
+  previous.controller.abort();
+  schoolData=null;
+  schoolError='';
+  schoolLoading=false;
+  schoolFilters=emptyFilters();
+  aiAssessmentNotes=new WeakMap();
+  aiAssessmentGuides=null;
+  if(dialog.open)dialog.close();
+  form.onsubmit=null;
+  document.querySelector('#dialogBody').replaceChildren();
+  document.querySelector('#dialogTitle').textContent='';
+}
 
 function aiAssessmentPanel(result) {
   if (result.needsSupport) return '';
@@ -1089,6 +1120,7 @@ function aiAssessmentPanel(result) {
 }
 
 async function explainAssessment() {
+  const session=state;
   const result = state.assessmentResult;
   if (!modelReady || !result || result.needsSupport || aiAssessmentNotes.get(result)?.pending) return;
   const note = {pending:true};
@@ -1096,18 +1128,15 @@ async function explainAssessment() {
   render();
   try {
     if (!aiAssessmentGuides) {
-      aiAssessmentGuides = fetch('/api/assessment/explain',{
+      aiAssessmentGuides = sessionJson('/api/assessment/explain',{
         method:'POST',headers:{'Content-Type':'application/json'},body:'{}'
-      }).then(async response=>{
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error);
-        return data.explanations;
-      }).catch(error=>{
-        aiAssessmentGuides = null;
+      },90000).then(data=>data.explanations).catch(error=>{
+        if(session===state)aiAssessmentGuides = null;
         throw error;
       });
     }
     const guides = await aiAssessmentGuides;
+    if(session!==state)return;
     if (typeof guides?.[result.id] !== 'string' || !guides[result.id].trim()) {
       aiAssessmentGuides = null;
       throw new Error();
@@ -1168,15 +1197,15 @@ function servicePage(){
     privacyConsent:['隐私与知情同意',consentDetails()+`<div class="row consent-actions">${b('撤回同意并退出','declineConsent')}</div>`],
     myRecords:['个人心理档案',archive()],
     myAssess:['我的测评',assessmentHistory()],
-    myActivities:['我的活动',state.joined?'<div class="record"><h3>毕业选择工作坊</h3><p>周四 18:30–19:30 · 报名意向已保存</p></div>':'暂时没有活动报名记录。'],
-    myBookings:['我的预约',`<p>学校心理咨询预约记录请在官方平台查看。</p><a href="${esc(schoolConsultBookingUrl)}" target="_blank" rel="noopener noreferrer">打开学校预约平台</a>`+progress()+(state.roomBooking?'<div class="record"><h3>'+esc(campusRooms.find(room=>room.id===state.roomBooking.roomId).name)+'</h3><p>'+esc(state.roomBooking.time)+' · 时段已保存</p>'+b('取消功能室预约','cancelRoom')+'</div>':'')],
+    myActivities:['我的活动',state.joined?'<div class="record"><h3>毕业选择工作坊</h3><p>周四 18:30–19:30 · 报名意向已保存。'+localOnly+'</p>'+b('撤销报名意向','leaveWorkshop')+'</div>':'暂时没有活动报名记录。'],
+    myBookings:['我的预约',`<p>学校心理咨询预约记录请在官方平台查看。</p><a href="${esc(schoolConsultBookingUrl)}" target="_blank" rel="noopener noreferrer">打开学校预约平台</a>`+progress()+(state.roomBooking?'<div class="record"><h3>'+esc(campusRooms.find(room=>room.id===state.roomBooking.roomId).name)+'</h3><p>'+esc(state.roomBooking.time)+' · 时段已保存。'+localOnly+'</p>'+b('取消本页记录','cancelRoom')+'</div>':'')],
     library:['活动与资源',resourceLibrary()],
     groupWorkshops:['团辅预约','<h2>近期活动</h2>'+activityPreview()],
     wellnessRooms:['功能室预约',wellnessRoomSchedule()],
     relaxAudio:['放松音频','<h2>'+relaxSampleTitle+'</h2><p>低音量播放，按舒服的节奏休息片刻。</p>'+b('播放舒缓音','playRelax')+'<audio id="relaxPlayer" controls hidden></audio>'],
     psychoEducation:['心理科普',scienceLibrary()],
     scienceArticle:scienceDetail(),
-    workshop:['毕业选择工作坊','<p>团体辅导 · 周四 18:30–19:30</p><p>一起梳理毕业选择，在小组中交流。活动安排以学校公布为准。</p>'+(state.joined?'报名意向已保存':b('登记报名意向','join'))],
+    workshop:['毕业选择工作坊','<p>团体辅导 · 周四 18:30–19:30</p><p>一起梳理毕业选择，在小组中交流。活动安排以学校公布为准。</p>'+(state.joined?'<p>报名意向已保存。'+localOnly+'</p>'+b('撤销报名意向','leaveWorkshop'):b('登记报名意向','join'))],
     article:['为第一次咨询做准备','<p>可以从最近发生的一件事开始，想一想当时在意什么，以及希望和老师聊什么。想不清楚也可以当面说。</p>'],
     assessment:['心理测评',assessmentLibrary()],
     questionnaire:['填写问卷',questionnairePage()],
@@ -1202,8 +1231,8 @@ function personalOverview(){
   const activeBooking=bookingRecords.find(record=>record.status!=='cancelled');
   const room=campusRooms.find(entry=>entry.id===state.roomBooking?.roomId);
   const booking=activeBooking || bookingRecords[0];
-  const bookingPreview=room&&!activeBooking
-    ? [room.name,state.roomBooking.time+' · 时段已保存']
+  const bookingPreview=room
+    ? [room.name,state.roomBooking.time+' · 本页记录'+(booking?' · '+recordTitle(booking)+' · '+status(booking):'')]
     : booking ? [booking.slot?slotName(booking.slot):recordTitle(booking),status(booking)] : null;
 
   const items=[
@@ -1368,7 +1397,10 @@ function summary(){
   const draft=narrative();
   return '<p class="muted">回顾这次聊到的困扰。你可以修改后保存，在「我的 → 个人心理档案」里回看。</p>'+
     (draft?'<p class="recap quote">'+esc(draft)+'</p><div class="row">'+button('编辑小结','edit')+
-      button('存入个人档案','save',{primary:true})+'</div>':'<p class="empty">聊过之后，这里会出现一份小结。</p>');
+      button('存入个人档案','save',{primary:true})+'</div>':
+      state.fields.some(field=>field.edited)
+        ? '<p class="empty">小结已清空。你可以重新填写，已存档的小结不受影响。</p>'+button('编辑小结','edit')
+        : '<p class="empty">聊过之后，这里会出现一份小结。</p>');
 }
 function archive(){
   return '<p class="muted">这里汇集你主动保存的小结。</p>'+
@@ -1452,7 +1484,9 @@ async function sendToModel(text){
   if(state.pending)return;
   state.guidance=[];
   state.tool=null;
-  state.hotlineNotice=hasRiskSignal(text);
+  const risk=hasRiskSignal(text);
+  state.hotlineNotice ||= risk;
+  state.suppressSuggestions=state.hotlineNotice;
   if(!serviceReady){
     state.error='要体验自由对话，请通过启动脚本打开本地服务。';
     render('chat');return;
@@ -1464,7 +1498,7 @@ async function sendToModel(text){
   render();
   try{
     const response=await fetch('/api/chat/stream',{
-      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({turns})
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({turns}),signal:session.controller.signal
     });
     if(!response.ok)throw new Error((await response.json()).error||'暂时未能回复，请稍后重试。');
     const result=await readChatStream(response,delta=>{
@@ -1481,12 +1515,13 @@ async function sendToModel(text){
     if(state!==session)return;
     const schoolConsult=['slots','school_consultation'].includes(result.tool?.kind);
     // Tool actions add navigation; they must not replace the streamed answer.
-    message('助手',result.reply,schoolConsult&&!declinesSchoolConsult(text));
-    session.hotlineNotice=result.hotline===true;
+    if(!risk&&result.hotline===true)session.hotlineNotice=true;
+    session.suppressSuggestions ||= session.hotlineNotice;
+    message('助手',result.reply,!session.suppressSuggestions&&schoolConsult&&!declinesSchoolConsult(text));
     if(result.facts)session.fields=result.facts.map((field,i)=>session.fields[i]?.edited?session.fields[i]:field);
-    session.tool=schoolConsult?null:result.tool;
-    session.guidance=!schoolConsult&&Array.isArray(result.guidance)?result.guidance:[];
-    if(!modelReady&&/测评|量表/.test(text)&&!result.tool&&!result.guidance?.some(item=>item.kind==='recommend')&&session.screen==='home')session.screen='assessment';
+    session.tool=session.suppressSuggestions||schoolConsult?null:result.tool;
+    session.guidance=!session.suppressSuggestions&&!schoolConsult&&Array.isArray(result.guidance)?result.guidance:[];
+    if(!session.suppressSuggestions&&!modelReady&&/测评|量表/.test(text)&&!result.tool&&!result.guidance?.some(item=>item.kind==='recommend')&&session.screen==='home')session.screen='assessment';
   }catch(error){
     if(state!==session)return;
     session.messages.splice(index,1);
@@ -1622,10 +1657,12 @@ document.addEventListener('click',event=>{
       return;
     case 'declineConsent':
       setConsent(false);
+      clearSession();
       declinedConsent=true;
       render('consentHeading');
       window.scrollTo(0,0);
       return;
+    case 'dismissNotice':state.hotlineNotice=false;break;
     case 'reviewConsent':
       declinedConsent=false;
       render('consentHeading');
@@ -1661,6 +1698,7 @@ document.addEventListener('click',event=>{
     }
     case 'home':case 'features':case 'schoolDirectory':case 'mine':case 'assessment':case 'summary':case 'tutorial':case 'library':case 'groupWorkshops':case 'workshop':case 'wellnessRooms':case 'relaxAudio':case 'psychoEducation':case 'article':case 'myRecords':case 'myAssess':case 'myActivities':case 'myBookings':
       state.supportBack='';state.assessmentFocus='';state.campusRoom='';state.screen=action;
+      if(action==='schoolDirectory'&&localApp)void querySchoolData('',schoolFilters);
       if(action==='wellnessRooms')state.roomDay='全部';
       break;
     case 'day':state.day=id;break;
@@ -1681,13 +1719,14 @@ document.addEventListener('click',event=>{
       const slot=roomSlots[Number(index)];
       if(!room||!slot)return;
       const time=slot.day+' '+slot.time;
-      if(state.roomBooking){modal('已有功能室预约','<p>可在「我的预约」查看或取消。</p>');return;}
-      modal('保存功能室时段','<p>'+esc(room.name)+' · '+esc(time)+'</p>','保存记录',()=>{state.roomBooking={roomId,time}});
+      if(state.roomBooking){modal('已有本页功能室记录','<p>可在「我的预约」查看或取消。</p>');return;}
+      modal('保存功能室时段','<p>'+esc(room.name)+' · '+esc(time)+'</p><p>仅在本页保存，不会向学校提交。</p>','保存记录',()=>{state.roomBooking={roomId,time}});
       return;
     }
     case 'cancelRoom':
-      modal('取消功能室预约','<p>取消这条功能室预约记录。</p>','确认取消',()=>{state.roomBooking=null});return;
+      modal('取消本页记录','<p>仅移除本页记录，不会更改学校预约。</p>','确认取消',()=>{state.roomBooking=null});return;
     case 'playRelax':playRelax();return;
+    case 'leaveWorkshop':state.joined=false;break;
     case 'join':modal('登记报名意向','<p>毕业选择工作坊 · 周四 18:30–19:30</p><p>'+activitySavedHint+'</p>','保存意向',()=>{state.joined=true});return;
     case 'startQuestionnaire':
       startQuestionnaire(id);render('assessmentProgress');return;
@@ -1728,7 +1767,7 @@ document.addEventListener('click',event=>{
     case 'select':state.selected=id;break;
     case 'close':dialog.close();return;
     case 'reset':modal('清空当前会话',`<p>清空当前页面的对话、小结和测评记录。</p>`,'确认清空',()=>{
-      state=initial();
+      clearSession();
     });return;
     case 'activities':state.screen='library';break;case 'legacy-activities':
       modal('校园心理活动示例','<p><strong>考前压力调适工作坊</strong></p><p>通过小组练习了解压力管理方法。实际报名请查看本校心理中心公告。</p>');return;

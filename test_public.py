@@ -23,6 +23,15 @@ class PublicReleaseTests(unittest.TestCase):
                 self.assertIn(expected, r.json()["answer"])
         self.assertEqual(self.client.post("/api/guide", json={"question":" "}).status_code, 422)
 
+    def test_site_specific_booking_and_urgent_priority(self):
+        result = self.client.post("/api/guide", json={"question": "徐汇校区怎么预约？"})
+        self.assertIn("交我办", result.json()["answer"])
+        self.assertIn("没有说明", result.json()["answer"])
+        self.assertIn("frame-ancestors 'none'", result.headers["content-security-policy"])
+        urgent = self.client.post("/api/guide", json={"question": "不想活了，徐汇校区怎么预约？"})
+        self.assertEqual(urgent.json()["sources"], [])
+        self.assertNotIn("交我办", urgent.json()["answer"])
+
     def test_isolated_routes(self):
         for path in ("/api/local/records", "/api/schedule", "/api/local/publish",
                      "/api/local/book", "/api/local/cancel", "/api/config", "/api/chat"):
