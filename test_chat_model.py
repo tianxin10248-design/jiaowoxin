@@ -126,6 +126,32 @@ class ChatModelTests(unittest.TestCase):
         self.assertEqual(result['reply'], '我们可以从最难开始的那一步聊起。')
         self.assertNotIn('retrieval_score', result)
 
+    def test_style_example_facts_do_not_enter_student_summary(self):
+        turns = [{'id': 41, 'role': 'student', 'text': '今天不太想聊，只想打个招呼。'}]
+        answer = {'reply': '你好呀，今天可以简单打个招呼。', 'action': 'none', 'guidance': [],
+                  'facts': [{'text': '想早点睡', 'sources': [0]},
+                            {'text': '朋友只回一个表情', 'sources': [1]},
+                            {'text': '不想听建议', 'sources': ['example-2']}]}
+        with patch.object(server, 'request_completion', return_value=json.dumps(answer)) as model:
+            result = server.generate(turns)
+        context = json.loads(model.call_args.args[1]['messages'][1]['content'])
+        self.assertEqual(context['conversation'], turns)
+        self.assertEqual(result['facts'], [{'text': '', 'sources': []}] * 3)
+        self.assertEqual(result['reply'], answer['reply'])
+
+    def test_stream_keeps_paragraphs_and_quotes_across_small_chunks(self):
+        reply = '你提到“一个表情”，那一下有些落空。\n\n好，先不急着想怎么处理。'
+        content = json.dumps({'reply': reply, 'action': 'none', 'guidance': []})
+        def frames():
+            for start in range(0, len(content), 2):
+                event = {'choices': [{'delta': {'content': content[start:start + 2]}}]}
+                yield b'data: ' + json.dumps(event).encode() + b'\n'
+        output = []
+        complete = server.model_stream(frames(), output.append)
+        self.assertEqual(''.join(event['text'] for event in output), reply)
+        self.assertEqual(server.parse_chat_answer(complete)['reply'], reply)
+        self.assertEqual(server.clean_reply(reply), reply)
+
     def test_urgent_risk_short_circuits_without_model(self):
         for text in ('我现在很想伤害自己', '我不想活了'):
             for configured in (False, True):
