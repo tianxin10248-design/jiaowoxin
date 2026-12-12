@@ -545,6 +545,119 @@ progress::-moz-progress-bar {background:var(--teal);border-radius:999px}
   .history-entry {align-items:stretch;flex-direction:column;gap:4px}
   .history-entry .row button {padding-inline:10px}
 }
+.service.profile-page {max-width:840px}
+.service.memo-page {max-width:1000px}
+.service.profile-page :is(small,.muted),.memo-page small {font-size:.875rem;color:var(--muted);font-weight:400}
+.profile-hint {font-size:.92rem;color:var(--muted);margin-bottom:0}
+.profile-hint .icon {vertical-align:-.15em}
+.profile-form {display:grid;gap:22px;min-width:0}
+.profile-form :is(fieldset,legend) {margin:0;padding:0;min-width:0;border:none}
+.profile-form legend,.profile-write {font-weight:600}
+.profile-form legend {margin-bottom:10px}
+.profile-form textarea {display:block;margin-top:6px;font-weight:400;line-height:1.55}
+.profile-form fieldset>[role=status]:not(:empty) {display:block;margin-top:8px;color:var(--notice-text)}
+.profile-pills,.topic-line {display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.topic-line+.topic-line {margin-top:10px}
+.topic-line>small {flex:0 0 4.8rem}
+.profile-pill {cursor:pointer;display:inline-flex;position:relative}
+.profile-pill input {position:absolute;width:1px;height:1px;opacity:0;top:50%;left:50%;margin:0}
+.profile-pill span {border:1px solid var(--line);border-radius:999px;min-height:44px;padding:6px 14px;display:flex;align-items:center;justify-content:center;font-size:.92rem}
+.profile-pill input:checked+span {background:var(--soft);border-color:var(--teal);color:var(--teal);font-weight:600}
+.profile-pill:hover span {border-color:var(--teal)}
+.profile-pill input:focus-visible+span {outline:3px solid var(--teal);outline-offset:2px}
+@media(min-width:900px){
+  #checkinForm {gap:16px}
+  #checkinForm .profile-pill span {padding-inline:10px}
+  #checkinForm .profile-pills {gap:6px}
+}
+.mood-line {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.mood-line .profile-pill span {width:100%;padding:14px 4px;gap:9px;flex-direction:column;border-radius:16px;text-align:center}
+.mood-dot {display:inline-block;width:1.4rem;height:1.4rem;border-radius:50%;background:var(--mood-color);box-shadow:inset 0 0 0 1px #0001}
+.mood-5 {--mood-color:#69b59e}.mood-4 {--mood-color:#aed4b7}.mood-3 {--mood-color:#e8c987}
+.mood-2 {--mood-color:#e3a38e}.mood-1 {--mood-color:#b4a4cc}
+.mood-read {display:inline-flex;align-items:center;gap:6px;font-size:.92rem}
+.mood-read i {width:.75rem;height:.75rem}
+.profile-submit {border-top:1px solid var(--line);padding-top:14px}
+.profile-submit .muted {font-size:.875rem;margin-bottom:12px}
+.summary-inputs {display:grid;gap:12px}
+.suds-field input {min-width:70px;flex:1;min-height:44px;cursor:pointer}
+.suds-field output {color:var(--teal);min-width:4em;text-align:center}
+.source-links {font-size:.875rem;color:var(--muted)}
+.source-links blockquote {margin:0 0 8px;padding-left:12px;border-left:2px solid var(--line)}
+.record-toolbar {display:grid;gap:12px}
+.record-toolbar button,.summary-prompt button,.composer-meta button {display:inline-flex;align-items:center;gap:6px}
+.record-toolbar p,.profile-form p.profile-hint {margin:0}
+.saved-note,.summary-prompt {color:var(--teal);background:var(--soft);border-radius:12px;padding:10px 14px;font-size:.92rem;margin:14px 0}
+.summary-prompt {padding-block:4px;margin:0 0 10px}
+.summary-prompt button,.composer-meta button {border:0;border-radius:999px;font-size:.875rem;background:transparent;color:var(--teal);padding:4px 9px}
+.composer-meta {gap:5px 12px;margin-top:3px}
+.composer-meta button {flex:none}
+#chatKeyboardHint {margin-left:auto}
+.record-title {margin:25px 0 12px}
+.record-title h2 {margin:0}
+.record-filters {padding-bottom:12px}
+.record-filters .row {gap:4px}
+.record-filters button {border:0;border-radius:999px;padding-inline:12px;font-size:.9rem}
+.record-filters select {border:1px solid var(--control-border);border-radius:10px;color:var(--ink);background:var(--white);font:inherit;font-size:.9rem;min-height:44px;padding:6px 10px;max-width:100%}
+.profile-entry {border-top:1px solid var(--line);overflow-wrap:anywhere}
+.profile-entry>summary {list-style:none;display:flex;gap:8px;align-items:center;cursor:pointer;padding:17px 0}
+.profile-entry>summary::-webkit-details-marker {display:none}
+.profile-entry>summary::after {content:"";margin-right:8px;width:7px;height:7px;border:solid var(--muted);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);flex:none}
+.profile-entry[open]>summary::after {transform:rotate(225deg)}
+.record-head {display:flex;flex:1;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.record-head time {font-size:.875rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.entry-body {padding:0 0 18px}
+.entry-body .quote {padding:12px 16px;background:var(--paper);line-height:1.85;border-radius:12px;margin:6px 0 12px}
+.record-bottom {border-top:1px solid var(--line);padding-top:14px}
+.record-bottom button,.entry-body [data-action=deleteRecord] {border:0;color:var(--notice-text);font-size:.9rem}
+@media(max-width:759px){
+  .topic-line>small,.record-head time {flex-basis:100%}
+  .topic-line+.topic-line {margin-top:14px}
+  .profile-pill span,.record-filters button {font-size:.875rem;padding-inline:10px}
+  .record-head {gap:5px 8px}
+  .mood-line {grid-template-columns:repeat(auto-fit,minmax(min(6rem,100%),1fr));gap:6px}
+  .mood-line .profile-pill span {padding:8px 2px;gap:5px}
+  .record-toolbar button {flex:1 1 auto;justify-content:center;padding-inline:8px}
+  .profile-pills {gap:6px}
+  .composer-meta {flex-wrap:wrap}
+  .composer-meta .chat-caption {flex:1;min-width:0}
+}
+@media(max-width:390px){
+  .record-filters button {padding-inline:7px}
+}
+
+.memo-grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(18px,3vw,36px);align-items:start}
+#memoBuilder :is(fieldset,legend) {border:0;margin:0;padding:0;min-width:0}
+#memoBuilder fieldset {border-bottom:1px solid var(--line);margin-bottom:12px;padding-bottom:10px}
+#memoBuilder :is(legend,label[for=memoFocus]) {display:block;font-weight:600;margin-bottom:6px}
+.memo-options {max-height:14rem;overflow:auto;scroll-padding:6px}
+.memo-option {display:flex;gap:10px;align-items:flex-start;min-height:44px;padding:10px 8px;cursor:pointer;border-radius:10px}
+.memo-option:has(:checked) {background:var(--soft);color:var(--teal)}
+.memo-option:has(:disabled) {cursor:default;color:var(--muted)}
+.memo-option input {flex:none;margin:4px 0 0;width:18px;height:18px}
+#memoBuilder small {display:block}
+#memoBuilder label[for=memoFocus] {margin-top:12px}
+.memo-output {display:grid;gap:10px;min-width:0}
+.memo-output button {font-size:.9rem;padding-inline:12px}
+#memoPreview {white-space:pre-wrap;overflow-wrap:anywhere;min-height:6rem;max-height:48vh;overflow:auto;padding:16px;border-radius:12px;background:var(--paper);line-height:1.7;user-select:text}
+#memoPreview::first-line {font-weight:600;color:var(--teal)}
+#memoPreview:empty,#memoStatus:empty {display:none}
+#memoLimit {margin:0;color:var(--teal);font-size:.9rem}
+.memo-output .school-consult-link {justify-self:start;margin-top:6px}
+@media(max-width:759px){
+  .memo-grid {grid-template-columns:minmax(0,1fr)}
+  .memo-output {border-top:1px solid var(--line);padding-top:12px}
+  .memo-actions button {flex:1 1 7.25rem;padding-inline:6px}
+}
+@page consultationMemo {size:A4 portrait;margin:17mm}
+@media print {
+  body:has(#memoBuilder) {page:consultationMemo;background:white;color:black}
+  body:has(#memoBuilder) :not(:has(#memoPreview)):not(#memoPreview) {display:none!important}
+  body:has(#memoBuilder) :has(#memoPreview),body:has(#memoBuilder) #memoPreview {display:block!important;margin:0;padding:0;border:0;max-width:none;max-height:none;overflow:visible;background:white;color:black}
+  #memoPreview {font:10.5pt/1.55 var(--heading);word-break:break-all;line-break:anywhere}
+  #memoPreview::first-line {font-size:15pt;color:black}
+}
+
 </style>
 
 <header class="site-header"><div class="bar"><div class="brand-lockup"><svg class="brand-mark" aria-hidden="true" viewBox="0 0 48 48"><rect width="48" height="48" rx="15" fill="#165e58"/><path d="M24 38C19 34 7 26 8 17C9 9 19 8 24 15C29 8 39 9 40 17C41 26 29 34 24 38Z" fill="#f7f7f5"/><path d="M9 23h9l3-5 5 11 3-6h10" stroke="#165e58" stroke-width="2.6" stroke-linejoin="round" fill="none"/></svg><div><div class="brand">交我心</div><small>上海交通大学心理健康教育与咨询中心</small></div></div><button type="button" data-action="urgent"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" fill="none" stroke-linejoin="round"><path d="M6 3h3l2 5-2 2c1 2 3 4 5 5l2-2 5 2v3a3 3 0 0 1-3 3C10 20 4 14 3 6a3 3 0 0 1 3-3Z"/></svg>人工求助方式</button>
@@ -592,7 +705,8 @@ const weekdays=['周一','周二','周三','周四','周五','周六','周日'];
 const initial=()=>({
   controller:new AbortController(),chatController:null,chatId:null,historyFrom:"home",historyError:"",
   screen:'home',joined:false,panel:'summary',messages:[{who:'助手',text:'你好，我是交我心。你可以提问或说说最近的困扰；想了解服务，也可以打开新手教程。'}],
-  fields:[],archive:[],handoff:null,draft:'',pending:false,error:'',tool:null,
+  fields:[],archive:[],checkins:[],profileRaw:null,profileNotice:'',profileError:'',recordTag:'',recordType:'all',
+  recordUid:null,summaryPrompt:false,checkinFrom:'myRecords',handoff:null,draft:'',pending:false,error:'',tool:null,
 
   questionnaire:null, assessmentResult:null, assessmentHistory:[],
   guidance:[],hotlineNotice:false,suppressSuggestions:false,consultPanelOpen:false,streamText:'',roomBooking:null,supportBack:'',featurePreview:null,bookingOrigin:null
@@ -602,7 +716,7 @@ let modelReady=false;
 let serviceReady=false;
 let hotlineUrl='';
 const localApp=location.protocol==='http:'||location.protocol==='https:';
-const consentKey='jiaowoxin-informed-consent-v5';
+const consentKey='jiaowoxin-informed-consent-v6';
 let hasConsent=false;
 let declinedConsent=false;
 let autoSaveChats=false;
@@ -706,7 +820,7 @@ function recordChatTurn(session,saveNew=autoSaveChats){
 function switchChat(entry=null){
   // Cancel only the old conversation, leaving directory and assessment requests intact.
   state.chatController?.abort();
-  Object.assign(state,{chatId:entry?.id||null,messages:initial().messages.concat(entry?.messages||[]),
+  Object.assign(state,{chatId:entry?.id||null,summaryPrompt:false,messages:initial().messages.concat(entry?.messages||[]),
     fields:entry?.fields||[],guidance:[],tool:null,hotlineNotice:entry?.hotline===true,
     suppressSuggestions:entry?.hotline===true,chatController:null,consultPanelOpen:false,
     historyError:'',error:'',draft:'',pending:false,streamText:''});
@@ -767,6 +881,10 @@ window.addEventListener('storage',event=>{
   }
   if(state.screen==='chatHistory' && dialog.open)dialog.close();
   if(state.screen==='chatHistory'||(affectsCurrent && ['home','summary'].includes(state.screen)))render();
+  // Invalidate copied previews in open records too, without replacing the edit form.
+  if(['myRecords','recordEdit'].includes(state.screen))for(const node of app.querySelectorAll('.source-links')){
+    if(ids.includes(node.dataset.chatId))node.remove();
+  }
 });
 function historyChoice(){
   return '<div class="history-options"><label><input type="checkbox" id="autoSaveChats" '+
@@ -825,10 +943,11 @@ function consentDetails(){
   const sections=[
     ['chat','关于 AI 陪伴','AI 回答可能有误，不能代替心理咨询、诊断或紧急救助。请避免输入姓名、学号、证件号码或他人身份信息。'],
     ['lock','你的数据如何使用','在线对话会把当前对话最近最多 16 条消息发给配置的模型服务。请向维护人员确认接收方和留存期限。未保存的小结、测评结果、逐题答卷和人工协助意向在刷新或关闭后清除。'],
+    ['book','个人心理档案','主动保存的打卡、小结和测评结果会留在当前浏览器，可在「我的 → 个人心理档案」删除或清空。档案不自动上传。确认带着打卡开聊后，预览内容会发给模型，随记不发送。备忘由本机生成。'],
     ['history','历史对话','默认临时保留，刷新或关闭后清除。可单独保存或开启自动保存。已保存的对话含名称、时间、完整消息和求助提示状态，续聊会持续更新。共用浏览器的人也可能看到，请在「历史对话」中删除。'],
-    ['book','本机保存','主动保存的小结、测评结果、活动和功能室意向留在当前浏览器，共用浏览器的人可能看到。意向不会提交给学校。可在「我的」清空本机记录。'],
+    ['group','本机记录与意向','保存的团辅和功能室意向不会提交给学校。共用浏览器的人也可能看到档案与意向。「我的 → 清空本机记录」会一起删除档案与意向，历史对话单独管理。'],
     ['shield','学校通知与保密','本页不会自动向学校或家长报告。校方保密范围、通知条件和接收人尚未核实，请向心理中心确认。'],
-    ['exit','随时可以退出','在「我的 → 隐私与知情同意」中撤回同意，会停止页面请求并结束本页会话，保留已保存的本机记录。已发出的消息无法撤回。']
+    ['exit','随时可以退出','在「我的 → 隐私与知情同意」中撤回同意，会停止页面请求并清空临时记录，已保存的档案、意向与历史对话仍保留。已发出的消息无法撤回。']
   ];
   return '<div class="consent-sections">'+sections.map(([symbol,title,text])=>
     `<section><span class="seal">${icon(symbol)}</span><div><h2>${title}</h2><p>${text}</p></div></section>`
@@ -1014,11 +1133,12 @@ function student(){
   ${state.historyError?'<p class="notice" role="alert">'+esc(state.historyError)+'</p>':''}
   <div class="timeline" id="timeline" role="log" aria-label="对话记录">${state.messages.map(item=>`<div class="msg ${item.who==='学生'?'student':''}"><small>${item.who==='学生'?'学生':'AI 助手'}</small>${esc(item.text)}${item.schoolConsult&&!state.hotlineNotice?`<span class="school-consult-reply">${button('查看老师资料与排班','schoolConsult')}<small class="muted">排班资料非实时，当前名额请以学校官网为准。</small></span>`:''}</div>`).join('')}${state.pending?'<div class="msg" aria-live="off"><small>AI 助手</small><span id="streamReply">'+esc(state.streamText||'正在回复…')+'</span></div>':''}</div>
   <div class="chat-bottom">
+  ${summaryPrompt()}
   ${state.hotlineNotice?'<div class="notice" role="status"><p><strong>人工求助</strong><br>你可以尽快联系人工支持，或请身边可信任的人陪你。</p>'+button('人工求助方式','urgent')+button('收起提示','dismissNotice')+'</div>':''}
   ${!state.pending&&!state.hotlineNotice&&!state.suppressSuggestions?toolSuggestion()+quickReplies()+starterChips():''}
   <form id="chatForm" class="composer${state.draft.trim()?' has-draft':''}"><textarea id="chat" rows="2" maxlength="600" aria-label="输入想说的话" aria-describedby="chatKeyboardHint" placeholder="输入想说的话" required>${esc(state.draft)}</textarea><div class="composer-bar"><div class="chat-actions">${button(icon('plus')+'开启新对话','newChat')}${button('查看对话小结','summary')}${button('新手教程','tutorial')}</div><button type="submit" class="primary composer-send" aria-label="${state.pending?'回复中…':'发送'}" title="${state.pending?'回复中…':'发送'}" ${state.pending?'disabled':''}>${state.pending?'回复中…':icon('up')}</button></div></form>
   ${state.error?`<p class="notice" role="alert">${esc(state.error)}</p>`:''}
-  <div class="composer-meta"><small class="chat-caption">${current?esc(current.title)+' · ':''}${saveLabel}</small><small id="chatKeyboardHint">回车发送 · Shift + 回车换行</small></div></div></section>
+  <div class="composer-meta"><small class="chat-caption">${current?esc(current.title)+' · ':''}${saveLabel}</small>${button(icon('heart')+'30 秒微打卡','checkin')}<small id="chatKeyboardHint">回车发送 · Shift + 回车换行</small></div></div></section>
   ${schoolConsultCard()}</div>
   </div>`;
 }
@@ -1433,6 +1553,7 @@ let aiAssessmentNotes = new WeakMap();
 let aiAssessmentGuides = null;
 
 function clearSession(){
+  resetMemo();
   const previous=state;
   state=initial();
   ++schoolRequestVersion;
@@ -1496,9 +1617,10 @@ async function explainAssessment() {
   }
 }
 
-function assessmentHistory() {
-  const cards = state.assessmentHistory.map(result => `<section class="assessment-group">${assessmentResult(result)}</section>`).join('');
-  return '<p class="muted">保存的结果保留在当前浏览器中，不保存逐题答卷。</p>'+(cards || '<p>暂时没有保存的测评。</p>');
+function assessmentHistory(){
+  return '<p class="muted">保存在当前浏览器中，不保存逐题答卷。仅供自我观察，不作医学或临床诊断。</p>'+
+    (state.assessmentHistory.map(item=>'<section class="assessment-group">'+renderRecord({kind:'assessment',item})+'</section>').join('')||'<p class="empty">暂时没有保存的测评。</p>')+
+    button('查看个人心理档案','myRecords');
 }
 
 function saveQuestionnairePage(form) {
@@ -1525,20 +1647,24 @@ const supportCards={
   mood:{title:'抑郁症状自评',screen:'assessment',questionnaire:'phq9'}
 };
 function navigation(){
- const group=state.screen==='chatHistory'?state.historyFrom:['mine','privacyConsent','myRecords','myAssess','myBookings','myActivities'].includes(state.screen)?'mine':['features','schoolDirectory','assessment','questionnaire','assessmentResult',...resourcePages].includes(state.screen)?'features':'home';
+ const group=state.screen==='chatHistory'?state.historyFrom:['mine','privacyConsent','myRecords','checkin','recordEdit','memo','myAssess','myBookings','myActivities'].includes(state.screen)?'mine':['features','schoolDirectory','assessment','questionnaire','assessmentResult',...resourcePages].includes(state.screen)?'features':'home';
  return '<nav class="dock" aria-label="主导航">'+[['首页','home'],['功能','features'],['我的','mine']].map(([name,id])=>button(icon(id==='home'?'chat':id)+name,id,{active:id===group})).join('')+'</nav>';
 }
 function servicePage(){
   const b=button;
+  const edit=state.screen==='recordEdit'?findRecord(state.recordUid):null;
   const catalog={
-    summary:['对话小结',summary()],
+    summary:['对话小结',state.screen==='summary'?summary():''],
+    recordEdit:[edit?.kind==='checkin'?'编辑微打卡':'编辑对话小结',edit?(edit.kind==='checkin'?checkinPage(edit.item):summary(edit.item)):''],
+    checkin:['30 秒微打卡',state.screen==='checkin'?checkinPage():''],
+    memo:['咨询前 1 页备忘',state.screen==='memo'?memoPage():''],
     tutorial:['新手教程',`<p>可以从对话开始，也可以直接进入服务页面。每一步都由你决定是否继续。</p><div class="service-list">${b('① 自由对话 · 提问、倾诉并整理小结','home')}${b('② 活动与资源 · 查看活动和参加方式','library')}${b('③ 心理测评 · 了解适合的测评','assessment')}${b('④ 学校心理咨询 · 查看预约方式','schoolConsult')}${b('⑤ 个人档案 · 回看自己保存的内容','myRecords')}</div><p class="footer muted">对话中可以询问学校心理咨询怎么约，也可以了解活动。</p>`],
     features:['功能',featureOverview()],
     mine:['我的',personalOverview()+`<div class="privacy-link row">${b(icon('history')+'历史对话','chatHistory')}${b('清空本机记录','clearLocalProfile')}${b(icon('lock')+'隐私与知情同意','privacyConsent')}</div>`],
     chatHistory:['历史对话',state.screen==='chatHistory'?historyPage():''],
     privacyConsent:['隐私与知情同意',consentDetails()+`<div class="row consent-actions">${b('撤回同意并退出','declineConsent')}</div>`],
-    myRecords:['个人心理档案',archiveHint+archive()],
-    myAssess:['我的测评',assessmentHistory()],
+    myRecords:['个人心理档案',state.screen==='myRecords'?archive():''],
+    myAssess:['我的测评',state.screen==='myAssess'?assessmentHistory():''],
     myActivities:['我的活动',activityIntention()+activityNotice()],
     myBookings:['我的意向',consultationEntry()+progress()+(state.roomBooking
       ?'<div class="record"><h3>'+esc(campusRooms.find(room=>room.id===state.roomBooking.roomId).name)+'</h3>'+roomIntention()+
@@ -1552,23 +1678,24 @@ function servicePage(){
     article:['为第一次咨询做准备','<p>可以从最近发生的一件事开始，想一想当时在意什么，以及希望和老师聊什么。想不清楚也可以当面说。</p>'],
     assessment:['心理测评',assessmentLibrary()],
     questionnaire:['填写问卷',questionnairePage()],
-    assessmentResult:['测评结果',state.assessmentResult ? assessmentResult(state.assessmentResult)+aiAssessmentPanel(state.assessmentResult)+b('保存到我的测评','saveQuestionnaire',{primary:true}) : ''],
+    assessmentResult:['测评结果',state.assessmentResult ? assessmentResult(state.assessmentResult)+aiAssessmentPanel(state.assessmentResult)+'<p class="muted">保存后仅在当前浏览器保留测评结果，不保存逐题答案。共用设备请谨慎。</p>'+b('保存到我的测评','saveQuestionnaire',{primary:true}) : ''],
     schoolDirectory:['咨询师资料与排班',`<div class="school-directory"><p>这里展示老师介绍和参考排班，交我心不会代你提交预约。</p>${consultationEntry()}<section id="schoolData" aria-label="校方咨询资料">${schoolProfiles()}</section></div>`],
   };
   const [title,body]=catalog[state.screen]||catalog.mine;
-  const parent=state.supportBack===state.screen?'home':({article:'psychoEducation',scienceArticle:'psychoEducation',groupWorkshops:'library',wellnessRooms:'library',relaxAudio:'library',psychoEducation:'library',myAssess:'mine',myRecords:'mine',myActivities:'mine',myBookings:'mine',privacyConsent:'mine',schoolDirectory:'features',assessment:'features',questionnaire:'assessment',assessmentResult:'assessment',library:'features'}[state.screen]||'home');
+  const parent=state.supportBack===state.screen?'home':({article:'psychoEducation',scienceArticle:'psychoEducation',groupWorkshops:'library',wellnessRooms:'library',relaxAudio:'library',psychoEducation:'library',myAssess:'mine',myRecords:'mine',recordEdit:'myRecords',checkin:state.checkinFrom,memo:'myRecords',myActivities:'mine',myBookings:'mine',privacyConsent:'mine',schoolDirectory:'features',assessment:'features',questionnaire:'assessment',assessmentResult:'assessment',library:'features'}[state.screen]||'home');
   const backAction=state.screen==='chatHistory'?state.historyFrom:state.screen==='myBookings'&&state.bookingOrigin?'returnFromBookingRecords':
     state.featurePreview?.screen===state.screen?'returnToFeaturePreview':parent;
   const inProfile=state.screen==='schoolDirectory' && state.profileIndex!=null;
   const bookingPage=['wellnessRooms'].includes(state.screen);
-  const pageClass=state.screen==='chatHistory'?'history-page':['scienceArticle','article','summary','tutorial'].includes(state.screen)?'service-reading':
+  const pageClass=state.screen==='memo'?'memo-page':['myRecords','checkin','recordEdit','myAssess','summary'].includes(state.screen)?'profile-page':
+    state.screen==='chatHistory'?'history-page':['scienceArticle','article','tutorial'].includes(state.screen)?'service-reading':
     ['assessment','questionnaire','assessmentResult'].includes(state.screen)?'service-assessment':
     state.screen==='mine'?'personal-page':
-    ['myRecords','myAssess','myActivities','myBookings'].includes(state.screen)?'service-status':'';
-  return `<div class="service ${pageClass}"><div class="page-top${bookingPage?' booking-page-top':''}">${['features','mine'].includes(state.screen)?'':b(icon('back')+'返回',inProfile?'closeProfile':backAction)}<h1>${title}</h1>${bookingPage?b('查看我的意向','bookingRecords'):''}</div>${['mine','features'].includes(state.screen)?body:`<section class="panel pad">${body}</section>`}</div>`;
+    ['myActivities','myBookings'].includes(state.screen)?'service-status':'';
+  return `<div class="service ${pageClass}"><div class="page-top${bookingPage?' booking-page-top':''}">${['features','mine'].includes(state.screen)?'':b(icon('back')+'返回',inProfile?'closeProfile':backAction)}<h1>${title}</h1>${bookingPage?b('查看我的意向','bookingRecords'):''}</div>${['mine','features'].includes(state.screen)?body:`<section class="panel pad">${state.profileError&&['myRecords','myAssess','memo','checkin','recordEdit','summary','myActivities','myBookings','wellnessRooms','groupWorkshops'].includes(state.screen)?'<p class="notice" role="alert">'+esc(state.profileError)+'</p>':''}${body}</section>`}</div>`;
 }
 function personalOverview(){
-  const latestSummary=state.archive[0];
+  const totalRecords=state.archive.length+state.assessmentHistory.length+state.checkins.length;
   const latestAssessment=state.assessmentHistory[0];
   const assessmentTitle=questionnaires[latestAssessment?.id]?.title;
   const bookingRecords=records();
@@ -1580,8 +1707,8 @@ function personalOverview(){
     : booking ? [booking.slot?slotName(booking.slot):recordTitle(booking),status(booking)] : null;
 
   const items=[
-    ['个人心理档案','myRecords',latestSummary&&['已保存 '+state.archive.length+' 份对话小结','最近保存 · '+latestSummary.savedAt],
-      '暂无对话小结','在聊天小结中选择保存，这里就会显示记录。'],
+    ['个人心理档案','myRecords',totalRecords&&['共 '+totalRecords+' 条记录','微打卡 '+state.checkins.length+' · 小结 '+state.archive.length+' · 测评 '+state.assessmentHistory.length],
+      '记录与回顾','30 秒微打卡、成长时间轴与咨询备忘。'],
     ['我的测评','myAssess',assessmentTitle&&[assessmentTitle,'最近保存的测评'],
       '暂无测评记录','完成测评并保存后，可在这里回看。'],
     ['我的活动','myActivities',state.joined&&['团辅活动意向',localOnly],
@@ -1792,30 +1919,6 @@ function playRelax(){
   player.hidden=false;
   player.play().catch(()=>player.focus());
 }
-function narrative(){
-  const [concern,impact,goal]=state.fields.map(field=>field.text);
-  const example=['预演前两晚想到答辩时难入睡','次日做实验容易走神','想找老师聊聊'];
-  if([concern,impact,goal].every((value,index)=>value===example[index])){
-    return '预演前那两晚，你一想到答辩就不容易睡着，第二天做实验时也容易走神。你希望找老师聊聊这段经历。';
-  }
-  return [concern&&`你提到的困扰是：${concern}`,impact&&`对日常的影响：${impact}`,goal&&`你希望得到的帮助：${goal}`].filter(Boolean).join('\n');
-}
-const archiveHint='<p class="muted">小结保存在当前浏览器中，可逐条移除或在「我的」清空本机记录。</p>';
-function summary(){
-  const draft=narrative();
-  return '<p class="muted">回顾这次聊到的困扰。你可以修改后保存，在「我的 → 个人心理档案」里回看。</p>'+
-    (draft?'<p class="recap quote">'+esc(draft)+'</p><div class="row">'+button('编辑小结','edit')+
-      button('存入个人档案','save',{primary:true})+'</div>':
-      state.fields.some(field=>field.edited)
-        ? '<p class="empty">小结已清空。你可以重新填写，已存档的小结不受影响。</p>'+button('编辑小结','edit')
-        : '<p class="empty">聊过之后，这里会出现一份小结。</p>');
-}
-function archive(){
-  return '<p class="muted">这里汇集你主动保存的小结。</p>'+
-    (state.archive.length?state.archive.map((entry,index)=>'<div class="record"><h3>对话小结 · '+esc(entry.savedAt)+
-      '</h3><p class="quote">'+esc(entry.text)+'</p>'+button('移除此记录','remove',{id:String(index)})+'</div>').join(''):
-      '<p class="empty">你还没有保存小结。</p>');
-}
 function toolSuggestion(){
   const actions={
     activities:['查看校园活动','activities'],
@@ -1905,7 +2008,7 @@ async function sendToModel(text){
       if(!isActive())return;
       session.hotlineNotice=true;
       session.suppressSuggestions=true;
-      render();
+      if(session.screen==='home')render();
     });
     if(!isActive())return;
     const schoolConsult=['slots','school_consultation'].includes(result.tool?.kind);
@@ -1916,6 +2019,7 @@ async function sendToModel(text){
     if(result.facts)session.fields=result.facts.map((field,i)=>session.fields[i]?.edited?session.fields[i]:field);
     session.tool=session.suppressSuggestions||schoolConsult?null:result.tool;
     session.guidance=!session.suppressSuggestions&&!schoolConsult&&Array.isArray(result.guidance)?result.guidance:[];
+    session.summaryPrompt=session.messages.length===7&&!session.hotlineNotice;
     recordChatTurn(session,saveNewChat && autoSaveChats);
     if(!session.suppressSuggestions&&!modelReady&&/测评|量表/.test(text)&&!result.tool&&!result.guidance?.some(item=>item.kind==='recommend')&&session.screen==='home')session.screen='assessment';
   }catch(error){
@@ -1927,7 +2031,7 @@ async function sendToModel(text){
     if(isActive()){
       session.chatController=null;
       session.pending=false;session.streamText='';
-      render();
+      if(['home','chatHistory'].includes(session.screen))render();
     }
   }
 }
@@ -1961,6 +2065,578 @@ function modal(title,body,label,callback){
   };
   dialog.showModal();
 }
+// Opt-in records and campus intentions share a key. Chat messages and raw answers stay out of it.
+const profileStorageKey='jiaowoxin_student_profile_v1';
+const profileLists={checkin:'checkins',summary:'archive',assessment:'assessmentHistory'};
+const recordNames={checkin:'微打卡',summary:'对话小结',assessment:'心理测评'};
+const moodOptions=['','很煎熬','紧绷低落','一般，有点累','平静','很稳不错'];
+const feelingOptions=['紧绷','透支','迷茫','委屈','自责','孤独','麻木','安心','稍松一口气','期待','愉快','充实'];
+const topicGroups={
+  '学业科研':['考试测验','论文实验','答辩展示','赶DDL','拖延卡住'],
+  '作息身心':['熬夜睡不好','精力不错','运动放松','独处充电'],
+  '人际发展':['导学沟通','宿舍同伴','亲密关系','升学求职','家庭']
+};
+const summaryFields={concern:labels[0],impact:labels[1],goal:labels[2],thoughts:'卡住我的想法',strengths:'我已经做过的努力 / 支撑我的力量',nextStep:'我打算先试的一小步'};
+const padDate=n=>String(n).padStart(2,'0');
+function localDay(t){
+  const d=new Date(t);
+  return d.getFullYear()+'-'+padDate(d.getMonth()+1)+'-'+padDate(d.getDate());
+}
+function profileTime(value){
+  if(!value)return '早期记录（日期未记录）';
+  const d=new Date(value);
+  return Number.isFinite(+d)?localDay(d)+' '+padDate(d.getHours())+':'+padDate(d.getMinutes()):'早期记录（日期未记录）';
+}
+function assessmentScore(result){
+  const scale=questionnaires[result.id];
+  return result.totals.map((total,i)=>{
+    const n=result.counts[i];
+    const score=result.id==='orvis'?(total/n).toFixed(1)+' / 5':total+' / '+n*(scale.thresholds?3:scale.average?5:1);
+    return (scale.dimensions.length>1?scale.dimensions[i]+' ':'')+score;
+  }).join(' · ');
+}
+function profileSummaryText(item){
+  const lines=[];
+  if(item.emotions.length)lines.push('情绪：'+item.emotions.join('、'));
+  if(item.suds!=null)lines.push('主观困扰度：'+item.suds+' / 10');
+  if(item.tags.length)lines.push('情境：'+item.tags.join('、'));
+  for(const [key,label] of Object.entries(summaryFields)){
+    if(item[key])lines.push(label+'：'+item[key]+(key==='nextStep'&&item.nextStepHelpful?'（试过，有点用）':''));
+  }
+  return lines.join('\n');
+}
+function validScore(r){
+  if(!Object.hasOwn(questionnaires,r.id))return false;
+  const scale=questionnaires[r.id];
+  if(!Array.isArray(r.totals)||!Array.isArray(r.counts)||r.totals.length!==scale.dimensions.length||r.counts.length!==r.totals.length)return false;
+  return r.totals.every((score,i)=>{
+    const count=scale.items.filter(item=>item[1]===i).length;
+    return Number.isInteger(score)&&r.counts[i]===count&&score>=(scale.average?count:0)&&score<=count*(scale.thresholds?3:scale.average?5:1);
+  });
+}
+function profileItem(raw,kind,index){
+  if(!raw||typeof raw!=='object')throw new Error();
+  const uid=String(raw.uid||raw.id||'');
+  const saved=raw.savedAt||(kind==='checkin'&&raw.date?raw.date+'T'+(raw.time||'00:00'):0);
+  const savedAt=new Date(saved).getTime();
+  const item={uid:/^[\da-f]{32}$/.test(uid)?uid:'legacy-'+kind+'-'+index,savedAt:Number.isFinite(savedAt)?savedAt:0};
+  if(/^legacy-(checkin|summary|assessment)-\d+$/.test(uid))item.uid=uid;
+  if(kind==='assessment'){
+    if(!validScore(raw))throw new Error();
+    return {...item,id:raw.id,totals:raw.totals,counts:raw.counts,difficulty:Number.isInteger(raw.difficulty)?raw.difficulty:null,needsSupport:raw.needsSupport===true};
+  }
+  const strings=values=>Array.isArray(values)?[...new Set(values.filter(v=>typeof v==='string'&&v.trim()))]:[];
+  item.emotions=strings(raw.emotions);
+  item.tags=strings(raw.tags);
+  item.updatedAt=Number.isFinite(raw.updatedAt)?raw.updatedAt:item.savedAt;
+  if(kind==='checkin'){
+    if(!Number.isInteger(raw.mood)||!moodOptions[raw.mood])throw new Error();
+    return {...item,mood:raw.mood,note:typeof raw.note==='string'?raw.note:'',
+      date:localDay(item.savedAt),time:profileTime(item.savedAt).slice(-5)};
+  }
+  for(const key of Object.keys(summaryFields))item[key]=typeof raw[key]==='string'?raw[key]:'';
+  item.suds=Number.isInteger(raw.suds)&&raw.suds>=0&&raw.suds<=10?raw.suds:null;
+  item.editedByUser=raw.editedByUser===true;
+  item.nextStepHelpful=!!item.nextStep&&raw.nextStepHelpful===true;
+  item.chatId=typeof raw.chatId==='string'&&/^[\da-f]{32}$/.test(raw.chatId)?raw.chatId:null;
+  item.sources=labels.map((_,i)=>Array.isArray(raw.sources?.[i])?raw.sources[i].filter(n=>Number.isSafeInteger(n)&&n>0):[]);
+  if(!profileSummaryText(item)&&typeof raw.text==='string')item.concern=raw.text;
+  item.text=profileSummaryText(item);
+  if(!item.text)throw new Error();
+  return item;
+}
+function decodeProfile(raw){
+  const data=raw===null?{}:JSON.parse(raw);
+  if(!data||typeof data!=='object'||Array.isArray(data)||data.schemaVersion>2)throw new Error();
+  const room=data.roomBooking;
+  const result={
+    joined:data.joined===true,
+    roomBooking:typeof room?.time==='string'&&campusRooms.some(item=>item.id===room.roomId)
+      ?{roomId:room.roomId,time:room.time}:null
+  };
+  const seen=new Set();
+  for(const [kind,key] of Object.entries(profileLists)){
+    result[key]=(data[key]??[]).map((value,index)=>{
+      const item=profileItem(value,kind,index);
+      if(seen.has(item.uid))throw new Error();
+      seen.add(item.uid);
+      return item;
+    });
+  }
+  return result;
+}
+function loadProfile(){
+  if(!hasConsent)return;
+  try{
+    const raw=localStorage.getItem(profileStorageKey);
+    Object.assign(state,decodeProfile(raw),{profileRaw:raw,profileError:''});
+  }catch{
+    Object.assign(state,decodeProfile(null),{profileRaw:undefined,
+      profileError:'无法读取本机档案。请检查浏览器存储权限或已有记录的格式，原记录未被覆盖。'});
+  }
+}
+function changeProfile(patch,clear=''){
+  if(!hasConsent)throw new Error('请先阅读并同意隐私说明。');
+  try{
+    const raw=localStorage.getItem(profileStorageKey);
+    if(clear!=='all'&&state.profileRaw===undefined)throw new Error('unreadable');
+    if(raw!==state.profileRaw && state.profileRaw!==undefined)throw new Error('changed');
+    // The campus intentions and V1 timeline share a key. Only a full reset removes both.
+    let next=null;
+    if(clear!=='all'){
+      const data=raw===null?{}:JSON.parse(raw);
+      for(const key of Object.values(profileLists)){
+        if(clear==='records')delete data[key];
+        else data[key]=patch[key]??state[key];
+      }
+      for(const key of ['joined','roomBooking']){
+        const value=Object.hasOwn(patch,key)?patch[key]:state[key];
+        if(value)data[key]=value;
+        else delete data[key];
+      }
+      data.schemaVersion=2;
+      if(Object.keys(data).length>1)next=JSON.stringify(data);
+    }
+    const decoded=decodeProfile(next);
+    if(next===null)localStorage.removeItem(profileStorageKey);
+    else localStorage.setItem(profileStorageKey,next);
+    Object.assign(state,decoded,{profileRaw:next,profileError:''});
+  }catch(e){
+    if(e.message==='changed')throw new Error('档案已在其他页面更新。请重新打开个人心理档案再试。');
+    throw new Error(state.profileError||'本机保存失败，请检查浏览器存储权限和剩余空间。');
+  }
+}
+function allRecords(){
+  return Object.entries(profileLists).flatMap(([kind,key])=>state[key].map(item=>({kind,item})))
+    .sort((a,b)=>b.item.savedAt-a.item.savedAt);
+}
+function findRecord(uid){
+  return allRecords().find(r=>r.item.uid===uid);
+}
+function updateRecord(kind,item,editing=false){
+  const key=profileLists[kind];
+  if(editing&&!state[key].some(r=>r.uid===item.uid))throw new Error('这条记录已被删除。');
+  if(editing)item={...item,updatedAt:Date.now()};
+  changeProfile({[key]:editing?state[key].map(r=>r.uid===item.uid?item:r):[item,...state[key]]});
+}
+function resetFilters(){
+  state.recordType='all';state.recordTag='';state.profileNotice='';
+}
+window.addEventListener('storage',e=>{
+  if(!hasConsent || (e.key!==null&&e.key!==profileStorageKey))return;
+  // A new campus intention in another tab must not discard a draft or a selected memo.
+  const profileView=['myRecords','myAssess','memo','recordEdit','checkin'].includes(state.screen);
+  const recordSnapshot=()=>JSON.stringify([state.profileError,state.checkins,state.archive,state.assessmentHistory]);
+  const before=profileView&&recordSnapshot();
+  loadProfile();
+  if(profileView && before===recordSnapshot())return;
+  resetFilters();
+  if(profileView||['mine','myBookings','myActivities','wellnessRooms','library','groupWorkshops'].includes(state.screen)){
+    if(dialog.open)dialog.close();
+    if(['recordEdit','checkin','memo'].includes(state.screen))state.screen='myRecords';
+    state.profileNotice='个人档案已在其他页面更新。';
+    render();
+  }
+});
+
+
+function choicePills(name,values,selected){
+  return values.map(value=>`<label class="profile-pill"><input type="checkbox" name="${name}" value="${esc(value)}"
+    ${selected.includes(value)?'checked':''}><span>${esc(value)}</span></label>`).join('');
+}
+function recordChoices(item,limit){
+  const emotions=item.emotions||[],tags=item.tags||[];
+  const known=Object.values(topicGroups).flat();
+  const other=tags.filter(v=>!known.includes(v));
+  return `<fieldset data-limit="${limit}"><legend>此刻的情绪 <small>选填，最多 ${limit} 项</small></legend>
+    <div class="profile-pills">${choicePills('emotions',[...new Set([...feelingOptions,...emotions])],emotions)}</div>
+    <small role="status"></small></fieldset>
+    <fieldset><legend>和什么有关？ <small>选填，可多选</small></legend>
+    ${Object.entries({...topicGroups,...(other.length?{'其他':other}:{})}).map(([name,items])=>
+      `<div class="topic-line"><small>${name}</small><div class="profile-pills">${choicePills('tags',items,tags)}</div></div>`).join('')}</fieldset>`;
+}
+function checkinPage(item={}){
+  const editing=!!item.uid;
+  return `<form class="profile-form" id="checkinForm" autocomplete="off">
+    <p class="profile-hint">${editing?'修改这条记录会保留原打卡时间。':'只选一个状态就可以保存。随记仅供自己回看。'}</p>
+    <fieldset><legend>此刻感觉怎么样？</legend><div class="mood-line">
+      ${[5,4,3,2,1].map(n=>`<label class="profile-pill"><input name="mood" type="radio" value="${n}" required ${item.mood===n?'checked':''}>
+      <span><i class="mood-dot mood-${n}"></i>${moodOptions[n]}</span></label>`).join('')}
+    </div></fieldset>
+    ${recordChoices(item,2)}
+    <label class="profile-write">一句话随记 <small>选填</small>
+      <textarea name="note" rows="2" maxlength="500" spellcheck="false" placeholder="有什么想留给自己？">${esc(item.note)}</textarea>
+    </label>
+    ${profileSubmit(editing?'保存修改':'保存到档案',editing?'':button('保存并聊聊','checkinTalk'))}
+  </form>`;
+}
+function profileSubmit(label,extra=''){
+  return `<div class="profile-submit"><p class="muted">保存在当前浏览器，共用设备的其他使用者也可能看到。</p>
+    <p role="alert" class="notice" hidden></p><div class="row"><button type="submit" class="primary">${label}</button>${extra}</div></div>`;
+}
+function sourceRefs(item){
+  if(!item.sources?.some(s=>s?.length))return '';
+  const chat=chatHistory.get(item.chatId);
+  const rows=item.sources.map((ids,i)=>{
+    if(!ids?.length)return '';
+    return `<p>${labels[i]} · ${ids.map(id=>'第 '+Math.ceil(id/2)+' 轮').join('、')}</p>`+
+      ids.map(id=>chat?.messages[id-1]).filter(m=>m?.who==='学生').map(m=>`<blockquote class="quote">${esc(m.text)}</blockquote>`).join('');
+  });
+  return `<details class="source-links" data-chat-id="${esc(item.chatId)}"><summary>查看小结对应的消息</summary>
+    ${chat?'':'<small>原对话未保留，仅显示轮次。</small>'}${rows.join('')}</details>`;
+}
+function currentSummary(){
+  const [concern='',impact='',goal='']=state.fields.map(f=>f.text);
+  return {concern,impact,goal,chatId:state.chatId,sources:state.fields.map(f=>f.sources||[])};
+}
+function summary(item=currentSummary()){
+  const editing=!!item.uid;
+  const textArea=(key,placeholder)=>`<label class="profile-write">${summaryFields[key]}
+    <textarea name="${key}" rows="2" maxlength="${Math.max(1200,item[key]?.length||0)}" spellcheck="false" placeholder="${placeholder}">${esc(item[key])}</textarea></label>`;
+  return `<form id="summaryForm" class="profile-form" autocomplete="off">
+    <p class="profile-hint">${editing?'保存后标为「本人确认稿」，原始聊天不会改变。':'可以修改 AI 草稿，也可以自己填写。各项均可选填，只有保存后才会进入个人档案。'}</p>
+    ${!editing&&state.fields.some(f=>f.edited)&&!state.fields.some(f=>f.text)?button('重新编辑小结','edit'):''}
+    ${sourceRefs(item)}
+    <div class="summary-inputs">
+      ${textArea('concern','最想梳理的是什么？')}${textArea('impact','它怎样影响了最近的生活？')}${textArea('goal','我希望得到怎样的帮助？')}
+    </div>
+    <fieldset class="suds-field"><legend>主观困扰度 <small>选填，0 为没有困扰，10 为非常困扰</small></legend>
+      <div class="row"><input type="range" aria-label="主观困扰度" name="suds" min="0" max="10" step="1" value="${item.suds??5}">
+        <output aria-live="polite" id="sudsValue" data-chosen="${item.suds!=null}">${item.suds==null?'未填写':item.suds+' / 10'}</output>${button('不填写','skipSuds')}</div>
+    </fieldset>
+    ${recordChoices(item,3)}
+    <div class="summary-inputs">${textArea('thoughts','我最担心会发生什么？')}${textArea('strengths','做过哪些尝试，有谁在支持我？')}${textArea('nextStep','接下来有什么小事值得一试？')}</div>
+    ${profileSubmit(editing?'保存修改':'存入个人档案')}
+  </form>`;
+}
+function saveProfileForm(form,withChat){
+  const data=new FormData(form);
+  const editing=state.screen==='recordEdit';
+  const original=editing?findRecord(state.recordUid)?.item:null;
+  if(editing&&!original)throw new Error('原记录已被删除。');
+  const savedAt=original?.savedAt??Date.now();
+  const record={uid:original?.uid||chatId(),savedAt,emotions:data.getAll('emotions'),tags:data.getAll('tags')};
+  if(record.emotions.length>(form.id==='checkinForm'?2:3))throw new Error('选择的情绪词过多，请取消部分选项。');
+  const kind=form.id==='checkinForm'?'checkin':'summary';
+  if(kind==='checkin'){
+    const mood=Number(data.get('mood'));
+    if(!moodOptions[mood])throw new Error('请先选一个状态。');
+    Object.assign(record,{mood,date:localDay(savedAt),note:data.get('note').trim()});
+  }else{
+    const base=original||currentSummary();
+    for(const key of Object.keys(summaryFields))record[key]=data.get(key).trim();
+    record.suds=form.querySelector('#sudsValue').dataset.chosen==='true'?Number(data.get('suds')):null;
+    record.nextStepHelpful=!!original?.nextStepHelpful&&record.nextStep===original.nextStep;
+    record.sources=['concern','impact','goal'].map((key,i)=>record[key]===base[key]?base.sources?.[i]||[]:[]);
+    record.chatId=base.chatId;
+    record.editedByUser=true;
+    record.text=profileSummaryText(record);
+    if(!record.text)throw new Error('小结还是空的，至少写下一项或选一个标签再保存。');
+    if(!editing&&state.archive.some(r=>r.chatId===record.chatId&&r.text===record.text)){
+      throw new Error('这份小结已经保存过了，可以在个人心理档案里继续编辑。');
+    }
+  }
+  updateRecord(kind,record,editing);
+  if(!editing&&kind==='summary'){
+    state.fields=['concern','impact','goal'].map((key,i)=>{
+      const old=state.fields[i];
+      return old?.text===record[key]?old:{text:record[key],sources:[],edited:!!old?.text||!!record[key]};
+    });
+    const chat=chatHistory.get(state.chatId);
+    if(chat)chat.fields=state.fields;
+  }
+  resetFilters();
+  state.profileNotice=editing?'修改已保存。':recordNames[kind]+'已保存到本机。';
+  state.screen='myRecords';
+  render();
+  window.scrollTo(0,0);
+  if(withChat)shareCheckin(record);
+}
+function shareCheckin(item){
+  const text=['我刚记下的状态是「'+moodOptions[item.mood]+'」',item.emotions.length?'感到'+item.emotions.join('、'):'',
+    item.tags.length?'与'+item.tags.join('、')+'有关':''].filter(Boolean).join('，')+'。可以和我聊聊吗？';
+  const warning=state.pending||state.draft.trim()?'<p>开启新对话会放弃当前草稿或正在生成的回复。</p>':'';
+  modal('带着这条状态聊聊',`<p>确认后会开启新对话，仅将下方内容发给模型。随记与其他档案不会发送。</p>
+    <p class="recap quote">${esc(text)}</p>${warning}<small>${autoSaveChats?'新对话也会自动保存到本机。':'新对话默认临时保留。'}</small>`,'确认发送',()=>{
+    if(!serviceReady||!modelReady)throw new Error('模型还未就绪。打卡已保存，稍后可从档案再试。');
+    if(!state.checkins.some(r=>r.uid===item.uid))throw new Error('这条记录已删除。');
+    switchChat();state.screen='home';window.scrollTo(0,0);
+    void sendToModel(text);
+  });
+}
+
+
+function renderRecord({kind,item}){
+  const id=item.uid;
+  const title=kind==='assessment'?questionnaires[item.id].title:recordNames[kind];
+  const detail=kind==='assessment'?assessmentResult(item):kind==='checkin'?
+    (item.note?`<p class="quote">${esc(item.note)}</p>`:'<p class="muted">这次没有写随记。</p>'):
+    `${item.editedByUser?'<small>本人确认稿</small>':''}<p class="quote">${esc(item.text)}</p>${sourceRefs(item)}`;
+  const mood=kind==='checkin'?`<span class="mood-read"><i class="mood-dot mood-${item.mood}"></i>${moodOptions[item.mood]}</span>`:'';
+  const badges=kind==='assessment'?`<small>${esc(assessmentScore(item))}</small>`:
+    [...item.emotions,...item.tags].map(v=>`<span class="tag">${esc(v)}</span>`).join('');
+  return `<details data-kind="${kind}" id="record-${id}" class="profile-entry">
+    <summary><span class="record-head"><time>${esc(profileTime(item.savedAt))}</time><strong>${esc(title)}</strong>${mood}${badges}</span></summary>
+    <div class="entry-body">${detail}<div class="row">
+    ${kind==='checkin'?button('带着这条状态聊聊','chatCheckin',{id}):''}
+    ${kind==='summary'&&item.nextStep?button((item.nextStepHelpful?'✓ ':'')+'试过，有点用','helpfulStep',{id,active:item.nextStepHelpful}):''}
+    ${kind!=='assessment'?button('编辑','editRecord',{id}):''}${button('删除','deleteRecord',{id})}
+    </div></div></details>`;
+}
+function archive(){
+  const records=allRecords();
+  const tags=[...new Set(records.flatMap(({item})=>item.tags||[]))];
+  const shown=records.filter(({kind,item})=>(state.recordType==='all'||state.recordType===kind)&&
+    (!state.recordTag||item.tags?.includes(state.recordTag)));
+  const types=Object.entries({all:'全部',...recordNames}).map(([kind,name])=>button(name,'recordFilter',{id:kind,active:kind===state.recordType})).join('');
+  return `<div class="record-toolbar">
+    <div class="row">${button(icon('plus')+'记一下此刻状态','checkin',{primary:true})}${button(icon('clipboard')+'整理给咨询师看','memo')}</div>
+    <p class="profile-hint">${icon('lock')} 仅保存在当前浏览器。不会自动上传档案，聊天历史单独管理。</p>
+    </div>
+    ${state.profileNotice?`<p role="status" class="saved-note">${esc(state.profileNotice)}</p>`:''}
+    <div class="row between record-title"><h2>成长时间轴</h2><small>共 ${records.length} 条</small></div>
+    ${records.length?`<div class="row between record-filters"><div class="row">${types}</div>
+      <select id="recordTag" aria-label="按情境标签筛选"><option value="">全部情境</option>${tags.map(t=>`<option ${state.recordTag===t?'selected':''} value="${esc(t)}">${esc(t)}</option>`).join('')}</select></div>`:''}
+    <div id="profileTimeline">${shown.map(renderRecord).join('')||`<div class="empty">${records.length?'没有匹配的记录。'+button('重置筛选','resetFilters'):'还没有记录。可以先花 30 秒记下此刻的状态，或在聊天、测评结束后主动保存。'}</div>`}</div>
+    <div class="row between record-bottom"><small>仅作自我观察，不作医学或临床诊断。</small>
+    ${records.length?button('清空个人档案','clearProfile'):''}</div>`;
+}
+function summaryPrompt(){
+  if(state.pending||state.hotlineNotice||state.suppressSuggestions||!state.summaryPrompt)return '';
+  return `<div class="row summary-prompt"><span>要不要把刚才聊的整理成一份小结？</span>
+    ${button('整理一下','summary')}${button('先不用','skipSummary')}</div>`;
+}
+function profileAction(action,id){
+  const record=findRecord(id);
+  switch(action){
+    case 'checkin':state.checkinFrom=state.screen==='home'?'home':'myRecords';state.screen='checkin';break;
+    case 'checkinTalk':{
+      const editor=document.getElementById('checkinForm');
+      if(editor&&editor.reportValidity())submitProfile(editor,true);
+      return;
+    }
+    case 'memo':state.screen='memo';break;
+    case 'skipSuds':{
+      const output=document.getElementById('sudsValue');
+      output.dataset.chosen='false';output.textContent='未填写';return;
+    }
+    case 'recordFilter':state.recordType=id;state.profileNotice='';render();return;
+    case 'resetFilters':resetFilters();render();return;
+    case 'clearProfile':
+      modal('清空个人心理档案',`<p>将删除当前浏览器里的全部微打卡、已保存的小结和测评结果，无法恢复。团辅意向、功能室意向和历史对话都会保留。</p>`,'确认清空',()=>{
+        changeProfile({},'records');resetFilters();state.profileNotice='已清空个人档案。';
+      });return;
+    case 'deleteRecord':
+      if(!record)return;
+      modal('删除这条'+recordNames[record.kind],'删除后无法恢复。其他记录和历史对话不受影响。','确认删除',()=>{
+        const key=profileLists[record.kind];
+        changeProfile({[key]:state[key].filter(item=>item.uid!==id)});
+        resetFilters();state.profileNotice='记录已删除。';
+      });return;
+    case 'editRecord':
+      if(!record||record.kind==='assessment')return;
+      state.recordUid=id;state.screen='recordEdit';break;
+    case 'chatCheckin':if(record?.kind==='checkin')shareCheckin(record.item);return;
+    case 'helpfulStep':
+      if(record?.kind!=='summary'||!record.item.nextStep)return;
+      try{
+        const item={...record.item,nextStepHelpful:!record.item.nextStepHelpful};
+        item.text=profileSummaryText(item);
+        updateRecord('summary',item,true);
+        state.profileNotice='';
+        render();
+        const row=document.getElementById('record-'+id);
+        if(row){row.open=true;row.querySelector('[data-action=helpfulStep]').focus({preventScroll:true});}
+      }catch(e){modal('未能更新',esc(e.message));}
+      return;
+  }
+  state.supportBack='';render();window.scrollTo(0,0);
+}
+function submitProfile(editor,withChat=false){
+  try{saveProfileForm(editor,withChat);}
+  catch(e){
+    const alert=editor.querySelector('[role=alert]');
+    alert.hidden=false;alert.textContent=e.message;alert.scrollIntoView({block:'nearest'});
+  }
+}
+function showSuds(input){
+  const output=document.getElementById('sudsValue');
+  output.textContent=input.value+' / 10';output.dataset.chosen='true';
+}
+// A tap at the range's initial midpoint does not fire an input event.
+app.addEventListener('click',event=>{if(event.target.name==='suds')showSuds(event.target);});
+app.addEventListener('input',event=>{
+  const input=event.target;
+  if(input.name==='suds')showSuds(input);
+  if(input.name==='emotions'){
+    const group=input.closest('[data-limit]');
+    const over=group.querySelectorAll(':checked').length>Number(group.dataset.limit);
+    if(over)input.checked=false;
+    group.querySelector('[role=status]').textContent=over?'最多选 '+group.dataset.limit+' 个情绪词，换一个前请先取消已选项。':'';
+  }
+});
+
+
+// 备忘只存在于当前页面。每次预览或导出都从档案按 uid 重新取值。
+function memoRhythmText(checkins, today = new Date()){
+  const days = new Set();
+  for(let n=13;n>=0;n--){
+    const day=new Date(today.getFullYear(),today.getMonth(),today.getDate()-n);
+    days.add([day.getFullYear(),String(day.getMonth()+1).padStart(2,'0'),String(day.getDate()).padStart(2,'0')].join('-'));
+  }
+  const dates=new Set(), lows=new Set(), tags=new Map();
+  for(const item of checkins){
+    if(!days.has(item.date))continue;
+    dates.add(item.date);
+    if(item.mood===1||item.mood===2)lows.add(item.date);
+    for(const tag of new Set(item.tags||[]))tags.set(tag,(tags.get(tag)||0)+1);
+  }
+  if(!dates.size)return '';
+  const top=[...tags].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([tag,n])=>tag+'（'+n+' 次）');
+  const lowDates=[...lows].sort().map(date=>date.slice(5).replace('-','/'));
+  return '近 14 天状态节奏 · 打卡 '+dates.size+' 天\n状态较低的日期（1–2 档）　'+(lowDates.join('、')||'无')+'\n常见情境　'+(top.join('、')||'未标记');
+}
+
+function memoScoreLine(result){
+  return [profileTime(result.savedAt),questionnaires[result.id]?.title||'自评',assessmentScore(result)].join(' · ');
+}
+
+function memoPage(){
+  const option=(name,item,label)=>`<label class="memo-option"><input type="checkbox" autocomplete="off" name="${name}" value="${esc(item.uid)}"><span>${esc(label)}</span></label>`;
+  const summaries=state.archive.map(item=>{
+    const excerpt=Array.from((item.concern||item.text||'').trim().replace(/\s+/g,' '));
+    return option('memoSummary',item,profileTime(item.savedAt)+' · '+excerpt.slice(0,24).join('')+(excerpt.length>24?'…':''));
+  }).join('');
+  const scores=state.assessmentHistory.map(item=>option('memoAssessment',item,memoScoreLine(item))).join('');
+  const recent=!!memoRhythmText(state.checkins);
+  return `<div id="memoBuilder">
+    <p>只勾选你愿意带去面谈的内容。备忘在本机生成，离开此页即清空，不会随预约提交。</p>
+    <div class="memo-grid">
+      <div>
+        <fieldset><legend>对话小结</legend><div class="memo-options">${summaries||'<small>还没有保存过小结。</small>'}</div></fieldset>
+        <fieldset><legend>测评分数</legend><div class="memo-options">${scores||'<small>还没有保存过测评。</small>'}</div></fieldset>
+        <label class="memo-option"><input id="memoRhythm" type="checkbox" autocomplete="off" ${recent?'':'disabled'}>
+          <span>近 14 天状态节奏<small>${recent?'仅含打卡天数、状态较低的日期和前三个常见情境，不含随记。':'近 14 天还没有打卡。'}</small></span></label>
+        <label for="memoFocus">本次面谈最想先聊的 1–2 件事</label>
+        <textarea id="memoFocus" rows="3" maxlength="200" autocomplete="off" spellcheck="false" placeholder="选填，最多 200 字"></textarea>
+      </div>
+      <section class="memo-output" aria-labelledby="memoHeading">
+        <div class="row between"><h2 id="memoHeading">备忘预览</h2>${button('清空选择和填写','memoReset')}</div>
+        <small>按 A4 一页排版，最多约 36 行。长小结会节选，请核对预览。</small>
+        <div id="memoPreview" tabindex="0" aria-label="备忘正文"></div>
+        <p id="memoLimit" role="status">勾选一条记录，或写下想聊的事。</p>
+        <div class="row memo-actions">
+          <button type="button" data-action="memoCopy" class="primary" disabled>复制纯文本</button>
+          <button type="button" data-action="memoTxt" disabled>下载 .txt</button>
+          <button type="button" data-action="memoMd" disabled>下载 .md</button>
+          <button type="button" data-action="memoPrint" disabled>打印 / 另存 PDF</button>
+        </div>
+        <small id="memoStatus" role="status"></small>
+        <small>仅作自我观察，不作医学或临床诊断。请保管好剪贴板、文件和纸质副本。</small>
+        <a class="school-consult-link" href="${esc(schoolConsultBookingUrl)}" target="_blank" rel="noopener noreferrer">进入交大官方预约平台${icon('out')}</a>
+      </section>
+    </div>
+  </div>`;
+}
+
+function buildMemo(summaries, assessments, rhythm, focus){
+  const compact=value=>value.trim().replace(/\s*[\r\n]+\s*/g,' · ').replace(/\s+/g,' ');
+  const intro=['初次咨询前个人整理单'];
+  if(focus.trim())intro.push('本次面谈最想先聊的事\n'+compact(focus));
+  if(rhythm)intro.push(rhythm);
+  const end=[];
+  if(assessments.length)end.push('测评分数\n'+assessments.map(memoScoreLine).join('\n'));
+  if(intro.length===1&&!summaries.length&&!end.length)return {text:'',message:'勾选一条记录，或写下想聊的事。'};
+  end.push('仅作自我观察，不作医学或临床诊断。');
+  // A4 每行按 40 个全角字符保守估算。优先完整保留面谈重点、统计和分数。
+  const lines=text=>text.split('\n').reduce((n,row)=>n+Math.max(1,Math.ceil(Array.from(row).length/40)),0);
+  const notes=summaries.map(item=>Array.from(profileTime(item.savedAt)+' · '+compact(item.text)));
+  let available=36-lines([...intro,...end].join('\n\n'))-2; // 小结标题及空行
+  const sizes=notes.map(chars=>Math.ceil(chars.length/40));
+  if(available+2<0||(notes.length&&available<notes.length)){
+    return {text:'',message:'所选内容超出一页，请减少勾选或缩短面谈重点。'};
+  }
+  // 逐轮为每份小结分配一行，短小结余下的空间留给较长的小结。
+  const allocated=notes.map(()=>0);
+  while(available>0&&sizes.some((size,i)=>size>allocated[i])){
+    for(let i=0;i<notes.length&&available>0;i++){
+      if(allocated[i]<sizes[i]){allocated[i]++;available--;}
+    }
+  }
+  let clipped=0;
+  const excerpts=notes.map((chars,i)=>{
+    if(allocated[i]===sizes[i])return chars.join('');
+    clipped++;
+    return chars.slice(0,allocated[i]*40-5).join('')+'…（节选）';
+  });
+  if(excerpts.length)intro.push('对话小结\n'+excerpts.join('\n'));
+  const text=[...intro,...end].join('\n\n');
+  return {text,message:clipped?clipped+' 份长小结已节选。可减少勾选，保留更多原文。':'已排入一页，约 '+lines(text)+' 行。'};
+}
+
+function refreshMemo(root){
+  const selected=(name,records)=>{
+    const ids=new Set([...root.querySelectorAll('input[name="'+name+'"]:checked')].map(input=>input.value));
+    return records.filter(item=>ids.has(item.uid));
+  };
+  const {text,message}=buildMemo(selected('memoSummary',state.archive),selected('memoAssessment',state.assessmentHistory),
+    root.querySelector('#memoRhythm').checked?memoRhythmText(state.checkins):'',root.querySelector('#memoFocus').value);
+  root.querySelector('#memoPreview').textContent=text;
+  root.querySelector('#memoLimit').textContent=message;
+  root.querySelector('#memoStatus').textContent='';
+  root.querySelectorAll('.memo-actions button').forEach(control=>control.disabled=!text);
+  return text;
+}
+
+app.addEventListener('input',event=>{
+  const root=event.target.closest('#memoBuilder');
+  if(root)refreshMemo(root);
+});
+
+function resetMemo(){
+  const root=document.getElementById('memoBuilder');
+  if(!root)return;
+  root.querySelectorAll('input').forEach(input=>input.checked=false);
+  root.querySelector('#memoFocus').value='';
+  refreshMemo(root);
+}
+
+async function handleMemoAction(action){
+  const root=document.getElementById('memoBuilder');
+  if(!root||state.screen!=='memo')return;
+  if(action==='memoReset')return resetMemo();
+  const text=refreshMemo(root);
+  if(!text)return;
+  const status=root.querySelector('#memoStatus');
+  if(action==='memoPrint')return window.print();
+  if(action==='memoCopy'){
+    const preview=root.querySelector('#memoPreview');
+    try{
+      await navigator.clipboard.writeText(text);
+      if(preview.textContent===text)status.textContent='已复制备忘。';
+    }catch{
+      if(!root.isConnected||preview.textContent!==text)return;
+      preview.focus();
+      window.getSelection()?.selectAllChildren(preview);
+      status.textContent='浏览器未允许自动复制，请手动复制预览正文。';
+    }
+    return;
+  }
+  if(action!=='memoTxt'&&action!=='memoMd')return;
+  const md=action==='memoMd';
+  // Markdown 用缩进代码块保留用户输入的原文，防止外部图片和 HTML 被渲染。
+  const data=md?'# '+text.replace(/\n(?!\n)/g,'\n    '):text;
+  const blob=new Blob([data],{type:md?'text/markdown;charset=utf-8':'text/plain;charset=utf-8'});
+  const link=document.createElement('a');
+  link.download='初次咨询前个人整理单.'+(md?'md':'txt');
+  link.href=URL.createObjectURL(blob);
+  root.append(link);
+  try{link.click();}finally{
+    link.remove();
+    setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+  }
+}
+
 function openBookingRecords(){
   state.bookingOrigin={screen:state.screen,scrollY:window.scrollY};
   state.screen='myBookings';
@@ -1996,6 +2672,11 @@ app.addEventListener('keydown',event=>{
   if(!event.repeat&&!state.pending)event.target.form.requestSubmit();
 });
 app.addEventListener('submit',event=>{
+  if(event.target.id==='checkinForm'||event.target.id==='summaryForm'){
+    event.preventDefault();
+    submitProfile(event.target);
+    return;
+  }
   if(event.target.id==='schoolFilterForm'){
     event.preventDefault();
     void querySchoolData('',Object.fromEntries(new FormData(event.target)));
@@ -2050,6 +2731,9 @@ function clearAnswerError(group){
   group.querySelector('.answer-error')?.remove();
 }
 document.addEventListener('change',event=>{
+  if(event.target.id==='recordTag'){
+    state.recordTag=event.target.value;state.profileNotice='';render('recordTag');return;
+  }
   if(event.target.id==='autoSaveChats' && hasConsent){
     setConsent(true,event.target.checked);
     return;
@@ -2082,13 +2766,16 @@ document.addEventListener('click',event=>{
   if(!control)return;
   const {action,id}=control.dataset;
   if(!hasConsent&&!['acceptConsent','declineConsent','reviewConsent','urgent','close'].includes(action))return;
+  if(action.startsWith('memo')&&action!=='memo'){void handleMemoAction(action);return;}
+  if(['memo','checkin','checkinTalk','skipSuds','recordFilter','resetFilters','clearProfile','editRecord','deleteRecord','chatCheckin','helpfulStep'].includes(action)){
+    profileAction(action,id);return;
+  }
   const previousScreen=state.screen;
   const openingFeaturePreview=previousScreen==='features'&&control.closest('.feature-resource-grid');
   switch(action){
     case 'acceptConsent':
       setConsent(true,document.querySelector('#autoSaveChats')?.checked===true);
-      loadChats();
-      Object.assign(state,loadSavedProfile());
+      loadChats();loadProfile();
       declinedConsent=false;
       state.bookingOrigin=null;
       state.screen='home';
@@ -2160,7 +2847,10 @@ document.addEventListener('click',event=>{
         <a class="hotline-link" href="tel:120">${icon('phone')}中国大陆医疗急救 120</a>`);
       return;
     }
+    case 'skipSummary':state.summaryPrompt=false;break;
     case 'home':case 'features':case 'schoolDirectory':case 'mine':case 'assessment':case 'summary':case 'tutorial':case 'library':case 'groupWorkshops':case 'wellnessRooms':case 'relaxAudio':case 'psychoEducation':case 'article':case 'myRecords':case 'myAssess':case 'myActivities':case 'myBookings':
+      if(action==='myRecords'){resetFilters();loadProfile();}
+      if(action==='summary')state.summaryPrompt=false;
       state.supportBack='';state.screen=action;
       if(action==='schoolDirectory'&&localApp)void querySchoolData('',schoolFilters);
       break;
@@ -2209,7 +2899,7 @@ document.addEventListener('click',event=>{
         <p>仅在当前浏览器保存，不会向学校提交。正式预约请通过「交我办」或心理中心前台办理。</p>`,'保存意向',data=>{
         const day=data.get('weekday'),time=data.get('time');
         if(!weekdays.includes(day)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))throw new Error('请填写星期和期望时间。');
-        persistProfile({roomBooking:{roomId:room.id,time:day+' '+time}});
+        changeProfile({roomBooking:{roomId:room.id,time:day+' '+time}});
       });
       return;
     }
@@ -2218,13 +2908,13 @@ document.addEventListener('click',event=>{
       const scope=key==='handoff'?'本页':'本机';
       modal('撤销'+scope+'意向','<p>仅移除'+scope+'意向，不影响学校正式记录。</p>','确认撤销',()=>{
         if(key==='handoff')state.handoff=null;
-        else persistProfile({[key]:key==='joined'?false:null});
+        else changeProfile({[key]:key==='joined'?false:null});
       });return;
     }
     case 'toggleBreathing':toggleBreathing(control);return;
     case 'playRelax':playRelax();return;
 
-    case 'join':modal('保存团辅意向','<p>我想参加心理中心的团体辅导。</p><p>'+activitySavedHint+'</p>','保存意向',()=>persistProfile({joined:true}));return;
+    case 'join':modal('保存团辅意向','<p>我想参加心理中心的团体辅导。</p><p>'+activitySavedHint+'</p>','保存意向',()=>changeProfile({joined:true}));return;
     case 'startQuestionnaire':
       startQuestionnaire(id);render('assessmentProgress');return;
     case 'questionnaireBack':{
@@ -2237,11 +2927,8 @@ document.addEventListener('click',event=>{
     case 'explainAssessment':void explainAssessment();return;
     case 'saveQuestionnaire':
       if (!state.assessmentResult) return;
-      try{
-        persistProfile(profile=>({assessmentHistory:[state.assessmentResult,...profile.assessmentHistory]}));
-      }catch(error){
-        modal('未能保存测评','<p>'+esc(error.message)+'</p>');return;
-      }
+      try{updateRecord('assessment',{...state.assessmentResult,uid:chatId(),savedAt:Date.now()});}
+      catch(e){modal('未能保存测评',esc(e.message));return;}
       state.assessmentResult=null;
       state.screen='myAssess';break;
     case 'starterPrompt':{
@@ -2271,10 +2958,8 @@ document.addEventListener('click',event=>{
     case 'slots':focusSchoolConsult();return;case 'archive':state.screen='myRecords';break;
     case 'close':dialog.close();return;
     case 'clearLocalProfile':
-      modal('清空本机记录','<p>删除当前浏览器中已保存的小结、测评结果、活动和功能室意向，无法恢复。当前对话、历史对话和本页人工协助意向会保留。可在「历史对话」中单独删除聊天。</p>','确认清空',()=>{
-        try{localStorage.removeItem(profileStorageKey);}
-        catch{throw new Error('删除失败，请检查浏览器存储权限。');}
-        Object.assign(state,emptyProfile());
+      modal('清空本机记录','<p>将删除当前浏览器中全部微打卡、小结、测评结果、团辅和功能室意向，无法恢复。当前对话、历史对话和本页人工协助意向会保留。</p>','确认清空',()=>{
+        changeProfile({},'all');resetFilters();
       });return;
     case 'activities':state.screen='library';break;
     case 'medical':
@@ -2299,36 +2984,7 @@ document.addEventListener('click',event=>{
         chatHistory.clear();
         switchChat();
       });return;
-    case 'save':{
-      const text=narrative();
-      modal('存入个人档案',`<p class="quote">${esc(text)}</p><p>保存在当前浏览器中，关闭页面后仍可查看。</p>`,'确认保存',()=>{
-        persistProfile(profile=>({
-          archive:profile.archive[0]?.text===text?profile.archive:[{text,savedAt:new Date().toLocaleString('zh-CN')},...profile.archive]
-        }));
-        state.screen='myRecords';
-      });return;
-    }
-    case 'remove':{
-      const selected=state.archive[Number(id)];
-      modal('移除档案记录','<p>从本机个人档案移除这条记录。</p>','确认移除',()=>{
-        persistProfile(profile=>{
-          const entry=profile.archive[Number(id)];
-          if(entry?.text!==selected.text||entry.savedAt!==selected.savedAt){
-            throw new Error('档案已更新，请重新选择要移除的小结。');
-          }
-          return {archive:profile.archive.filter((_,index)=>index!==Number(id))};
-        });
-      });return;
-    }
-    case 'edit':
-      modal('编辑对话小结',state.fields.map((field,index)=>`<label>${labels[index]}<textarea name="field${index}" rows="2" maxlength="1200">${esc(field.text)}</textarea></label>`).join(''),'保存修改',data=>{
-        state.fields=state.fields.map((field,index)=>{
-          const text=String(data.get('field'+index)).trim();
-          return text===field.text?field:{text,sources:[],edited:true};
-        });
-        const current=chatHistory.get(state.chatId);
-        if(current)current.fields=state.fields;
-      });return;
+    case 'edit':document.querySelector('#summaryForm [name=concern]')?.focus();return;
     case 'human':confirmHumanRequest();return;
     default:return;
   }
@@ -2337,9 +2993,7 @@ document.addEventListener('click',event=>{
     state.featurePreview=openingFeaturePreview?{screen:state.screen,scrollY:window.scrollY}:null;
   }
   render();
-  if(openingFeaturePreview||['features','library','activities','groupWorkshops','wellnessRooms','myActivities','myBookings'].includes(action)){
-    window.scrollTo(0,0);
-  }
+  if(openingFeaturePreview||state.screen!==previousScreen||['features','library','activities','groupWorkshops','wellnessRooms','myActivities','myBookings'].includes(action))window.scrollTo(0,0);
 });
 async function loadLocalData(){
   if(!hasConsent||!localApp)return;
@@ -2362,50 +3016,7 @@ const statusReady=localApp?fetch('/api/status').then(response=>{
   }
   serviceReady=modelReady||result.offline===true;
 }).catch(()=>{}):Promise.resolve();
-const profileStorageKey='jiaowoxin_student_profile_v1';
-const emptyProfile=()=>({archive:[],assessmentHistory:[],joined:false,roomBooking:null});
-
-function loadSavedProfile(forUpdate=false){
-  try{
-    const saved=JSON.parse(localStorage.getItem(profileStorageKey));
-    if(!saved)return emptyProfile();
-    const room=saved.roomBooking;
-    return {
-      archive:Array.isArray(saved.archive)?saved.archive.filter(item=>typeof item?.text==='string'):[],
-      assessmentHistory:Array.isArray(saved.assessmentHistory)?saved.assessmentHistory.filter(result=>{
-        const scale=questionnaires[result?.id];
-        return scale?.dimensions && [result.totals,result.counts].every(values=>
-          Array.isArray(values)&&values.length===scale.dimensions.length&&values.every(Number.isFinite));
-      }):[],
-      joined:saved.joined===true,
-      roomBooking:typeof room?.time==='string'&&campusRooms.some(item=>item.id===room.roomId)?room:null
-    };
-  }catch{
-    if(forUpdate)throw new Error('无法读取已有记录，请检查浏览器存储权限。');
-    return emptyProfile();
-  }
-}
-
-function persistProfile(changes){
-  const current=loadSavedProfile(true);
-  const profile={...current,...(typeof changes==='function'?changes(current):changes)};
-  try{localStorage.setItem(profileStorageKey,JSON.stringify(profile));}
-  catch{throw new Error('保存失败，请检查浏览器的存储权限和剩余空间。');}
-  Object.assign(state,profile);
-}
-
-window.addEventListener('storage',event=>{
-  if(!hasConsent||(event.key!==profileStorageKey&&event.key!==null))return;
-  Object.assign(state,loadSavedProfile());
-  if(['mine','myRecords','myAssess','myBookings','myActivities','wellnessRooms','library','groupWorkshops'].includes(state.screen)){
-    if(dialog.open)dialog.close();
-    render();
-  }
-});
-if(hasConsent){
-  Object.assign(state,loadSavedProfile());
-  loadChats();
-}
+loadChats();loadProfile();
 render();
 if(hasConsent)void statusReady.then(loadLocalData);
 </script>

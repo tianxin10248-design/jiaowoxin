@@ -181,6 +181,116 @@ test('cleared summary remains editable, saved archive survives', () => {
   }
 });
 
+test('profile upgrades saved summaries and scores only after an explicit save', () => {
+  const store=makeStorage();
+  const key='jiaowoxin_student_profile_v1';
+  store[key]=JSON.stringify({archive:[{text:'实验 <b>笔记</b>',savedAt:'2026/12/05 13:20'}],
+    assessmentHistory:[{id:'gad7',counts:[7],totals:[0]}],joined:true,
+    roomBooking:{roomId:'letian',time:'周四 15:00'}});
+  const old=store[key];
+  const {run,click}=page(undefined,store);
+  assert.equal(store[key],old);
+  assert.equal(run('state.joined'),true);
+  assert.equal(run('state.roomBooking.time'),'周四 15:00');
+  assert.equal(run('state.assessmentHistory.length'),1);
+  assert.match(run('archive()'),/实验 &lt;b&gt;笔记&lt;\/b&gt;/);
+  run("updateRecord('checkin',{uid:chatId(),savedAt:Date.now(),mood:5,emotions:[],tags:[],note:'仅本机'})");
+  click('declineConsent');
+  assert.ok(run('!state.archive.length&&!state.checkins.length&&!state.assessmentHistory.length&&!state.profileRaw&&!state.joined&&!state.roomBooking'));
+  click('acceptConsent');
+  assert.equal(run("allRecords().length"),3);
+  assert.equal(run("state.checkins[0].note"),'仅本机');
+  assert.ok(run("state.joined && state.roomBooking.time==='周四 15:00'"));
+  assert.equal(JSON.parse(store[key]).schemaVersion,2);
+  assert.doesNotMatch(store[key],/messages|chatHistory|answers/);
+});
+
+test('campus intentions and V1 entries survive each other, with two different clearing scopes',async()=>{
+  const store=makeStorage();
+  const a=page(undefined,store);
+  const key=a.run('profileStorageKey');
+  a.run("updateRecord('checkin',{uid:chatId(),savedAt:Date.now(),mood:4,note:'仅本人回顾'})");
+  a.click('join');
+  await a.confirm();
+  a.run("changeProfile({roomBooking:{roomId:'letian',time:'周四 15:00'}})");
+  const b=page(undefined,store);
+  assert.ok(b.run("state.joined && state.roomBooking && state.checkins[0].note==='仅本人回顾'"));
+  b.click('clearProfile');
+  await b.confirm();
+  a.listeners.storage({key});
+  assert.ok(a.run('state.joined && state.roomBooking && !allRecords().length'));
+  assert.doesNotMatch(store[key],/仅本人回顾/);
+  a.run("updateRecord('checkin',{uid:chatId(),savedAt:Date.now(),mood:3})");
+  a.click('clearLocalProfile');
+  await a.confirm();
+  b.listeners.storage({key});
+  assert.ok(b.run('!state.joined && !state.roomBooking && !allRecords().length'));
+  assert.equal(store[key],undefined);
+});
+
+test('all five assessment types persist aggregate results without individual answers',()=>{
+  const store=makeStorage();
+  const {run}=page(undefined,store);
+  run(`for(const [id,scale] of Object.entries(questionnaires)){
+    const draft={id,answers:scale.items.map(()=>0),difficulty:null};
+    updateRecord('assessment',{uid:chatId(),savedAt:Date.now(),...scoreQuestionnaire(draft)});
+  }`);
+  assert.doesNotMatch(store.jiaowoxin_student_profile_v1,/answers/);
+  const reloaded=page(undefined,store);
+  assert.equal(reloaded.run('state.assessmentHistory.length'),5);
+  assert.match(reloaded.run('assessmentHistory()'),/ORVIS/);
+});
+
+test('a stale tab cannot restore a deleted record or overwrite malformed storage',()=>{
+  const store=makeStorage();
+  const {run}=page(undefined,store);
+  const add="updateRecord('checkin',{uid:chatId(),savedAt:Date.now(),mood:3})";
+  run(add);
+  const second=page(undefined,store);
+  second.run("changeProfile({},'records')");
+  assert.throws(()=>run(add),/其他页面/);
+  assert.equal(store.jiaowoxin_student_profile_v1,undefined);
+  store.jiaowoxin_student_profile_v1='{';
+  const corrupted=page(undefined,store);
+  assert.throws(()=>corrupted.run(add),/无法读取/);
+  assert.throws(()=>corrupted.run('changeProfile({joined:true})'),/无法读取/);
+  assert.equal(store.jiaowoxin_student_profile_v1,'{');
+});
+
+test('summary suggestion appears on the third completed turn only, never on support turns',async()=>{
+  const {run,click}=page(async()=>stream({type:'final',result:{reply:'模拟回答'}}));
+  for(let i=1;i<=4;i++){
+    await run("sendToModel('模拟问题')");
+    assert.equal(run('!!summaryPrompt()'),i===3);
+    if(i===3){click('skipSummary');assert.equal(run('summaryPrompt()'),'');}
+  }
+  click('newChat');
+  assert.equal(run('summaryPrompt()'),'');
+  await run("sendToModel('模拟问题')");
+  await run("sendToModel('模拟问题')");
+  await run("sendToModel('我不想活了')");
+  assert.equal(run('summaryPrompt()'),'');
+});
+
+test('memo includes only selected records and last 14 calendar days, with explicit clipping',()=>{
+  const {run}=page();
+  const rhythm=run(`memoRhythmText([
+    {date:'2026-12-18',tags:['十五天前'],mood:1},
+    {date:'2026-12-19',tags:['实验'],mood:2,note:'随记'},
+    {date:'2027-01-01',tags:['实验','学习'],mood:4},
+    {date:'2027-01-01',tags:['学习'],mood:5},
+    {date:'2027-01-02',tags:['明天'],mood:1}
+  ], new Date(2027,0,1))`);
+  assert.match(rhythm,/打卡 2 天/);
+  assert.match(rhythm,/12\/19/);
+  assert.doesNotMatch(rhythm,/十五天前|明天|随记/);
+  assert.equal(run("buildMemo([],[],'','').text"),'');
+  const memo=run("buildMemo([{text:'长'.repeat(4500)},{text:'短小结'}],[],'','面谈重点')");
+  assert.match(memo.text,/短小结/);
+  assert.match(memo.text,/面谈重点/);
+  assert.match(memo.message,/节选/);
+});
+
 test('campus links distinguish school services from local intentions and past events', () => {
   const {run,click}=page();
   for(const screen of ['features','groupWorkshops','myActivities','library','wellnessRooms','myBookings','schoolDirectory']){
@@ -206,7 +316,7 @@ test('campus links distinguish school services from local intentions and past ev
 
 test('local activity can be withdrawn and room and handoff appear together', async () => {
   const {run, click} = page();
-  run("persistProfile({joined:true,roomBooking:{roomId:'letian',time:'周四'}});state.handoff={title:'人工协助意向',status:'pending'}");
+  run("changeProfile({joined:true,roomBooking:{roomId:'letian',time:'周四'}});state.handoff={title:'人工协助意向',status:'pending'}");
   click('myActivities');
   assert.match(run('app.innerHTML'), /未向学校提交/);
   assert.match(run('app.innerHTML'), /leaveWorkshop/);
@@ -223,7 +333,7 @@ test('local activity can be withdrawn and room and handoff appear together', asy
 
 test('local handoff and room can be removed independently after confirmation', async () => {
   const {run,click}=page();
-  run("persistProfile({roomBooking:{roomId:'letian',time:'周四'}});state.handoff={title:'人工协助意向',status:'pending'}");
+  run("changeProfile({roomBooking:{roomId:'letian',time:'周四'}});state.handoff={title:'人工协助意向',status:'pending'}");
   click('myBookings');
   assert.match(run('app.innerHTML'),/仅本页保存.*未向学校提交/);
   assert.doesNotMatch(run('app.innerHTML'),/等待中|办理进度|已接单/);
@@ -261,8 +371,7 @@ test('explicit saves survive reload and withdrawal, clearing propagates without 
   const {run,click,listeners}=page(undefined,storage);
   run("state.fields=[{text:'已核对的小结'}];state.draft='私人草稿';state.handoff={title:'人工协助意向',status:'pending'}");
   const confirm=()=>run('form.onsubmit({preventDefault(){}})');
-  click('save');
-  await confirm();
+  run("updateRecord('summary',{...currentSummary(),uid:chatId(),savedAt:Date.now()})");
   click('join');
   await confirm();
   run("state.assessmentResult=scoreQuestionnaire({id:'gad7',answers:Array(7).fill(1),difficulty:0})");
@@ -285,7 +394,7 @@ test('saved chats and local profile records survive independent deletion and cro
   const storage=makeStorage();
   const reply=async()=>stream({type:'final',result:{reply:'测试回答'}});
   const a=page(reply,storage), b=page(reply,storage);
-  a.run("setConsent(true,true);persistProfile({joined:true})");
+  a.run("setConsent(true,true);changeProfile({joined:true})");
   await a.run("sendToModel('历史消息')");
   const key=a.run('chatPrefix+state.chatId');
   b.listeners.storage({key});
@@ -294,7 +403,7 @@ test('saved chats and local profile records survive independent deletion and cro
   b.click('clearLocalProfile');
   await b.confirm();
   assert.ok(page(reply,storage).run('!state.joined && chatHistory.size===1'));
-  b.run("persistProfile({joined:true})");
+  b.run("changeProfile({joined:true})");
   b.click('clearChats');
   await b.confirm();
   a.listeners.storage({key});
@@ -305,7 +414,7 @@ test('saved chats and local profile records survive independent deletion and cro
 test('new chat aborts old stream and keeps saved records', async () => {
   let finish;
   const {run,click}=page(url=>url==='/api/chat/stream'?new Promise(resolve=>{finish=resolve}):Promise.reject(new Error('offline')));
-  run("persistProfile({archive:[{text:'之前的小结'}]});state.fields=[{text:'草稿'}]");
+  run("changeProfile({archive:[{text:'之前的小结'}]});state.fields=[{text:'草稿'}]");
   const pending=run("sendToModel('旧对话')");
   run('const previousSignal=state.chatController.signal');
   click('newChat');
