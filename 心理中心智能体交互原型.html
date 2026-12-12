@@ -137,7 +137,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 12px clamp(20px, 4vw, 40px) 4
 .school-data-note { font-size:0.875rem; line-height: 1.6; padding: 10px;  border-radius: 8px; margin-top: 16px; }
 .school-filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px 12px; }
 .school-filters label { min-width: 0; font-size:0.875rem; font-weight: 500; color: var(--muted); display: grid; gap: 6px; align-content: start; }
-.school-filters input,.school-filters select { width: 100%; min-width: 0; box-sizing: border-box; padding: 7px 12px; border: 1px solid var(--control-border); border-radius: 12px; background: var(--paper); color: var(--ink); font-weight: 400; }
+.school-filters input,.school-filters select,dialog select,dialog input[type=time] { width: 100%; min-width: 0; box-sizing: border-box; padding: 7px 12px; border: 1px solid var(--control-border); border-radius: 12px; background: var(--paper); color: var(--ink); font-weight: 400; }
 .school-filters .row { grid-column: 1/-1; }
 .school-profile-list { overflow-wrap: anywhere; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.4fr); gap:16px; align-items:start; }
 .school-directory .school-profile { border:1px solid var(--line); border-radius:16px; padding:20px; background:var(--paper); }
@@ -268,6 +268,7 @@ dialog {
 dialog::backdrop { background: var(--backdrop); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
 dialog h2 { margin-bottom: 9px; }
 dialog label:not(.check) { display: block; margin-bottom: 7px; }
+dialog :is(select,input[type=time]) { min-height: 44px; font: inherit; margin-top: 4px; }
 dialog .row { justify-content: flex-end; margin-top: 11px; }
 .queue > button { display: block; width: 100%; text-align: left; margin: 8px 0; }
 .queue > button small { display: block; }
@@ -544,31 +545,30 @@ const campusRooms=[
   {id:'digital',name:'数字心灵驿站',alias:'心灵驿站',detail:'包含心理互动体验与声音表达空间，可体验朗诵或唱歌等活动。'}
 ];
 
-function wellnessRoomSchedule(){
-  const rooms=campusRooms.filter(room=>!state.campusRoom||room.id===state.campusRoom);
-  const entries=roomSlots.flatMap(({day,time},index)=>{
-    if(state.roomDay!=='全部'&&state.roomDay!==day)return [];
-    const label=day+' '+time;
-    return rooms.map(room=>`<div class="record">
-      <h3>${esc(label+' · '+room.name)}</h3><p>${esc(room.detail)}</p>
-      ${state.roomBooking?.roomId===room.id&&state.roomBooking.time===label
-        ?'<p>'+localOnly+'</p>':button('选择此时段','bookRoom',{id:room.id+':'+index})}
-    </div>`);
-  });
-  return `<p>功能空间位于学生中心大楼四层 A 区。下列时段供选择参考，实际开放时间以学校公布为准。</p>
-    <div class="row date-row" aria-label="按星期筛选功能室">${['全部',...new Set(roomSlots.map(slot=>slot.day))].map(day=>button(day,'roomDay',{id:day,active:state.roomDay===day})).join('')}
-    ${state.campusRoom?button('查看全部功能室','wellnessRooms'):''}</div>
-    ${entries.join('')||'<p class="muted">当天暂无时段，可选择其他星期。</p>'}`;
+function wellnessRooms(){
+  const entries=campusRooms.map(room=>`<div class="record">
+    <h3>${esc(room.name)}</h3><p>${esc(room.detail)}</p>
+    ${state.roomBooking?.roomId===room.id
+      ?roomIntention()
+      :button('填写期望时间','bookRoom',{id:room.id})}
+  </div>`).join('');
+  return `<p>这些空间位于闵行校区学生中心大楼四层 A 区。想去体验，可以在「交我办」App 搜索“${schoolConsultKeyword}”，也可以到心理中心前台咨询预约。</p>
+    ${campusLink(schoolConsultSource,'查看校方空间与预约说明')}
+    <p class="muted">你可以先在本机记下想去的时间。这里不显示实时余量，也不会代你预约。</p>${entries}`;
+}
+
+function roomIntention(){
+  return '<p>期望时间 '+esc(state.roomBooking.time)+' · '+localOnly+'</p>'+button('撤销意向','cancelRoom');
 }
 
 const weekdays=['周一','周二','周三','周四','周五','周六','周日'];
 const initial=()=>({
   controller:new AbortController(),
-  screen:'home',day:'全部',joined:false,panel:'summary',messages:[{who:'助手',text:'你好，我是交我心。你可以提问或说说最近的困扰；想了解服务，也可以打开新手教程。'}],
+  screen:'home',joined:false,panel:'summary',messages:[{who:'助手',text:'你好，我是交我心。你可以提问或说说最近的困扰；想了解服务，也可以打开新手教程。'}],
   fields:[],archive:[],handoff:null,draft:'',pending:false,error:'',tool:null,
 
   questionnaire:null, assessmentResult:null, assessmentHistory:[],
-  campusRoom:'',roomDay:'全部',guidance:[],hotlineNotice:false,suppressSuggestions:false,consultPanelOpen:false,streamText:'',roomBooking:null,supportBack:'',featurePreview:null,bookingOrigin:null
+  guidance:[],hotlineNotice:false,suppressSuggestions:false,consultPanelOpen:false,streamText:'',roomBooking:null,supportBack:'',featurePreview:null,bookingOrigin:null
 });
 let state=initial();
 let modelReady=false;
@@ -591,7 +591,8 @@ const button=(label,action,options={})=>`<button type="button" data-action="${ac
 const tag=(label,waiting=false)=>`<span class="tag${waiting?' wait':''}">${label}</span>`;
 const message=(who,text,schoolConsult=false)=>state.messages.push({who,text,schoolConsult})-1;
 const schoolConsultKeyword='心理咨询';
-const schoolConsultBookingUrl='https://cps.sjtu.edu.cn/';
+const schoolConsultBookingUrl='https://cps.sjtu.edu.cn/#/student/zixun';
+const activityArticleUrl='https://mp.weixin.qq.com/s/8KNVfuDrtZhoR7Q_5VxSMQ';
 const schoolConsultSource='https://sac.sjtu.edu.cn/index.php?a=show&catid=89&id=2739';
 const slotName=slot=>`${slot.calendar_date||''} ${slot.date} ${slot.time} · ${slot.person}`.trim();
 const records=()=>[state.handoff].filter(Boolean);
@@ -755,6 +756,15 @@ async function querySchoolData(text='',filters={}){
   }
 }
 
+function campusLink(url,label){
+  return `<a class="school-consult-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}${icon('out')}</a>`;
+}
+
+function consultationEntry(){
+  return `<p>请在学校平台查看可约时段、提交预约或查询结果。也可以在「交我办」App 搜索“${schoolConsultKeyword}”。</p>
+    <div class="row">${campusLink(schoolConsultBookingUrl,'进入学校预约平台')}</div>`;
+}
+
 function schoolConsultCard(){
   return `<aside class="school-consult${state.messages.at(-1)?.schoolConsult?' is-recommended':''}" id="schoolConsult" tabindex="-1" aria-labelledby="schoolConsultTitle" ${state.consultPanelOpen?'':'hidden'}>
     <div class="consult-panel-head">
@@ -762,7 +772,7 @@ function schoolConsultCard(){
       <button type="button" class="consult-close" data-action="toggleConsultPanel" aria-label="收起学校心理咨询" title="收起">${icon('close')}</button>
     </div>
     <p class="consult-lead">正式预约请通过学校官方系统办理。</p>
-    <a class="school-consult-link" href="${esc(schoolConsultBookingUrl)}" target="_blank" rel="noopener noreferrer">进入学校预约平台${icon('out')}</a>
+    ${campusLink(schoolConsultBookingUrl,'进入学校预约平台')}
     <div class="consult-copy-bar">
       <div class="consult-copy-text"><small>交我办 App 搜索</small><strong>“${schoolConsultKeyword}”</strong></div>
       ${button('复制','copySchoolConsult')}
@@ -806,7 +816,7 @@ function student(){
   ${schoolConsultCard()}</div>
   </div>`;
 }
-const resourcePages=['library','groupWorkshops','workshop','wellnessRooms','relaxAudio','psychoEducation','article','scienceArticle'];
+const resourcePages=['library','groupWorkshops','wellnessRooms','relaxAudio','psychoEducation','article','scienceArticle'];
 
 const questionnaireItems = {
   orvis: [
@@ -966,56 +976,56 @@ const questionnaireItems = {
     ["Stamp, sort, and distribute mail for an organization",5]
   ],
   ipip: [
-    ["我是派對中的靈魂人物。",0,false],
-    ["我覺得自己很少關心別人。",1,true],
-    ["我隨時做好準備。",2,false],
-    ["我容易感到壓力過大。",3,true],
-    ["我詞彙豐富。",4,false],
-    ["我話不多。",0,true],
-    ["我對人感興趣。",1,false],
-    ["我總是丟三落四。",2,true],
-    ["我大多時候是放鬆的。",3,false],
-    ["我對於理解抽象概念有困難。",4,true],
-    ["我和其他人在一起時感覺自在。",0,false],
-    ["我會侮辱別人。",1,true],
-    ["我經常注意細節。",2,false],
-    ["我時常為事擔心。",3,true],
-    ["我有生動的想像力。",4,false],
-    ["我是個低調的人。",0,true],
-    ["我會同情他人的感受。",1,false],
-    ["我常把事物弄得一團糟。",2,true],
-    ["我很少感到鬱悶。",3,false],
-    ["我對抽象概念不感興趣。",4,true],
-    ["我總是主動開始談話。",0,false],
-    ["我對別人的問題不感興趣。",1,true],
-    ["我會立即將日常家務做完。",2,false],
-    ["我容易受擾亂。",3,true],
-    ["我常有絕佳的點子。",4,false],
-    ["我沒什麼話說。",0,true],
-    ["我有顆柔軟的心。",1,false],
-    ["我常忘記物歸原處。",2,true],
-    ["我容易感到悶悶不樂。",3,true],
-    ["我想像力欠佳。",4,true],
-    ["在聚會中我會跟許多不同的人說話。",0,false],
-    ["我對別人沒什麼興趣。",1,true],
-    ["我喜歡井然有序。",2,false],
-    ["我的心情變化很大。",3,true],
+    ["我是派对中的灵魂人物。",0,false],
+    ["我觉得自己很少关心别人。",1,true],
+    ["我随时做好准备。",2,false],
+    ["我容易感到压力过大。",3,true],
+    ["我词汇丰富。",4,false],
+    ["我话不多。",0,true],
+    ["我对人感兴趣。",1,false],
+    ["我总是丢三落四。",2,true],
+    ["我大多时候是放松的。",3,false],
+    ["我对于理解抽象概念有困难。",4,true],
+    ["我和其他人在一起时感觉自在。",0,false],
+    ["我会侮辱别人。",1,true],
+    ["我经常注意细节。",2,false],
+    ["我时常为事担心。",3,true],
+    ["我有生动的想象力。",4,false],
+    ["我是个低调的人。",0,true],
+    ["我会同情他人的感受。",1,false],
+    ["我常把事物弄得一团糟。",2,true],
+    ["我很少感到郁闷。",3,false],
+    ["我对抽象概念不感兴趣。",4,true],
+    ["我总是主动开始谈话。",0,false],
+    ["我对别人的问题不感兴趣。",1,true],
+    ["我会立即将日常家务做完。",2,false],
+    ["我容易受扰乱。",3,true],
+    ["我常有绝佳的点子。",4,false],
+    ["我没什么话说。",0,true],
+    ["我有颗柔软的心。",1,false],
+    ["我常忘记物归原处。",2,true],
+    ["我容易感到闷闷不乐。",3,true],
+    ["我想象力欠佳。",4,true],
+    ["在聚会中我会跟许多不同的人说话。",0,false],
+    ["我对别人没什么兴趣。",1,true],
+    ["我喜欢井然有序。",2,false],
+    ["我的心情变化很大。",3,true],
     ["我可以很快理解事物。",4,false],
-    ["我不喜歡引起別人對自己的注意。",0,true],
-    ["我總會為別人抽出時間。",1,false],
-    ["我會推卸責任。",2,true],
-    ["我的心情時常起伏不定。",3,true],
-    ["我常使用艱澀的字彙。",4,false],
-    ["我不介意成為注目的焦點。",0,false],
-    ["我能感受他人的情緒。",1,false],
-    ["我總是按照預定計畫行事。",2,false],
-    ["我容易感到煩躁。",3,true],
-    ["我會花時間反思事物。",4,false],
-    ["我和陌生人相處時顯得安靜。",0,true],
+    ["我不喜欢引起别人对自己的注意。",0,true],
+    ["我总会为别人抽出时间。",1,false],
+    ["我会推卸责任。",2,true],
+    ["我的心情时常起伏不定。",3,true],
+    ["我常使用艰涩的字汇。",4,false],
+    ["我不介意成为注目的焦点。",0,false],
+    ["我能感受他人的情绪。",1,false],
+    ["我总是按照预定计划行事。",2,false],
+    ["我容易感到烦躁。",3,true],
+    ["我会花时间反思事物。",4,false],
+    ["我和陌生人相处时显得安静。",0,true],
     ["我能使人感到自在。",1,false],
-    ["我對我的工作要求嚴謹。",2,false],
-    ["我常感到鬱悶。",3,true],
-    ["我總是充滿想法。",4,false]
+    ["我对我的工作要求严谨。",2,false],
+    ["我常感到郁闷。",3,true],
+    ["我总是充满想法。",4,false]
   ]
 };
 
@@ -1049,13 +1059,13 @@ const questionnaires = {
     guide: 'https://jamanetwork.com/journals/jamainternalmedicine/fullarticle/410326', attribution: 'GAD-7 · Copyright Pfizer Inc. 中文题本为 Consortium 12May2013 版。'
   },
   ipip50: {
-    title: '大五人格自评（IPIP 50）', description: '了解外向性、宜人性、尽责性、情绪稳定性与智性／想象力。题本为繁体中文。',
+    title: '大五人格自评（IPIP 50）', description: '了解外向性、宜人性、尽责性、情绪稳定性与智性／想象力。',
     instruction: '想一想平常的自己，选择每个描述与你的贴切程度。',
-    items: questionnaireItems.ipip, options: ['非常不貼切', '有些不貼切', '普通', '有些貼切', '非常貼切'],
+    items: questionnaireItems.ipip, options: ['非常不贴切', '有些不贴切', '普通', '有些贴切', '非常贴切'],
     dimensions: ['外向性', '宜人性', '尽责性', '情绪稳定性', '智性／想象力'],
     dimensionNotes: ['主动交流和参与社交的倾向', '关注他人感受和合作的倾向', '有条理地规划并完成任务的倾向', '面对压力和日常变化时保持情绪平稳的倾向', '对新想法、抽象概念和想象性活动的兴趣'],
     average: true, source: 'https://ipip.ori.org/ChineseAB5CFactorMarkers.htm', guide: 'https://ipip.ori.org/new_ipip-50-item-scale.htm',
-    attribution: 'International Personality Item Pool（IPIP）· Goldberg 五因素标记 · 繁体中文题项取自 IPIP 发布的对照表。'
+    attribution: 'International Personality Item Pool（IPIP）· Goldberg 五因素标记 · 题项依据 IPIP 中文对照表转写为简体中文。'
   },
   onet60: {
     title: '职业兴趣量表（O*NET 60）', description: '纸笔简版，探索霍兰德六类职业兴趣。英文题本。',
@@ -1112,8 +1122,8 @@ function questionnairePage() {
     if (!scale.options) {
       return `<label class="check"><input type="checkbox" name="q${index}" value="1" ${draft.answers[index] === 1 ? 'checked' : ''}> ${index+1}. <span lang="en">${esc(text)}</span></label>`;
     }
-    return `<fieldset><legend>${index+1}. <span lang="${draft.id==='orvis'?'en':draft.id==='ipip50'?'zh-Hant':'zh-CN'}">${esc(text)}</span></legend><div class="assessment-options">${scale.options.map((option, value) =>
-      `<label><input type="radio" required name="q${index}" value="${value}" ${draft.answers[index] === value ? 'checked' : ''}> <span lang="${draft.id==='ipip50'?'zh-Hant':'zh-CN'}">${esc(option)}</span></label>`).join('')}</div></fieldset>`;
+    return `<fieldset><legend>${index+1}. <span lang="${draft.id==='orvis'?'en':'zh-CN'}">${esc(text)}</span></legend><div class="assessment-options">${scale.options.map((option, value) =>
+      `<label><input type="radio" required name="q${index}" value="${value}" ${draft.answers[index] === value ? 'checked' : ''}> <span lang="zh-CN">${esc(option)}</span></label>`).join('')}</div></fieldset>`;
   }).join('');
   const hasSymptoms = scale.thresholds && draft.answers.some(value => value > 0);
   const difficulty = finalPage && scale.thresholds ? `<fieldset id="assessmentDifficulty" ${hasSymptoms ? '' : 'hidden'}>
@@ -1296,13 +1306,12 @@ function saveQuestionnairePage(form) {
   }
 }
 
-const roomSlots=[{day:'周三',time:'16:00–16:30'},{day:'周五',time:'15:00–15:30'}];
 const followUps=[
   {kind:'explore',draft:'可以帮我梳理一下刚才说的困扰吗？'},
   {kind:'explore',draft:'学校有哪些心理支持可以了解？'}
 ];
 const supportCards={
-  graduation:{title:'毕业选择工作坊',kind:'团体辅导',screen:'workshop'},
+  graduation:{title:'心理中心团辅招募',kind:'团体辅导',screen:'groupWorkshops'},
   personality:{title:'大五人格自评',screen:'assessment',questionnaire:'ipip50'},
   anxiety:{title:'焦虑症状自评',screen:'assessment',questionnaire:'gad7'},
   mood:{title:'抑郁症状自评',screen:'assessment',questionnaire:'phq9'}
@@ -1321,23 +1330,24 @@ function servicePage(){
     privacyConsent:['隐私与知情同意',consentDetails()+`<div class="row consent-actions">${b('撤回同意并退出','declineConsent')}</div>`],
     myRecords:['个人心理档案',archiveHint+archive()],
     myAssess:['我的测评',assessmentHistory()],
-    myActivities:['我的活动',state.joined?'<div class="record"><h3>毕业选择工作坊</h3><p>周四 18:30–19:30 · '+localOnly+'</p>'+b('撤销报名意向','leaveWorkshop')+'</div>':'暂时没有活动意向。'],
-    myBookings:['我的意向',`<p>学校心理咨询预约记录请在官方平台查看。</p><div class="row"><a class="school-consult-link" href="${esc(schoolConsultBookingUrl)}" target="_blank" rel="noopener noreferrer">进入学校预约平台${icon('out')}</a></div>`+progress()+(state.roomBooking?'<div class="record"><h3>'+esc(campusRooms.find(room=>room.id===state.roomBooking.roomId).name)+'</h3><p>'+esc(state.roomBooking.time)+' · '+localOnly+'</p>'+b('取消本机记录','cancelRoom')+'</div>':'')],
+    myActivities:['我的活动',activityIntention()+activityNotice()],
+    myBookings:['我的意向',consultationEntry()+progress()+(state.roomBooking
+      ?'<div class="record"><h3>'+esc(campusRooms.find(room=>room.id===state.roomBooking.roomId).name)+'</h3>'+roomIntention()+
+        campusLink(schoolConsultSource,'查看校方空间与预约说明')+'</div>':'')],
     library:['活动与资源',resourceLibrary()],
-    groupWorkshops:['团辅活动','<h2>近期活动</h2>'+activityPreview()],
-    wellnessRooms:['功能室时段',wellnessRoomSchedule()],
+    groupWorkshops:['团辅活动',activityNotice()+activityIntention()],
+    wellnessRooms:['校内功能空间',wellnessRooms()],
     relaxAudio:['放松音频','<section class="record"><h2>4-7-8 呼吸引导</h2><p id="breathingStage" role="timer">准备就绪：找一个舒服的姿势坐好。</p><p id="breathingHint" class="muted">节律为：吸气 4 秒 → 屏息 7 秒 → 缓慢呼气 8 秒，可随时暂停。</p>'+b('开始呼吸节拍','toggleBreathing')+'</section><section class="record"><h2>'+relaxSampleTitle+'</h2><p>柔和环境音景（C 大七和弦轻声渐入渐出），建议调低音量配合呼吸休息片刻。</p>'+b('播放环境音','playRelax')+'<audio id="relaxPlayer" controls hidden></audio></section>'],
     psychoEducation:['心理科普',scienceLibrary()],
     scienceArticle:scienceDetail(),
-    workshop:['毕业选择工作坊','<p>团体辅导 · 周四 18:30–19:30</p><p>一起梳理毕业选择，在小组中交流。活动安排以学校公布为准。</p>'+(state.joined?'<p>'+localOnly+'</p>'+b('撤销报名意向','leaveWorkshop'):b('登记报名意向','join'))],
     article:['为第一次咨询做准备','<p>可以从最近发生的一件事开始，想一想当时在意什么，以及希望和老师聊什么。想不清楚也可以当面说。</p>'],
     assessment:['心理测评',assessmentLibrary()],
     questionnaire:['填写问卷',questionnairePage()],
     assessmentResult:['测评结果',state.assessmentResult ? assessmentResult(state.assessmentResult)+aiAssessmentPanel(state.assessmentResult)+b('保存到我的测评','saveQuestionnaire',{primary:true}) : ''],
-    schoolDirectory:['咨询师资料与排班',`<div class="school-directory"><p>了解老师的专业背景、擅长领域和参考排班。正式预约请在学校系统完成。</p><div class="row"><a class="school-consult-link" href="${esc(schoolConsultBookingUrl)}" target="_blank" rel="noopener noreferrer">进入学校预约平台${icon('out')}</a></div><section id="schoolData" aria-label="校方咨询资料">${schoolProfiles()}</section></div>`],
+    schoolDirectory:['咨询师资料与排班',`<div class="school-directory"><p>这里展示老师介绍和参考排班，交我心不会代你提交预约。</p>${consultationEntry()}<section id="schoolData" aria-label="校方咨询资料">${schoolProfiles()}</section></div>`],
   };
   const [title,body]=catalog[state.screen]||catalog.mine;
-  const parent=state.supportBack===state.screen?'home':({workshop:'groupWorkshops',article:'psychoEducation',scienceArticle:'psychoEducation',groupWorkshops:'library',wellnessRooms:'library',relaxAudio:'library',psychoEducation:'library',myAssess:'mine',myRecords:'mine',myActivities:'mine',myBookings:'mine',privacyConsent:'mine',schoolDirectory:'features',assessment:'features',questionnaire:'assessment',assessmentResult:'assessment',library:'features'}[state.screen]||'home');
+  const parent=state.supportBack===state.screen?'home':({article:'psychoEducation',scienceArticle:'psychoEducation',groupWorkshops:'library',wellnessRooms:'library',relaxAudio:'library',psychoEducation:'library',myAssess:'mine',myRecords:'mine',myActivities:'mine',myBookings:'mine',privacyConsent:'mine',schoolDirectory:'features',assessment:'features',questionnaire:'assessment',assessmentResult:'assessment',library:'features'}[state.screen]||'home');
   const backAction=state.screen==='myBookings'&&state.bookingOrigin?'returnFromBookingRecords':
     state.featurePreview?.screen===state.screen?'returnToFeaturePreview':parent;
   const inProfile=state.screen==='schoolDirectory' && state.profileIndex!=null;
@@ -1357,7 +1367,7 @@ function personalOverview(){
   const room=campusRooms.find(entry=>entry.id===state.roomBooking?.roomId);
   const booking=activeBooking || bookingRecords[0];
   const bookingPreview=room
-    ? [room.name,state.roomBooking.time+' · 本机保存'+(booking?' · '+recordTitle(booking)+' · '+status(booking):'')]
+    ? [room.name,'期望时间 '+state.roomBooking.time+' · 本机保存'+(booking?' · '+recordTitle(booking)+' · '+status(booking):'')]
     : booking ? [booking.slot?slotName(booking.slot):recordTitle(booking),status(booking)] : null;
 
   const items=[
@@ -1365,8 +1375,8 @@ function personalOverview(){
       '暂无对话小结','在聊天小结中选择保存，这里就会显示记录。'],
     ['我的测评','myAssess',assessmentTitle&&[assessmentTitle,'最近保存的测评'],
       '暂无测评记录','完成测评并保存后，可在这里回看。'],
-    ['我的活动','myActivities',state.joined&&[featuredWorkshop.title,featuredWorkshop.time+' · '+localOnly],
-      '暂无活动意向','保存意向后可在这里查看活动时间和状态。'],
+    ['我的活动','myActivities',state.joined&&['团辅活动意向',localOnly],
+      '暂无活动意向','在这里查看心理中心的招募通知，或记下参加团辅的意向。'],
     ['我的意向','myBookings',bookingPreview,
       '暂无意向','学校咨询预约记录请在官方平台查看。']
   ];
@@ -1388,20 +1398,30 @@ function quickReplies(){
   return items?'<div class="row quick-replies" aria-label="可以接着聊">'+items+'</div>':'';
 }
 function resourceQuestion(resource){
-  return '我想了解'+resource.title+(resource.questionnaire?'':resource.screen==='assessment'?'的测评':'这个工作坊')+'。';
+  return '我想了解'+resource.title+'。';
 }
-const featuredWorkshop={title:'毕业选择工作坊',time:'周四 18:30–19:30'};
 const relaxSampleTitle='60 秒舒缓环境音';
-function activityPreview(){
-  return '<div class="record"><h3>'+featuredWorkshop.title+'</h3><p>'+featuredWorkshop.time+' · 团体辅导</p>'+
-    button('查看活动','workshop')+'</div>';
+function activityNotice(){
+  return `<h2>心理中心招募通知</h2>
+    <p>在微信搜索公众号「上海交通大学心理咨询中心」，查看最新的团辅招募。找到感兴趣的主题后，请按当期通知报名。</p>
+    <div class="record">
+      <h3>写意曼陀罗之觉察情绪</h3>
+      <p>2026 年 12 月 9 日 · 闵行校区 · 已结束</p>
+      ${campusLink(activityArticleUrl,'查看往期招募原文')}
+      <p class="muted">在微信中打开原文，点击文章顶部的公众号名称，也能查看新通知。</p>
+    </div>`;
 }
-const categoryIcons={'团辅活动':'group','功能室时段':'door','放松音频':'audio','心理科普':'book','咨询准备':'chat'};
+function activityIntention(){
+  return '<h2>我的团辅意向</h2>'+(state.joined
+    ?'<p>'+localOnly+'</p>'+button('撤销团辅意向','leaveWorkshop')
+    :'<p>还没决定参加哪一场？可以先在本机记下意向，不会提交报名。</p>'+button('保存团辅意向','join'));
+}
+const categoryIcons={'团辅活动':'group','功能室预约':'door','放松音频':'audio','心理科普':'book','咨询准备':'chat'};
 const categoryLabel=kind=>`<small class="category">${icon(categoryIcons[kind])}${esc(kind)}</small>`;
 function featureOverview(){
   const services=[
-    {kind:'团辅活动',title:featuredWorkshop.title,detail:featuredWorkshop.time+' · '+(state.joined?localOnly:'团体辅导'),action:'workshop'},
-    {kind:'功能室时段',title:'校内功能空间',detail:'查看减压、冥想和沙盘等空间',action:'wellnessRooms'},
+    {kind:'团辅活动',title:'心理中心招募通知',detail:'查看团辅主题和报名方式',action:'groupWorkshops'},
+    {kind:'功能室预约',title:'校内功能空间',detail:'了解减压、冥想等空间和预约方式',action:'wellnessRooms'},
     {kind:'放松音频',title:relaxSampleTitle,detail:'打开后可播放',action:'relaxAudio'}
   ];
   const guides=scienceArticles.slice(0,3).map(article=>({
@@ -1484,13 +1504,13 @@ function scienceDetail(){
 }
 function resourceLibrary(){
   const channels=[
-    ['团辅活动','查看近期小组活动','groupWorkshops'],
-    ['功能室时段','查看功能室与参考时段','wellnessRooms'],
+    ['团辅活动','查看心理中心招募通知','groupWorkshops'],
+    ['功能室预约','了解校内空间与预约方式','wellnessRooms'],
     ['放松音频','4-7-8 呼吸引导和 60 秒环境音','relaxAudio'],
     ['心理科普','了解校园咨询与日常心理知识','psychoEducation']
   ];
   return '<div class="service-list resource-grid">'+channels.map(([title,description,id])=>
-    button('<strong class="category-title">'+icon(categoryIcons[title])+title+'</strong><small>'+description+'</small>',id)).join('')+'</div><h2>近期活动</h2>'+activityPreview();
+    button('<strong class="category-title">'+icon(categoryIcons[title])+title+'</strong><small>'+description+'</small>',id)).join('')+'</div>'+activityNotice();
 }
 let relaxUrl='';
 let breathingTimer=null;
@@ -1905,13 +1925,10 @@ document.addEventListener('click',event=>{
         <a class="hotline-link" href="tel:120">${icon('phone')}中国大陆医疗急救 120</a>`);
       return;
     }
-    case 'home':case 'features':case 'schoolDirectory':case 'mine':case 'assessment':case 'summary':case 'tutorial':case 'library':case 'groupWorkshops':case 'workshop':case 'wellnessRooms':case 'relaxAudio':case 'psychoEducation':case 'article':case 'myRecords':case 'myAssess':case 'myActivities':case 'myBookings':
-      state.supportBack='';state.campusRoom='';state.screen=action;
+    case 'home':case 'features':case 'schoolDirectory':case 'mine':case 'assessment':case 'summary':case 'tutorial':case 'library':case 'groupWorkshops':case 'wellnessRooms':case 'relaxAudio':case 'psychoEducation':case 'article':case 'myRecords':case 'myAssess':case 'myActivities':case 'myBookings':
+      state.supportBack='';state.screen=action;
       if(action==='schoolDirectory'&&localApp)void querySchoolData('',schoolFilters);
-      if(action==='wellnessRooms')state.roomDay='全部';
       break;
-    case 'day':state.day=id;break;
-    case 'roomDay':state.roomDay=id;break;
     case 'toggleConsultPanel':
       state.consultPanelOpen=!state.consultPanelOpen;
       render(state.consultPanelOpen?'schoolConsult':'consultToggle');
@@ -1948,13 +1965,17 @@ document.addEventListener('click',event=>{
       state.screen='scienceArticle';
       break;
     case 'bookRoom':{
-      const [roomId,index]=(id||'').split(':');
-      const room=campusRooms.find(item=>item.id===roomId);
-      const slot=roomSlots[Number(index)];
-      if(!room||!slot)return;
-      const time=slot.day+' '+slot.time;
-      if(state.roomBooking){modal('已有本机功能室记录','<p>可在「我的意向」查看或取消。</p>');return;}
-      modal('保存功能室时段','<p>'+esc(room.name)+' · '+esc(time)+'</p><p>仅在当前浏览器保存，不会向学校提交。</p>','保存意向',()=>persistProfile({roomBooking:{roomId,time}}));
+      const room=campusRooms.find(item=>item.id===id);
+      if(!room)return;
+      if(state.roomBooking){modal('已保存一条功能室意向','<p>如需更换，可以先在「我的意向」撤销原来的记录。</p>');return;}
+      modal('记下期望时间',`<p>${esc(room.name)}</p>
+        <label>星期<select name="weekday" required><option value="">请选择</option>${weekdays.map(day=>`<option>${day}</option>`).join('')}</select></label>
+        <label>期望时间<input type="time" name="time" required></label>
+        <p>仅在当前浏览器保存，不会向学校提交。正式预约请通过「交我办」或心理中心前台办理。</p>`,'保存意向',data=>{
+        const day=data.get('weekday'),time=data.get('time');
+        if(!weekdays.includes(day)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))throw new Error('请填写星期和期望时间。');
+        persistProfile({roomBooking:{roomId:room.id,time:day+' '+time}});
+      });
       return;
     }
     case 'cancelRoom':case 'leaveWorkshop':case 'cancelHandoff':{
@@ -1968,7 +1989,7 @@ document.addEventListener('click',event=>{
     case 'toggleBreathing':toggleBreathing(control);return;
     case 'playRelax':playRelax();return;
 
-    case 'join':modal('登记报名意向','<p>毕业选择工作坊 · 周四 18:30–19:30</p><p>'+activitySavedHint+'</p>','保存意向',()=>persistProfile({joined:true}));return;
+    case 'join':modal('保存团辅意向','<p>我想参加心理中心的团体辅导。</p><p>'+activitySavedHint+'</p>','保存意向',()=>persistProfile({joined:true}));return;
     case 'startQuestionnaire':
       startQuestionnaire(id);render('assessmentProgress');return;
     case 'questionnaireBack':{
@@ -2035,8 +2056,7 @@ document.addEventListener('click',event=>{
         catch{throw new Error('删除失败，请检查浏览器存储权限。');}
         Object.assign(state,emptyProfile());
       });return;
-    case 'activities':state.screen='library';break;case 'legacy-activities':
-      modal('校园心理活动示例','<p><strong>考前压力调适工作坊</strong></p><p>通过小组练习了解压力管理方法。实际报名请查看本校心理中心公告。</p>');return;
+    case 'activities':state.screen='library';break;
     case 'medical':
       modal('专业就医指引','<p>可通过当地正规医院官网或官方挂号渠道查询精神心理相关门诊及就诊安排。若不确定挂哪个科室，可先联系医院导诊或本校心理中心。</p>');return;
     case 'save':{
@@ -2075,7 +2095,9 @@ document.addEventListener('click',event=>{
     state.featurePreview=openingFeaturePreview?{screen:state.screen,scrollY:window.scrollY}:null;
   }
   render();
-  if(openingFeaturePreview)window.scrollTo(0,0);
+  if(openingFeaturePreview||['features','library','activities','groupWorkshops','wellnessRooms','myActivities','myBookings'].includes(action)){
+    window.scrollTo(0,0);
+  }
 });
 async function loadLocalData(){
   if(!hasConsent||!localApp)return;
@@ -2133,7 +2155,7 @@ function persistProfile(changes){
 window.addEventListener('storage',event=>{
   if(!hasConsent||(event.key!==profileStorageKey&&event.key!==null))return;
   Object.assign(state,loadSavedProfile());
-  if(['mine','myRecords','myAssess','myBookings','myActivities','workshop','wellnessRooms','library','groupWorkshops'].includes(state.screen)){
+  if(['mine','myRecords','myAssess','myBookings','myActivities','wellnessRooms','library','groupWorkshops'].includes(state.screen)){
     if(dialog.open)dialog.close();
     render();
   }

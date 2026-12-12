@@ -7,6 +7,9 @@ from threading import Lock
 from uuid import uuid4
 
 
+LOCAL_TITLES = {"booking": "咨询意向（未提交）", "waitlist": "候补意向（未提交）"}
+
+
 class LocalServiceStore:
     def __init__(self, path, base_schedule):
         self.path = Path(path)
@@ -16,7 +19,12 @@ class LocalServiceStore:
     def _read(self):
         if not self.path.exists():
             return {"slots": [], "booking": None, "waitlist": None}
-        return json.loads(self.path.read_text(encoding="utf-8"))
+        data = json.loads(self.path.read_text(encoding="utf-8"))
+        for key, title in LOCAL_TITLES.items():
+            record = data.get(key)
+            if record and record.get("id", "").startswith("LOCAL-"):
+                record["title"] = title
+        return data
 
     def snapshot(self):
         with self.lock:
@@ -41,10 +49,10 @@ class LocalServiceStore:
                     raise ValueError("该时段已不可用，请重新选择。")
                 key = "waitlist" if slot["full"] else "booking"
                 if data[key] and data[key]["status"] != "cancelled":
-                    raise ValueError("已有一条有效记录，请先在「我的预约」查看。")
+                    raise ValueError("已保存一条本机意向，请先查看原有记录。")
                 data[key] = {
                     "id": "LOCAL-" + uuid4().hex[:8].upper(),
-                    "title": "候补请求（模拟）" if slot["full"] else "咨询预约（模拟）",
+                    "title": LOCAL_TITLES[key],
                     "status": "waiting" if slot["full"] else "booked",
                     "slot": slot,
                 }

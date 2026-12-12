@@ -104,6 +104,29 @@ test('cleared summary remains editable, saved archive survives', () => {
   }
 });
 
+test('campus links distinguish school services from local intentions and past events', () => {
+  const {run,click}=page();
+  for(const screen of ['features','groupWorkshops','myActivities','library','wellnessRooms','myBookings','schoolDirectory']){
+    run("state.screen='"+screen+"';render()");
+    const html=run('app.innerHTML');
+    assert.doesNotMatch(html,/虚构|演示|模拟|毕业选择工作坊|参考时段|选择此时段|报名成功|预约成功/);
+    if(['groupWorkshops','myActivities','library'].includes(screen)){
+      assert.match(html,/上海交通大学心理咨询中心.*当期通知报名/s);
+      assert.match(html,/写意曼陀罗之觉察情绪.*已结束.*href="https:\/\/mp\.weixin\.qq\.com\/s\/8KNVfuDrtZhoR7Q_5VxSMQ"/s);
+    }
+    if(['myBookings','schoolDirectory'].includes(screen)){
+      assert.match(html,/交我办.*心理咨询.*href="https:\/\/cps\.sjtu\.edu\.cn\/#\/student\/zixun"/s);
+    }
+    if(screen==='wellnessRooms'){
+      assert.match(html,/交我办.*心理中心前台.*sac\.sjtu\.edu\.cn.*不显示实时余量/s);
+      assert.equal((html.match(/data-action="bookRoom"/g)||[]).length,7);
+    }
+  }
+  click('join');
+  assert.match(run("document.querySelector('#dialogBody').innerHTML"),/仅在当前浏览器保存，不会向学校提交/);
+  assert.ok(run('!state.joined'));
+});
+
 test('local activity can be withdrawn and room and handoff appear together', async () => {
   const {run, click} = page();
   run("persistProfile({joined:true,roomBooking:{roomId:'letian',time:'周四'}});state.handoff={title:'人工协助意向',status:'pending'}");
@@ -146,7 +169,13 @@ test('questionnaire language and optional checklists follow the selected instrum
   assert.match(checklist,/<p lang="en">Read/);
   assert.match(checklist,/type="checkbox"/);
   assert.doesNotMatch(checklist,/required/);
-  assert.match(questions('ipip50'),/lang="zh-Hant">非常不貼切/);
+  const ipip=questions('ipip50')+run("Array.from({length:6},(_,i)=>{state.questionnaire.step=i+1;return questionnairePage()}).join('')");
+  assert.equal((ipip.match(/<legend>\d+\. <span lang="zh-CN">/g)||[]).length,50);
+  assert.equal((ipip.match(/lang="zh-CN">非常不贴切/g)||[]).length,50);
+  assert.match(ipip,/我是派对中的灵魂人物。/);
+  assert.match(ipip,/我总是充满想法。/);
+  assert.doesNotMatch(ipip,/zh-Hant|貼|對|會|覺|總|緒|壓|靈|鬱|難|說|間|責|語|當|們|想像/);
+  assert.equal(run("questionnaires.ipip50.dimensions[4]"),'智性／想象力');
   assert.match(questions('orvis'),/lang="en"/);
 });
 

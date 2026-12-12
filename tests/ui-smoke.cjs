@@ -131,6 +131,9 @@ async function inspect(browser, width, height, colorScheme, enlarged = false) {
   assert.equal(await consultToggle.getAttribute('aria-expanded'),'true',scenario+' consult expands on click');
   assert.equal(await page.locator('#schoolConsult').isVisible(),true,scenario+' consult panel visible');
   await check('home-consult');
+  const officialBooking='https://cps.sjtu.edu.cn/#/student/zixun';
+  const notice='https://mp.weixin.qq.com/s/8KNVfuDrtZhoR7Q_5VxSMQ';
+  assert.equal(await page.locator('#schoolConsult .school-consult-link').getAttribute('href'),officialBooking);
   if(width<=900){
     const panelBox=await page.locator('#schoolConsult').boundingBox();
     const chatBox=await page.locator('.chat-panel').boundingBox();
@@ -161,6 +164,7 @@ async function inspect(browser, width, height, colorScheme, enlarged = false) {
     assert.ok(Math.abs(gap)<2,scenario+' chevron outside select: '+gap);
   }
   assert.equal(await page.locator('#schoolFilterForm input[type=date]').getAttribute('aria-describedby'),'schoolDateHint');
+  assert.equal(await page.locator('.school-directory .school-consult-link').getAttribute('href'),officialBooking);
   await page.locator('#schoolFilterForm input[name=name]').fill('甲');
   await click('viewProfile');
   await check('profile');
@@ -175,11 +179,32 @@ async function inspect(browser, width, height, colorScheme, enlarged = false) {
   assert.equal(await page.locator(':focus').getAttribute('data-action'),'viewProfile');
   await click('features');
   await check('features');
+  assert.equal(await page.evaluate(()=>window.scrollY),0,scenario+' features starts at top');
   // UI-20: categories stay distinguishable without colour.
   const categories=await page.locator('.feature-resource-grid button').evaluateAll(cards=>cards.map(card=>
     [card.querySelector('.category')?.textContent,card.querySelector('.category svg path')?.getAttribute('d')]));
   assert.ok(categories.length>=4 && categories.every(([text,d])=>text&&d),scenario+' category icons');
   assert.equal(new Set(categories.map(([text])=>text)).size,new Set(categories.map(([,d])=>d)).size);
+  await click('groupWorkshops');
+  await check('group');
+  assert.equal(await page.evaluate(()=>window.scrollY),0,scenario+' recruitment notice starts at top');
+  assert.equal(await page.locator('.service .school-consult-link').getAttribute('href'),notice);
+  assert.match(await page.locator('.service').innerText(),/已结束/);
+  await click('features');
+  await click('wellnessRooms');
+  await check('rooms');
+  assert.equal(await page.locator('[data-action=bookRoom]').count(),7);
+  await click('bookRoom');
+  await check('room-intention');
+  await page.locator('select[name=weekday]').selectOption({label:'周三'});
+  await page.locator('input[name=time]').fill('19:00');
+  await page.locator('#confirmButton').click();
+  await click('bookingRecords');
+  assert.match(await page.locator('.service').innerText(),/期望时间 周三 19:00 .*未向学校提交/);
+  await click('cancelRoom');
+  await page.locator('#confirmButton').click();
+  await page.getByText('暂无意向。').waitFor();
+  await click('features');
   await page.locator('[data-action=openScienceArticle]').first().click();
   assert.ok((await page.locator('.science-copy footer a').boundingBox()).height>=44,scenario+' science source target');
   await click('features');
@@ -251,6 +276,8 @@ async function inspect(browser, width, height, colorScheme, enlarged = false) {
   assert.equal(await page.locator('.dock').count(),0);
   await openPage('http://localhost/guide/');
   await check('guide');
+  assert.equal(await page.locator('header a[target=_blank]').getAttribute('href'),officialBooking);
+  assert.equal(await page.locator('aside a[href^="https://mp.weixin.qq.com/"]').getAttribute('href'),notice);
   assert.equal(await page.locator('.vista svg').count(), 0, 'Minimalist guide omits lake scenery');
   assert.equal(await page.locator('.chips button').first().evaluate(el=>getComputedStyle(el).borderTopWidth),'1px');
   const question=page.locator('#question');

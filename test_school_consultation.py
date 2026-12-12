@@ -17,6 +17,8 @@ class SchoolConsultationTests(unittest.TestCase):
         self.assertFalse(result['live'])
         self.assertEqual(len(result['counselors']), 42)
         self.assertIn('非实时', result['reply'])
+        self.assertIn('进入学校预约平台', result['reply'])
+        self.assertIn('交我办', result['reply'])
         self.assertTrue(result['directory_complete'])
 
     def test_named_teacher_and_exact_time(self):
@@ -97,7 +99,13 @@ class SchoolConsultationTests(unittest.TestCase):
             store = LocalServiceStore(Path(tmp)/'records.json', lambda: slots)
             chosen = slots[0]['id']
             result = store.apply('book', {'slotId': chosen})
-            self.assertIn('模拟', result['booking']['title'])
+            self.assertEqual(result['booking']['title'], '咨询意向（未提交）')
+            result['booking']['title'] = '旧版预约标题'
+            store.path.write_text(json.dumps(result), encoding='utf-8')
+            self.assertEqual(store.snapshot()['booking']['title'], '咨询意向（未提交）')
+            slots[0]['full'] = True
+            waiting = store.apply('book', {'slotId': chosen})
+            self.assertEqual(waiting['waitlist']['title'], '候补意向（未提交）')
             store.apply('cancel', {'id': result['booking']['id']})
             slots.clear()
             with self.assertRaises(ValueError):

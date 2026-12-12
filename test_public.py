@@ -23,6 +23,16 @@ class PublicReleaseTests(unittest.TestCase):
                 self.assertIn(expected, r.json()["answer"])
         self.assertEqual(self.client.post("/api/guide", json={"question":" "}).status_code, 422)
 
+    def test_group_recruitment_points_to_notices_without_promising_a_place(self):
+        for question in ["团辅在哪里报名？", "工作坊还有名额吗？", "心理活动通知在哪看？"]:
+            data = self.client.post("/api/guide", json={"question": question}).json()
+            self.assertIn("当期通知", data["answer"])
+            self.assertNotIn("交我办", data["answer"])
+            self.assertIn("已结束", data["sources"][0]["title"])
+            self.assertEqual(data["sources"][0]["url"], "https://mp.weixin.qq.com/s/8KNVfuDrtZhoR7Q_5VxSMQ")
+        urgent = self.client.post("/api/guide", json={"question": "不想活了，能报名团辅吗？"})
+        self.assertEqual(urgent.json()["sources"], [])
+
     def test_site_specific_booking_and_urgent_priority(self):
         result = self.client.post("/api/guide", json={"question": "徐汇校区怎么预约？"})
         self.assertIn("交我办", result.json()["answer"])

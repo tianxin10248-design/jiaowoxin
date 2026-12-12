@@ -190,7 +190,7 @@ def query(text="", filters=None, now=None):
         lines.extend(data["booking_notes"])
     if len(matched) > len(shown):
         lines.append(f"共找到 {len(matched)} 位老师，以上展示前 {len(shown)} 位；完整资料请打开功能页查看，也可以继续提供姓名或关注主题缩小范围。")
-    lines.append("可进入「功能 → 咨询师资料与排班」，点击「到官网查看与预约」，由你在学校系统完成后续步骤；这里不会占用或提交名额。")
+    lines.append("可在「功能 → 咨询师资料与排班」点击「进入学校预约平台」，或在「交我办」搜索“心理咨询”办理。这里不会占用名额或替你提交预约。")
     return {**data, "counselors": matched, "filters": picked, "notice": notice,
             "reply": "\n".join(lines), "live": False, "checked_on": today.isoformat()}
 

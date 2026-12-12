@@ -9,9 +9,14 @@ SERVICES = {
     "title": "交大青年 · 心理咨询中心服务介绍",
     "url": "https://youth.sjtu.edu.cn/fw_xsbglj/3874.html",
 }
+GROUP_NOTICE = {
+    "title": "上海交通大学心理咨询中心 · 往期团辅招募（已结束）",
+    "url": "https://mp.weixin.qq.com/s/8KNVfuDrtZhoR7Q_5VxSMQ",
+}
 BOOK = "打开「交我办」App，搜索“心理咨询”，进入学校服务页面，按页面提示办理。学校也提供现场前台登记。"
 ANSWERS = {
     "booking": BOOK,
+    "groups": "在微信搜索公众号「上海交通大学心理咨询中心」，查看最新团辅招募。活动时间、地点和报名方式以当期通知为准。下方链接是往期通知，可在微信里点击文章顶部的公众号名称查找新活动。",
     "general_booking": "通用预约流程是打开「交我办」，搜索“心理咨询”，按学校页面提示办理。",
     "unverified": "现有校方公开资料没有说明你提到的具体条件或校区安排，请向心理中心确认。",
     "support": "适应大学生活、处理与同学的关系、应对学业压力，都是可以带去咨询的话题。你可以从最近的一件事说起。",
@@ -37,6 +42,8 @@ URGENT = re.compile(r"想死|不想活|活不下去|自杀|轻生|自残|伤害�
 def topics(question):
     if URGENT.search(question):
         return ["urgent"]
+    if re.search(r"团辅|团体(?:心理)?辅导|工作坊|心理活动|活动(?:报名|通知|招募)|报名.{0,8}活动", question):
+        return ["groups"]
     matches = [name for name, pattern in RULES if re.search(pattern, question)]
     if UNVERIFIED.search(question):
         # Never infer site-specific hours, eligibility or location from general guidance.
@@ -50,7 +57,7 @@ def answer(keys):
         return {"answer": "如果你现在可能伤害自己或已经受伤，请立即联系当地急救，或请身边可信任的人陪你去最近的急诊。这里无法代为呼救。", "sources": []}
     sources = []
     for key in keys:
-        source = SERVICES if key in {"support", "who"} else SOURCE
+        source = {"groups": GROUP_NOTICE, "support": SERVICES, "who": SERVICES}.get(key, SOURCE)
         if source not in sources:
             sources.append(source)
     return {"answer": "\n\n".join(ANSWERS[key] for key in keys), "sources": sources}
