@@ -4,31 +4,111 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-function page(fetch) {
+function makeStorage() {
+  const data=Object.create(null);
+  return Object.defineProperties(data,{
+    getItem:{value:k=>data[k]??null},setItem:{value:(k,v)=>{data[k]=v}},
+    removeItem:{value:k=>{delete data[k]}}
+  });
+}
+
+function page(fetch, localStorage=makeStorage()) {
   const html = fs.readFileSync(path.join(__dirname, '心理中心智能体交互原型.html'), 'utf8');
   const elements = new Map();
   const listeners = {};
   const document = {
     querySelector(id) {
-      if (!elements.has(id)) elements.set(id, {addEventListener(){}, replaceChildren(){},showModal(){this.open=true},close(){this.open=false},querySelector(){}});
+      if (!elements.has(id)) elements.set(id, {select(){},addEventListener(){}, replaceChildren(){},showModal(){this.open=true},close(){this.open=false},querySelector(){}});
       return elements.get(id);
     },
     getElementById(){},
     addEventListener(name, handler) { listeners[name] = handler; },
   };
-  const context = vm.createContext({document, FormData:class {}, location:{protocol:'http:'}, window:{scrollTo(){}},
+  const context = vm.createContext({document, FormData:class {get(){return elements.get('#historyName')?.value}},
+    crypto:require('node:crypto').webcrypto, localStorage, sessionStorage:makeStorage(),
+    location:{protocol:'http:'}, window:{scrollTo(){},addEventListener(){}},
     AbortController, setTimeout, clearTimeout, TextDecoder, fetch:(url,options)=>url==='/api/status'?new Promise(()=>{}):fetch(url,options)});
   const run = script => vm.runInContext(script, context);
   run(html.split('<script>')[1].split('</script>')[0]);
-  const click = action => listeners.click({target:{closest:()=>({dataset:{action}})}});
+  const click = (action,id) => listeners.click({target:{closest:()=>({dataset:{action,id}})}});
   click('acceptConsent');
   run('serviceReady=modelReady=true');
-  return {run, click};
+  return {run, click, confirm:()=>run('form.onsubmit({preventDefault(){}})')};
 }
 
 function stream(...events) {
   return new Response(events.map(event => JSON.stringify(event)).join('\n'));
 }
+
+test('history is temporary by default, saved chats can be renamed, resumed and deleted', async () => {
+  const storage=makeStorage(), sent=[];
+  const reply=async (url,options)=>{
+    sent.push(JSON.parse(options.body).turns);
+    return stream({type:'final',result:{reply:'测试回答',facts:[{text:'不保留的小结'}]}});
+  };
+  const first=page(reply,storage);
+  await first.run("sendToModel('第一段')");
+  const id=first.run('state.chatId');
+  assert.equal(first.run('chatHistory.size'),1);
+  assert.equal(page(reply,storage).run('chatHistory.size'),0);
+  first.click('chatHistory');
+  first.click('saveChat',id);
+  await first.confirm();
+  first.click('renameChat',id);
+  first.run("document.querySelector('#historyName').value='  复习计划  '");
+  await first.confirm();
+  first.click('newChat');
+  await first.run("sendToModel('另一段')");
+  assert.doesNotMatch(JSON.stringify(storage),/另一段|不保留的小结/);
+  const next=page(reply,storage);
+  next.click('chatHistory');
+  assert.equal(next.run('chatHistory.size'),1);
+  assert.match(next.run('app.innerHTML'),/复习计划/);
+  next.click('openChat',id);
+  await next.run("sendToModel('继续')");
+  assert.deepEqual(sent.at(-1).slice(1).map(m=>m.text),['第一段','测试回答','继续']);
+  next.click('chatHistory');
+  next.click('deleteChat',id);
+  await next.confirm();
+  assert.equal(next.run('state.messages.length'),1);
+  assert.equal(page(reply,storage).run('chatHistory.size'),0);
+});
+
+test('deleting a chat during streaming cancels only that request and cannot resurrect it',async ()=>{
+  let finish, signal;
+  const storage=makeStorage();
+  const {run,click,confirm}=page(async (url,options)=>{
+    if(!signal){
+      signal=options.signal;
+      return stream({type:'final',result:{reply:'已完成'}});
+    }
+    signal=options.signal;
+    return new Promise(resolve=>{finish=resolve});
+  },storage);
+  run("setConsent(true,true);state.archive.push('单独的小结')");
+  await run("sendToModel('已保存')");
+  const id=run('state.chatId');
+  const pending=run("sendToModel('生成中')");
+  assert.equal(Object.keys(storage).length,1);
+  assert.doesNotMatch(JSON.stringify(storage),/生成中|单独的小结/);
+  click('chatHistory');
+  click('deleteChat',id);
+  await confirm();
+  assert.ok(signal.aborted);
+  finish(stream({type:'final',result:{reply:'延迟的回复'}}));
+  await pending;
+  assert.ok(run('!state.controller.signal.aborted && state.archive.length===1 && state.messages.length===1 && !chatHistory.size'));
+  assert.equal(Object.keys(storage).length,0);
+});
+
+test('automatic save failure keeps a temporary copy and shows a warning',async ()=>{
+  const storage={setItem(){throw new Error('quota')}};
+  const {run}=page(async()=>stream({type:'final',result:{reply:'已完成'}}),storage);
+  run('setConsent(true,true)');
+  await run("sendToModel('临时提问')");
+  assert.ok(run("!chatHistory.get(state.chatId).saved && state.messages.at(-1).text==='已完成'"));
+  assert.match(run('state.historyError'),/本轮仅在本页保留/);
+});
 
 test('withdrawal aborts all three requests and isolates late results after re-consent', async () => {
   const requests = [];
