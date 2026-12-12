@@ -255,7 +255,7 @@ button.primary:hover:not(:disabled),.school-consult-link:hover {background:var(-
 .brand-mark {width:44px;height:44px;flex:none}
 .brand {font:750 1.45rem/1.3 var(--heading);letter-spacing:.04em}
 .bar small {display:block;font-size:.875rem;color:var(--muted)}
-.bar button {display:flex;align-items:center;gap:8px;font-size:.93rem;white-space:nowrap;color:var(--teal);background:color-mix(in srgb,var(--white) 78%,transparent);border-radius:30px;border-color:transparent;}
+.bar button {display:flex;align-items:center;gap:8px;font-size:.93rem;white-space:nowrap;color:var(--teal);background:var(--white);border-radius:30px;border-color:transparent;}
 .panel,dialog {border-radius:24px}
 body:has(.welcome) {background:var(--sky);min-height:100svh;position:relative;isolation:isolate}
 main:has(.welcome) {padding:0 clamp(24px,5vw,60px) 38px;max-width:1240px}
@@ -399,7 +399,21 @@ progress {accent-color:var(--teal);width:100%;display:block;margin:8px 0}
   .composer button {min-width:0;padding-inline:10px}
 }
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
-  .bar button,.dock {background:var(--white)}
+  .bar button,.dock {background:var(--white);backdrop-filter:none;-webkit-backdrop-filter:none}
+}
+/* UI-16: shared back controls, category icons and native selects with one linear chevron */
+.page-top > button,[data-action=closeProfile] {display:inline-flex;align-items:center;gap:6px}
+.category,.category-title {display:inline-flex;align-items:center;gap:6px}
+.category .icon,.category-title .icon,.personal-grid .service-heading .icon {color:var(--teal)}
+.school-filters label:has(select) {position:relative;align-self:start}
+.school-filters label:has(select)::after {content:"";position:absolute;right:18px;bottom:calc(1.625rem - 2px);width:7px;height:7px;border:solid var(--icon-secondary);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);pointer-events:none}
+.school-filters select {appearance:none;-webkit-appearance:none;padding-right:44px}
+.field-hint {display:block;margin-top:4px;font-size:.875rem;color:var(--muted)}
+/* UI-21: the phone tab bar may blur lightly; header help stays solid. */
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  @media (max-width:759px) and (prefers-reduced-transparency:no-preference) and (not (prefers-contrast:more)) {
+    .dock {background:color-mix(in srgb,var(--white) 90%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+  }
 }
 @media(prefers-color-scheme:dark) {
   :root {--control-border:#90b3b3;--notice-bg:#463522;--notice-text:#ffe1b0;--notice-border:#d5a565;
@@ -549,6 +563,12 @@ const paths={
   features:'M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z',
   mine:'M8 8a4 4 0 1 0 8 0 4 4 0 1 0-8 0ZM4 21a8 7 0 0 1 16 0',
   arrow:'M4 12h16m-7-7 7 7-7 7',
+  back:'M20 12H4m7-7-7 7 7 7',
+  clipboard:'M9 3h6v4H9ZM7 5H5v16h14V5h-2M9 13l2 2 4-4',
+  group:'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3 20a6 6 0 0 1 12 0M16 5a3 3 0 0 1 0 6m1.5 3a5 5 0 0 1 3.5 6',
+  door:'M6 21V4h12v17M3 21h18M14.5 12v1.5',
+  audio:'M4 16v-4a8 8 0 0 1 16 0v4M4 15h3v6H4ZM17 15h3v6h-3Z',
+  bookmark:'M6 3h12v18l-6-4-6 4Z',
   book:'M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1ZM12 6v14',
   heart:'M12 21C-6 10 7-3 12 6c5-9 18 4 0 15Z'
 };
@@ -609,7 +629,7 @@ function schoolProfiles(){
       <label>关注主题<select name="topic" aria-label="关注主题">${[['','全部主题'],['压力','学习与工作压力'],['关系','人际与亲密关系'],['情绪','情绪困扰'],['发展','未来与职业发展'],['适应','适应问题']].map(([v,l])=>option(v,l,schoolFilters.topic)).join('')}</select></label>
       <label>校区<select name="campus" aria-label="咨询校区">${[['','全部校区'],['闵行校区','闵行校区'],['徐汇校区','徐汇校区']].map(([v,l])=>option(v,l,schoolFilters.campus)).join('')}</select></label>
       <label>咨询方式<select name="mode" aria-label="咨询方式">${[['','全部方式'],['线上','线上'],['线下','线下']].map(([v,l])=>option(v,l,schoolFilters.mode)).join('')}</select></label>
-      <label>日期<input type="date" name="date" aria-label="咨询日期" value="${esc(schoolFilters.date||'')}"></label>
+      <label>日期<input type="date" name="date" aria-label="咨询日期" aria-describedby="schoolDateHint" value="${esc(schoolFilters.date||'')}"><small id="schoolDateHint" class="field-hint">按系统日期格式显示，删除日期即可清空。</small></label>
       <div class="row"><button type="submit" ${schoolLoading?'disabled':''}>筛选资料</button>${button('清除筛选','clearSchoolFilters')}</div>
     </form><p class="muted">方式或校区未核验的老师不会列入对应筛选结果。</p></details>
     <p class="muted">${esc(Object.values(schoolFilters).filter(Boolean).join(" · ")||"全部已收录资料")} · ${schoolData.counselors.length} 位</p>
@@ -619,7 +639,7 @@ function schoolProfiles(){
           <strong>${esc(teacher.name)}</strong><small>${esc(teacher.expertise)}</small>查看资料与排班
         </button>`).join('')||'<p class="empty">当前资料没有匹配结果，不代表学校无号。请清除筛选或查看官网完整名单。</p>'}</div>
       ${p?`<article class="school-profile" tabindex="-1" aria-labelledby="teacherName">
-      ${button('‹ 返回列表','closeProfile')}
+      ${button(icon('back')+'返回列表','closeProfile')}
       <h2 id="teacherName">${esc(p.name)}</h2>
       <p>快照日期：${esc(schoolData.observed_on||'未提供')} · ${schoolData.schedule_expired?'排班已过期':'参考排班，非实时'}</p>
       <p>${esc(p.intro)}</p><p>校区：${esc(p.campuses.join('、')||'待官网确认')}<br>咨询方式：${esc(p.modes.join('、')||'待官网确认')}</p>
@@ -1253,7 +1273,7 @@ function servicePage(){
     myRecords:['个人心理档案',archiveHint+archive()],
     myAssess:['我的测评',assessmentHistory()],
     myActivities:['我的活动',state.joined?'<div class="record"><h3>毕业选择工作坊</h3><p>周四 18:30–19:30 · '+localOnly+'</p>'+b('撤销报名意向','leaveWorkshop')+'</div>':'暂时没有活动意向。'],
-    myBookings:['本页意向',`<p>学校心理咨询预约记录请在官方平台查看。</p><a href="${esc(schoolConsultBookingUrl)}" target="_blank" rel="noopener noreferrer">进入学校预约平台</a>`+progress()+(state.roomBooking?'<div class="record"><h3>'+esc(campusRooms.find(room=>room.id===state.roomBooking.roomId).name)+'</h3><p>'+esc(state.roomBooking.time)+' · '+localOnly+'</p>'+b('取消本页记录','cancelRoom')+'</div>':'')],
+    myBookings:['本页意向',`<p>学校心理咨询预约记录请在官方平台查看。</p><div class="row"><a class="school-consult-link" href="${esc(schoolConsultBookingUrl)}" target="_blank" rel="noopener noreferrer">进入学校预约平台</a></div>`+progress()+(state.roomBooking?'<div class="record"><h3>'+esc(campusRooms.find(room=>room.id===state.roomBooking.roomId).name)+'</h3><p>'+esc(state.roomBooking.time)+' · '+localOnly+'</p>'+b('取消本页记录','cancelRoom')+'</div>':'')],
     library:['活动与资源',resourceLibrary()],
     groupWorkshops:['团辅活动','<h2>近期活动</h2>'+activityPreview()],
     wellnessRooms:['功能室时段',wellnessRoomSchedule()],
@@ -1277,7 +1297,7 @@ function servicePage(){
     ['assessment','questionnaire','assessmentResult'].includes(state.screen)?'service-assessment':
     state.screen==='mine'?'personal-page':
     ['myRecords','myAssess','myActivities','myBookings'].includes(state.screen)?'service-status':'';
-  return `<div class="service ${pageClass}"><div class="page-top${bookingPage?' booking-page-top':''}">${['features','mine'].includes(state.screen)?'':b('‹ 返回',inProfile?'closeProfile':backAction)}<h1>${title}</h1>${bookingPage?b('查看本页意向','bookingRecords'):''}</div>${state.screen==='mine'?body:`<section class="panel pad">${body}</section>`}</div>`;
+  return `<div class="service ${pageClass}"><div class="page-top${bookingPage?' booking-page-top':''}">${['features','mine'].includes(state.screen)?'':b(icon('back')+'返回',inProfile?'closeProfile':backAction)}<h1>${title}</h1>${bookingPage?b('查看本页意向','bookingRecords'):''}</div>${state.screen==='mine'?body:`<section class="panel pad">${body}</section>`}</div>`;
 }
 function personalOverview(){
   const latestSummary=state.archive[0];
@@ -1303,7 +1323,7 @@ function personalOverview(){
   ];
   const cards=items.map(([title,action,preview,emptyTitle,emptyDetail])=>{
     const [previewTitle,previewDetail]=preview||[emptyTitle,emptyDetail];
-    return button(`<strong class="service-heading">${icon(({myRecords:'book',myAssess:'features',myActivities:'heart',myBookings:'mine'})[action])} ${title}</strong>
+    return button(`<strong class="service-heading">${icon(({myRecords:'book',myAssess:'clipboard',myActivities:'group',myBookings:'bookmark'})[action])} ${title}</strong>
       <span class="personal-preview${preview?'':' empty-preview'}"><strong>${esc(previewTitle)}</strong>
       <small>${esc(previewDetail)}</small></span>`,action);
   }).join('');
@@ -1327,6 +1347,8 @@ function activityPreview(){
   return '<div class="record"><h3>'+featuredWorkshop.title+'</h3><p>'+featuredWorkshop.time+' · 团体辅导</p>'+
     button('查看活动','workshop')+'</div>';
 }
+const categoryIcons={'团辅活动':'group','功能室时段':'door','放松音频':'audio','心理科普':'book','咨询准备':'chat'};
+const categoryLabel=kind=>`<small class="category">${icon(categoryIcons[kind])}${esc(kind)}</small>`;
 function featureOverview(){
   const services=[
     {kind:'团辅活动',title:featuredWorkshop.title,detail:featuredWorkshop.time+' · '+(state.joined?localOnly:'团体辅导'),action:'workshop'},
@@ -1338,11 +1360,11 @@ function featureOverview(){
   }));
   const entries=services.flatMap((service,index)=>[service,guides[index]].filter(Boolean));
   const cards=entries.map(entry=>button(
-    '<small>'+esc(entry.kind)+'</small><strong>'+esc(entry.title)+'</strong><span>'+esc(entry.detail)+'</span>',
+    categoryLabel(entry.kind)+'<strong>'+esc(entry.title)+'</strong><span>'+esc(entry.detail)+'</span>',
     entry.action,{id:entry.id}
   )).join('');
   return `<div class="service-list feature-primary">
-      ${button(icon('book')+'<strong class="service-heading">心理测评</strong><small>填写问卷并查看结果</small>','assessment')}
+      ${button(icon('clipboard')+'<strong class="service-heading">心理测评</strong><small>填写问卷并查看结果</small>','assessment')}
       ${button(icon('mine')+'<strong class="service-heading">咨询师资料与排班</strong><small>查看老师介绍、参考排班与官方预约入口</small>','schoolConsult')}
     </div>
     <section class="feature-resources" aria-labelledby="featureResourcesTitle">
@@ -1398,9 +1420,9 @@ const scienceArticles=[
 ];
 function scienceLibrary(){
   return '<div class="service-list resource-grid">'+scienceArticles.map(article=>
-    button('<small>'+esc(article.topic)+'</small><strong>'+esc(article.title)+'</strong><small>'+esc(article.description)+'</small>',
+    button(categoryLabel('心理科普')+'<strong>'+esc(article.title)+'</strong><small>'+esc(article.topic)+' · '+esc(article.description)+'</small>',
       'openScienceArticle',{id:article.id})
-  ).join('')+button('<small>咨询准备</small><strong>为第一次咨询做准备</strong>','article')+'</div>';
+  ).join('')+button(categoryLabel('咨询准备')+'<strong>为第一次咨询做准备</strong>','article')+'</div>';
 }
 function scienceDetail(){
   const article=scienceArticles.find(entry=>entry.id===state.scienceArticle);
@@ -1419,7 +1441,7 @@ function resourceLibrary(){
     ['心理科普','了解校园咨询与日常心理知识','psychoEducation']
   ];
   return '<div class="service-list resource-grid">'+channels.map(([title,description,id])=>
-    button('<strong>'+title+'</strong><small>'+description+'</small>',id)).join('')+'</div><h2>近期活动</h2>'+activityPreview();
+    button('<strong class="category-title">'+icon(categoryIcons[title])+title+'</strong><small>'+description+'</small>',id)).join('')+'</div><h2>近期活动</h2>'+activityPreview();
 }
 let relaxUrl='';
 function playRelax(){

@@ -66,6 +66,16 @@ async function inspect(browser, width, height, colorScheme, enlarged = false) {
   await click('reviewConsent');
   await click('acceptConsent');
   await check('home');
+  // UI-21: header help is always solid; the phone tab bar may blur unless contrast is raised.
+  const urgentBg=await page.locator('.bar [data-action=urgent]').evaluate(el=>getComputedStyle(el).backgroundColor);
+  assert.doesNotMatch(urgentBg,/rgba\(.*,\s*0?\.\d+\)|transparent/,scenario+' header help background '+urgentBg);
+  if(width<=759){
+    const dockFilter=()=>page.locator('.dock').evaluate(el=>getComputedStyle(el).backdropFilter);
+    assert.match(await dockFilter(),/blur/,scenario+' dock blur');
+    await page.emulateMedia({contrast:'more'});
+    assert.equal(await dockFilter(),'none',scenario+' dock solid with more contrast');
+    await page.emulateMedia({contrast:null});
+  }
   if(width===1280){
     for(const selector of ['.composer button','.chat-actions button','.school-consult-link']){
       const box=await page.locator(selector).first().boundingBox();
@@ -78,9 +88,21 @@ async function inspect(browser, width, height, colorScheme, enlarged = false) {
   }
   await click('schoolConsult');
   await page.locator('[data-action=viewProfile]').first().waitFor();
+  // UI-16: native selects share one linear chevron; the date field explains its format.
+  for(const select of await page.locator('#schoolFilterForm select').all()){
+    assert.equal(await select.evaluate(el=>getComputedStyle(el).appearance),'none');
+    assert.equal(await select.evaluate(el=>getComputedStyle(el.parentElement,'::after').borderRightStyle),'solid');
+    // The chevron is anchored to the label's bottom edge, so the select must end there.
+    const gap=await select.evaluate(el=>el.parentElement.getBoundingClientRect().bottom-el.getBoundingClientRect().bottom);
+    assert.ok(Math.abs(gap)<2,scenario+' chevron outside select: '+gap);
+  }
+  assert.equal(await page.locator('#schoolFilterForm input[type=date]').getAttribute('aria-describedby'),'schoolDateHint');
   await page.locator('#schoolFilterForm input[name=name]').fill('甲');
   await click('viewProfile');
   await check('profile');
+  const back=page.locator('[data-action=closeProfile]');
+  assert.equal(await back.locator('svg.icon').count(),1);
+  assert.equal((await back.innerText()).trim(),'返回列表');
   assert.equal(await page.locator('.profile-links').isVisible(),width>900);
   assert.match(await page.locator('.school-profile').innerText(),/排班已过期/);
   await click('closeProfile');
@@ -88,6 +110,11 @@ async function inspect(browser, width, height, colorScheme, enlarged = false) {
   assert.equal(await page.locator(':focus').getAttribute('data-action'),'viewProfile');
   await click('features');
   await check('features');
+  // UI-20: categories stay distinguishable without colour.
+  const categories=await page.locator('.feature-resource-grid button').evaluateAll(cards=>cards.map(card=>
+    [card.querySelector('.category')?.textContent,card.querySelector('.category svg path')?.getAttribute('d')]));
+  assert.ok(categories.length>=4 && categories.every(([text,d])=>text&&d),scenario+' category icons');
+  assert.equal(new Set(categories.map(([text])=>text)).size,new Set(categories.map(([,d])=>d)).size);
   await click('assessment');
   await check('assessment');
   if(width===390){
@@ -108,6 +135,9 @@ async function inspect(browser, width, height, colorScheme, enlarged = false) {
   }
   await click('mine');
   await check('mine');
+  const recordIcons=await page.locator('.personal-grid .service-heading svg path').evaluateAll(paths=>paths.map(p=>p.getAttribute('d')));
+  assert.equal(new Set(recordIcons).size,4,'distinct record icons');
+  assert.equal(await page.locator('[data-action=privacyConsent] svg').count(),1);
   if(width<=759){
     const privacy=page.locator('[data-action=privacyConsent]');
     await privacy.evaluate(el=>el.scrollIntoView({block:'end'}));
@@ -119,6 +149,7 @@ async function inspect(browser, width, height, colorScheme, enlarged = false) {
   assert.equal(await page.locator('.dock').count(),0);
   await openPage('http://localhost/guide/');
   await check('guide');
+  assert.equal(await page.locator('.chips button').first().evaluate(el=>getComputedStyle(el).borderTopWidth),'1px');
   const question=page.locator('#question');
   const initial=(await question.boundingBox()).height;
   await question.fill('提问\n'.repeat(18));

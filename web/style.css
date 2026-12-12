@@ -36,6 +36,8 @@ button:hover:enabled {background:var(--soft)}
 button:active:enabled {filter:brightness(.91)}
 .primary,.primary:hover:enabled {background:var(--teal);color:var(--on-accent);font-weight:600;min-width:94px}
 .chips {border-top:1px solid var(--line);margin-top:20px;padding-top:20px;display:flex;gap:8px;flex-wrap:wrap;font-size:.92rem}
+.chips button {border:1px solid var(--control-border)}
+.chips button:hover:enabled {border-color:var(--border-hover)}
 #result:not(:empty) {margin-top:22px;padding:18px;background:var(--soft);border-radius:16px}
 #result p {white-space:pre-line;margin:8px 0}
 #result a {font-size:.9rem}
