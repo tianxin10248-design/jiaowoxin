@@ -1,0 +1,321 @@
+// Campus-only boundary around the original student UI. No browser storage or credential in the URL.
+(() => {
+  'use strict';
+  const app=document.querySelector('#app');
+  const header=document.querySelector('.site-header');
+  const bar=header.querySelector('.bar');
+  const helpButton=bar.querySelector('[data-action=urgent]');
+  helpButton.id='spaceHelp';
+  const actions=document.createElement('div');
+  actions.id='spaceActions';
+  actions.hidden=true;
+  actions.innerHTML='<span id="spacePreview" hidden>预览 · 仅用虚构数据</span>'+
+    '<a href="/account">账号与隐私</a><button type="button" id="spaceExit" data-action="logout">退出</button>';
+  bar.append(actions);
+  const status=document.createElement('div');
+  status.id='spaceStatus';
+  status.innerHTML='<span id="spaceSaving" role="status" hidden>正在保存到账号，请稍候…</span>'+
+    '<div id="spaceClock" hidden><span role="status"></span> <time></time> <button type="button" hidden>继续使用</button></div>';
+  header.append(status);
+  const savingNote=status.querySelector('#spaceSaving');
+  const clock=status.querySelector('#spaceClock');
+  const renew=clock.querySelector('button');
+  const exit=actions.querySelector('#spaceExit');
+  const cover=document.createElement('section');
+  cover.id='spaceCover';
+  cover.innerHTML='<p role="status"></p><div class="row" hidden><a href="/">返回登录入口</a>'+
+    '<a href="/account">管理账号</a><button type="button">重新核实</button></div>';
+  app.before(cover);
+  cover.querySelector('button').onclick=()=>location.reload();
+
+  // A connection or identity check is never needed to open the help dialog.
+  const help=document.createElement('dialog');
+  help.id='spaceSupport';
+  help.setAttribute('aria-labelledby','spaceHelpTitle');
+  help.innerHTML='<h2 id="spaceHelpTitle">人工求助方式</h2>'+
+    '<a class="hotline-link" href="tel:12356">全国统一心理援助热线 12356</a>'+
+    '<a class="hotline-link" href="tel:021962525">上海市心理热线 021-962525</a>'+
+    '<a class="hotline-link" id="spaceSchool" hidden rel="noopener noreferrer">学校求助渠道</a>'+
+    '<p>如有紧迫人身危险，请立即联系当地紧急服务。</p>'+
+    '<a class="hotline-link" href="tel:120">中国大陆医疗急救 120</a><button type="button">返回</button>';
+  document.body.append(help);
+  helpButton.onclick=event=>{event.stopPropagation();help.showModal()};
+  help.querySelector('button').onclick=()=>help.close();
+  function helpLink(value){
+    if(!value)return;
+    try{
+      const u=new URL(value);
+      if(!(u.protocol==='https:'&&!u.username&&!u.password)&&!/^tel:\+?\d[\d-]{2,25}$/.test(value))return;
+      const link=help.querySelector('#spaceSchool');
+      link.href=u.href;
+      link.hidden=false;
+      if(u.protocol==='https:')link.target='_blank';
+    }catch{}
+  }
+
+  const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('jwx-campus'):null;
+  const lifetime=new AbortController();
+  let session=null, campus=null, records=null, transient=null;
+  let ended=false, ready=false, exiting=false, hidden=document.hidden;
+  let revision=0, dirty=false, saving=false, deadline=0, nextCheck=0, checkId=0;
+  const closed='当前会话或授权已失效，原页面已清空。请重新登录或确认授权。';
+  const changed='记录已在其他页面更新。请重新核实以读取最新内容，本页未保存的修改不会覆盖它。';
+  const offline='无法确认当前会话，已清空个人内容。恢复网络后请重新核实。人工求助仍可使用。';
+  const saveFailed='未能确认保存结果，已停止继续写入。请重新核实账号里的记录，不会自动重发。';
+  const timer=setInterval(tick,1000);
+
+  function shield(message,finished=false){
+    app.hidden=true;
+    app.inert=true;
+    if(document.querySelector('#dialog')?.open)document.querySelector('#dialog').close();
+    cover.querySelector('p').textContent=message;
+    cover.querySelector('.row').hidden=!finished;
+    cover.hidden=false;
+    actions.hidden=true;
+    status.hidden=true;
+  }
+  function reveal(){
+    if(ended||hidden||exiting||!ready||document.hidden)return;
+    if(Date.now()>=deadline)return stop(closed);
+    cover.hidden=true;
+    actions.hidden=false;
+    status.hidden=false;
+    app.hidden=false;
+    app.inert=saving;
+  }
+  function stop(message){
+    if(ended)return;
+    ended=true;
+    ++checkId;
+    shield(message,true);
+    clearInterval(timer);
+    lifetime.abort();
+    channel?.close();
+    saving=false;
+    dirty=false;
+    try{campus?.clear?.();}finally{
+      app.replaceChildren();
+      for(const store of [records,transient]){
+        if(store)for(const key of Object.keys(store))delete store[key];
+      }
+      session=campus=records=transient=null;
+      document.body.removeAttribute('data-saving');
+    }
+  }
+
+  function memory(seed,onEdit){
+    const store=Object.assign(Object.create(null),seed);
+    return Object.defineProperties(store,{
+      getItem:{value:key=>store[key]??null},
+      setItem:{value(key,value){
+        if(ended||exiting)throw Error(closed);
+        if(store[key]===String(value))return;
+        store[key]=String(value);
+        onEdit?.();
+      }},
+      removeItem:{value(key){
+        if(ended||exiting)throw Error(closed);
+        if(!Object.hasOwn(store,key))return;
+        delete store[key];
+        onEdit?.();
+      }}
+    });
+  }
+
+  async function request(url,options={}){
+    if(ended||exiting&&url!=='/auth/logout')throw Error(closed);
+    if(deadline&&Date.now()>=deadline){stop(closed);throw Error(closed);}
+    const endpoint=new URL(url,location.origin);
+    if(endpoint.origin!==location.origin||endpoint.username||endpoint.password)throw Error('不允许跨站请求。');
+    const headers=new Headers(options.headers);
+    if(session)headers.set('X-Workspace',session.binding);
+    if((options.method||'GET').toUpperCase()!=='GET'){
+      if(!session)throw Error(closed);
+      headers.set('X-CSRF-Token',session.csrf);
+    }
+    const signals=[lifetime.signal,options.signal,AbortSignal.timeout(
+      ['/api/chat/stream','/api/assessment/explain'].includes(url)?130000:15000
+    )].filter(Boolean);
+    const response=await fetch(endpoint.href,{...options,headers,credentials:'same-origin',cache:'no-store',
+      mode:'same-origin',redirect:'error',signal:AbortSignal.any(signals)});
+    if(ended)throw Error(closed);
+    if(response.status===403&&!session?.model&&url==='/api/chat/stream'){
+      // A local urgent check can reject an ordinary message when model consent is off.
+      // Preserve the student's draft only for a still-valid, unchanged account.
+      await verify(true);
+      if(ended)throw Error(closed);
+    }else if(response.status===401||response.status===403){
+      stop(closed);
+      throw Error(closed);
+    }
+    return response;
+  }
+
+  async function json(path,body){
+    const response=await request(path,body===undefined?{}:{
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
+    });
+    if(!response.ok)throw Object.assign(Error(),{status:response.status});
+    const value=await response.json();
+    if(ended)throw Error(closed);
+    return value;
+  }
+
+  // Coalesce synchronous writes (e.g. clear all conversations) into one conditional save.
+  // Every later batch starts only after the server acknowledges its predecessor.
+  function scheduleSave(){
+    dirty=true;
+    if(saving)return;
+    saving=true;
+    savingNote.hidden=false;
+    app.inert=true;
+    document.body.dataset.saving='';
+    queueMicrotask(flush);
+  }
+  async function flush(){
+    try{
+      while(!ended&&dirty){
+        dirty=false;
+        const saved=await json('/api/records',{revision,data:records});
+        if(saved.revision!==revision+1)throw Error();
+        revision=saved.revision;
+        channel?.postMessage('records');
+      }
+    }catch(e){
+      stop(e.status===409?changed:saveFailed);
+    }finally{
+      saving=false;
+      savingNote.hidden=true;
+      document.body.removeAttribute('data-saving');
+      if(!ended&&cover.hidden)app.inert=false;
+    }
+  }
+
+  function accept(info,since){
+    if(!info.authenticated||info.domain!=='student'||!info.core||!info.binding||!info.csrf||
+       ![info.now,info.absolute,info.idle,info.expires].every(Number.isFinite)||
+       (session&&['binding','model','modelAvailable','guides','csrf'].some(k=>session[k]!==info[k]))){
+      stop(closed);
+      return false;
+    }
+    session=info;
+    deadline=since+1000*(Math.min(info.absolute,info.idle,info.expires)-info.now);
+    nextCheck=Date.now()+20000;
+    tick();
+    return !ended;
+  }
+
+  async function verify(mask=false){
+    if(!ready||ended||exiting)return;
+    if(mask)shield('正在核对登录状态与记录…');
+    const id=++checkId, base=revision, started=Date.now();
+    nextCheck=started+20000;
+    try{
+      const data=await json('/api/session');
+      if(id!==checkId||ended||exiting)return;
+      if(!accept(data,started))return;
+      if(!saving&&base===revision&&data.revision!==revision)return stop(changed);
+      reveal();
+    }catch{
+      if(id===checkId&&!exiting)stop(offline);
+    }
+  }
+
+  function tick(){
+    if(!session||ended||exiting)return;
+    const left=Math.ceil((deadline-Date.now())/1000);
+    if(left<=0)return stop('会话已到期，临时内容已清空。请重新登录。');
+    if(!hidden&&Date.now()>=nextCheck)void verify();
+    // Renewal cannot postpone an absolute cutoff or an imminent eligibility cutoff.
+    const cutoff=Math.min(session.absolute,session.warning||Infinity);
+    const absolute=cutoff<=session.idle||session.expires<session.idle||cutoff-session.expires+left<=300;
+    const near=left<=300;
+    clock.hidden=!near&&!session.warning;
+    if(clock.hidden)return;
+    const label=near?(absolute?'本次会话不可续期，请及时保存当前小结或完成操作。':'即将因空闲退出。'):
+      '校方资格同步暂时中断，本次会话最早可能在 '+new Date(session.warning*1000).toLocaleTimeString('zh-CN')+' 结束。';
+    const text=clock.querySelector('span');
+    if(text.textContent!==label)text.textContent=label;
+    clock.querySelector('time').textContent=near?Math.floor(left/60)+':'+String(left%60).padStart(2,'0'):'';
+    renew.hidden=!near||absolute;
+  }
+
+  renew.onclick=async()=>{
+    if(ended||exiting||renew.hidden||renew.disabled)return;
+    renew.disabled=true;
+    try{
+      await json('/api/renew',{});
+      await verify();
+    }catch{stop('未能确认续期，请重新核实登录状态。');}
+    finally{renew.disabled=false;}
+  };
+  exit.onclick=async event=>{
+    event.stopPropagation();
+    if(ended||saving||exiting||!ready)return;
+    exiting=true;
+    shield('正在退出…');
+    try{
+      const {redirect}=await json('/auth/logout',{});
+      const target=new URL(redirect);
+      const local=session.preview&&target.hostname==='127.0.0.1'&&target.port===location.port&&target.protocol==='http:';
+      if(target.username||target.password||target.origin!==session.loginOrigin||(!local&&target.protocol!=='https:'))throw Error();
+      channel?.postMessage('reset');
+      stop('已退出交我心，正在确认学校登录状态。');
+      location.replace(target.href);
+    }catch{stop('未能确认退出结果。请恢复网络后重新核实账号，并再次退出。');}
+  };
+  document.addEventListener('click',event=>{
+    if(saving&&event.target.closest('a[href="/account"],#spaceExit')){
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      savingNote.focus();
+    }
+  },true);
+  window.addEventListener('beforeunload',event=>{
+    if(!saving)return;
+    event.preventDefault();
+    event.returnValue='';
+  });
+  function conceal(){
+    hidden=true;
+    if(!ended&&!exiting)shield('个人内容已遮挡。');
+  }
+  function restore(){
+    hidden=document.hidden;
+    if(!hidden&&!ended)void verify(true);
+  }
+  window.addEventListener('pagehide',e=>{
+    conceal();
+    if(!e.persisted&&!exiting)stop(closed);
+  });
+  window.addEventListener('pageshow',e=>{if(e.persisted)restore()});
+  document.addEventListener('visibilitychange',()=>document.hidden?conceal():restore());
+  window.addEventListener('offline',()=>stop(saving?saveFailed:offline));
+  if(channel)channel.onmessage=e=>{
+    if(e.data==='reset'||e.data==='records')void verify(true);
+  };
+
+  async function start(){
+    shield('正在核对登录状态与记录…');
+    try{
+      let since=Date.now();
+      const identity=await json('/api/session');
+      helpLink(identity.hotline);
+      if(!accept(identity,since))return;
+      const snapshot=await json('/api/records');
+      since=Date.now();
+      if(!accept(await json('/api/session'),since))return;
+      if(!Number.isSafeInteger(snapshot.revision)||session.revision!==snapshot.revision)return stop(changed);
+      revision=snapshot.revision;
+      records=memory(snapshot.data,scheduleSave);
+      transient=memory({'jiaowoxin-informed-consent-v6':'accepted'});
+      const {model,modelAvailable,guides,preview,view}=session;
+      campus={model,modelAvailable,guides,preview,view};
+      actions.querySelector('#spacePreview').hidden=!preview;
+      boot(records,transient,request,campus);
+      ready=true;
+      reveal();
+    }catch{stop(offline);}
+  }
+  void start();
+})();

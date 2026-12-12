@@ -533,9 +533,11 @@ test('backup contains opted-in entries only and restores in one confirmed merge'
   a.run(`const privateChat=chatId();
     changeProfile({joined:true,roomBooking:{roomId:'letian',time:'周六'}});
     updateRecord('summary',{uid:chatId(),chatId:privateChat,savedAt:1234,concern:'仅小结',sources:[[1]],nextStep:'散步',nextStepHelpful:true});
-    updateRecord('checkin',{uid:chatId(),savedAt:4500,mood:4,note:'随记',emotions:['平静']});
+    updateRecord('checkin',{uid:chatId(),savedAt:4500,mood:4,note:'随记',happyMoment:'同伴留了一张便签',emotions:['平静']});
     updateRecord('assessment',{uid:chatId(),savedAt:4000,...scoreQuestionnaire({id:'gad7',answers:Array(7).fill(1),difficulty:0})});`);
   const text=a.run('JSON.stringify(makeProfileBackup())');
+  assert.equal(JSON.parse(text).version,2);
+  assert.equal(JSON.parse(text).checkins[0].happyMoment,'同伴留了一张便签');
   assert.ok(!text.includes(a.run('privateChat')));
   assert.doesNotMatch(text,/chatId|sources|answers|messages|roomBooking|joined/);
   const store=makeStorage(),b=page(undefined,store);
@@ -551,6 +553,7 @@ test('backup contains opted-in entries only and restores in one confirmed merge'
   assert.ok(fresh.run("state.joined && !state.roomBooking && state.archive[0].nextStepHelpful && !state.archive[0].chatId"));
   assert.equal(fresh.run('state.assessmentHistory[0].totals[0]'),7);
   assert.equal(fresh.run('state.checkins[0].note'),'随记');
+  assert.equal(fresh.run('state.checkins[0].happyMoment'),'同伴留了一张便签');
   const before=store.jiaowoxin_student_profile_v1;
   await read();
   assert.match(b.run("document.querySelector('#dialogBody').innerHTML"),/重复 3 条/);
@@ -562,13 +565,45 @@ test('backup contains opted-in entries only and restores in one confirmed merge'
   assert.equal(fresh.run("state.checkins[0].note"),'本机修改');
 });
 
+test('v1 backups migrate only after exact validation and v2 conflicts never overwrite local moments',()=>{
+  const store=makeStorage(), first=page(undefined,store);
+  const v1={format:'jiaowoxin-profile',version:1,exportedAt:5000,archive:[],assessmentHistory:[],
+    checkins:[{uid:'a'.repeat(32),savedAt:4100,updatedAt:4200,mood:2,note:'旧随记',emotions:[],tags:[]}]};
+  const decode=file=>'decodeBackup('+JSON.stringify(JSON.stringify(file))+')';
+  const plan=file=>'planBackupImport('+decode(file)+')';
+  const record=v1.checkins[0];
+  assert.throws(()=>first.run(decode({...v1,checkins:[{...record,happyMoment:'旧版不应含新字段'}]})));
+  assert.throws(()=>first.run(decode({...v1,checkins:[{...record,note:undefined}]})));
+  first.run('mergeBackup('+plan(v1)+')');
+  const {run}=page(undefined,store);
+  assert.equal(run('state.checkins[0].happyMoment'),'');
+  assert.equal(run('state.checkins[0].note'),'旧随记');
+  assert.equal(run(plan(v1)).repeated,1);
+  const v2=JSON.parse(run('JSON.stringify(makeProfileBackup())'));
+  assert.deepEqual(v2.checkins[0],{...record,happyMoment:''});
+  assert.equal(run(plan(v2)).repeated,1);
+  v2.checkins[0].happyMoment='好'.repeat(120);
+  assert.equal(run(decode(v2)).checkins[0].happyMoment.length,120);
+  v2.checkins[0].happyMoment='  备份里的开心时刻  ';
+  assert.equal(run(decode(v2)).checkins[0].happyMoment,'备份里的开心时刻');
+  run('changeProfile({checkins:[{...state.checkins[0],happyMoment:"本机的开心时刻"}]})');
+  for(const file of [v1,v2]){
+    const result=run(plan(file));
+    assert.equal(result.conflicts,1);
+    assert.equal(result.added+result.repeated,0);
+    run('mergeBackup('+plan(file)+')');
+    assert.equal(run('state.checkins[0].happyMoment'),'本机的开心时刻');
+  }
+});
+
 test('invalid backups fail as a whole and stale reads never show a preview',async()=>{
   const {run,click}=page();
   click('myRecords');
   run("updateRecord('checkin',{uid:chatId(),savedAt:Date.now(),mood:2,note:'随记'})");
   const original=run('state.profileRaw');
   for(const edit of [
-    'f.version=2','f.checkins[0].mood=0','f.checkins[0].chatId=chatId()','f.checkins[0].tags=[123]',
+    'f.version=3','f.checkins[0].mood=0','f.checkins[0].chatId=chatId()','f.checkins[0].tags=[123]',
+    'f.checkins[0].happyMoment=7','f.checkins[0].happyMoment="长".repeat(121)',
     'f.assessmentHistory.push({id:"phq9"})','f.checkins.push(f.checkins[0])','f.checkins[0].savedAt=-1',
     'f.archive=undefined','f.joined=true'
   ])assert.throws(()=>run('(()=>{const f=makeProfileBackup();'+edit+';decodeBackup(JSON.stringify(f));})()'));

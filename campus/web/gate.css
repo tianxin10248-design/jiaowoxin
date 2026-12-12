@@ -1,0 +1,123 @@
+/* Campus gateway. No third-party images, scripts or fonts. */
+:root {
+  color-scheme:light dark;
+  --paper:#f7f7f5; --surface:#fff; --ink:#1c2b29; --muted:#52635f;
+  --teal:#165e58; --tint:#eaf2ef; --line:#dfe7e2; --edge:#b8c9c3;
+  --on:#fff; --notice:#724a1d; --cream:#f9f1df; --danger:#982f28;
+}
+* {box-sizing:border-box}
+html {scroll-padding-top:10rem}
+body {
+  margin:0; color:var(--ink); background:var(--paper);
+  font:1rem/1.65 ui-sans-serif,-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Microsoft YaHei",sans-serif;
+  overflow-wrap:anywhere; -webkit-font-smoothing:antialiased;
+}
+#gate {max-width:1200px; min-height:100vh; min-height:100svh; margin:auto; padding:0 clamp(18px,4vw,52px); display:flex; flex-direction:column}
+header,footer,.check,.buttons,.brand,.support,#timer {display:flex; align-items:center; gap:12px}
+header,footer {justify-content:space-between; flex-wrap:wrap}
+header {position:sticky; top:0; z-index:2; background:var(--paper); min-height:76px; padding:12px 0}
+.brand {font-size:1.35rem; font-weight:650; line-height:1.4; letter-spacing:-.02em}
+.brand svg {width:42px; flex:none}
+small,.check small {display:block; font-weight:400; font-size:.875rem; color:var(--muted); letter-spacing:0; line-height:1.55}
+.brand small {font-size:.825rem}
+.icon {width:1.15em; height:1.15em; flex:none; vertical-align:-.22em}
+button,a {color:var(--teal); cursor:pointer; touch-action:manipulation}
+button {
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  font:inherit; font-weight:550; font-size:.96rem; min-height:44px; line-height:1.45;
+  border:1px solid var(--edge); border-radius:13px; background:var(--surface); padding:9px 16px;
+}
+button:disabled {opacity:.6; cursor:default}
+button:hover:not(:disabled) {border-color:var(--teal); background:var(--tint)}
+a,.text {text-underline-offset:.22em; font-size:.94rem}
+a {font-weight:500}
+.buttons>a,footer a {display:inline-flex; align-items:center; gap:6px; min-height:44px}
+a:hover,.text:hover:not(:disabled) {text-decoration:underline}
+button.text,button.text:hover:not(:disabled) {border:none; background:transparent; padding-inline:0}
+button.help {color:var(--ink); border-radius:999px; font-size:.9rem; font-weight:500}
+.help .icon {color:var(--teal)}
+button.primary {color:var(--on); border-color:var(--teal); background:var(--teal)}
+button.primary:hover:not(:disabled) {background:var(--teal); filter:brightness(.93)}
+.danger,.danger:hover:not(:disabled) {color:var(--danger)}
+:focus-visible {outline:3px solid var(--teal); outline-offset:3px}
+h1:focus {outline:none}
+#content {flex:1; display:flex; flex-direction:column; justify-content:center; padding:clamp(14px,4vh,52px) 0}
+.welcome {display:grid; grid-template-columns:1.15fr 1fr; gap:clamp(28px,8vw,110px); align-items:center}
+.copy h1 {font-size:clamp(2.3rem,4.45vw,3.55rem); font-weight:650; line-height:1.27; letter-spacing:-.035em; text-wrap:balance}
+.copy p {font-size:clamp(1rem,1.5vw,1.12rem); max-width:23em; line-height:1.85; margin:22px 0 0}
+.card,dialog {background:var(--surface); border:1px solid var(--line); border-radius:24px; padding:clamp(24px,3.4vw,42px); color:inherit}
+.card {width:100%; min-width:0; box-shadow:0 8px 32px #19372706}
+.consent,.account {max-width:700px; margin:0 auto}
+h1,h2,h3,p {margin:0}
+h1,.login h2 {font-size:clamp(1.5rem,3vw,1.85rem); line-height:1.36; font-weight:620; letter-spacing:-.025em}
+h2 {font-size:1.18rem; line-height:1.5; font-weight:600}
+h3 {font-size:1.05rem; font-weight:600; margin-top:20px}
+p {font-size:.955rem; color:var(--muted); margin:10px 0 0}
+.login p {margin-bottom:18px}
+.login > small,.account section > button {margin-top:12px}
+.check {align-items:flex-start; padding:14px 16px; background:var(--tint); border-radius:14px; cursor:pointer; margin-top:16px; font-size:.96rem; font-weight:550}
+.check input {margin:3px 0 0; width:19px; height:19px; accent-color:var(--teal); flex:none; cursor:pointer}
+.check:has(input:disabled) {cursor:default}
+.check small {margin-top:3px}
+.wide {width:100%}
+.login .primary {margin-top:24px; min-height:50px; font-size:1.025rem}
+.login .text {margin:6px 0 -12px}
+.buttons {flex-wrap:wrap; gap:8px 14px; margin-top:18px}
+.consent h2,.account section {border-top:1px solid var(--line); margin-top:24px; padding-top:20px}
+.consent h2 small {display:inline; color:var(--teal)}
+.consent .buttons+.buttons {margin:6px 0 -12px; gap:20px}
+.account section > small {margin-top:12px}
+dialog {max-height:85svh; width:min(510px,calc(100vw - 32px)); padding:clamp(20px,3vw,30px)}
+dialog::backdrop {background:#15262375}
+dialog small {margin-top:10px}
+dialog .buttons {justify-content:flex-end}
+.support {padding:12px 14px; border-radius:12px; background:var(--tint); font-weight:600}
+#timer {position:sticky; top:76px; flex-wrap:wrap; justify-content:center; z-index:1; background:var(--cream); color:var(--notice); font-size:.925rem; padding:8px 10px; border-radius:12px}
+#timer[hidden] {display:none}
+#timer time {font-variant-numeric:tabular-nums; font-weight:600}
+.status,.loading {text-align:center}
+.status p:not(:empty) {margin:0 auto 18px; background:var(--tint); color:var(--teal); padding:12px; border-radius:14px; max-width:700px}
+.status p:empty {margin:0}
+.status #error:not(:empty) {background:var(--cream); color:var(--notice)}
+.preview {text-wrap:balance;margin-bottom:18px; color:var(--notice)}
+footer {padding:12px 0 max(18px,env(safe-area-inset-bottom)); border-top:1px solid var(--line)}
+footer .buttons {margin:0; gap:22px}
+footer a {text-decoration:none}
+footer small .icon {margin-right:4px}
+@media (max-width:800px) {
+  .welcome {display:flex; flex-direction:column; align-items:stretch; gap:24px}
+  .welcome,.status {max-width:540px; width:100%; margin:auto}
+  .status {margin:0 auto}
+  .welcome {margin-block:0}
+  .copy h1 {font-size:clamp(1.875rem,6.8vw,2.5rem)}
+  .copy p {font-size:1rem; margin-top:12px; max-width:unset}
+  header {min-height:64px}
+  #timer {top:68px}
+  footer {justify-content:center; gap:2px}
+  footer small {text-align:center; font-size:.81rem}
+}
+@media (max-width:540px) {
+  .brand {font-size:1.16rem; gap:8px}
+  .brand svg {width:34px}
+  .brand small {display:none}
+  .help {padding-inline:13px}
+  .card {border-radius:20px; padding:22px 19px}
+  .login .primary {margin-top:18px}
+  .check {padding:12px; gap:9px}
+  .account .buttons button,.consent .buttons:first-of-type button {flex:1 1 100%}
+  #content {padding-block:16px 26px}
+  #timer {gap:5px; font-size:.86rem}
+  .preview {font-size:.81rem}
+}
+@media (max-width:355px) {
+  #gate {padding-inline:12px}
+  .brand {font-size:1rem}
+  .help {padding-inline:10px}
+  .card {padding:19px 15px}
+  .copy h1 {font-size:1.67rem}
+  .copy p {font-size:.925rem}
+}
+@media(prefers-color-scheme:dark) {
+  :root {--paper:#16191a; --surface:#202324; --teal:#80c9bf; --on:#092b27; --ink:#f0f3f2; --muted:#c2cbc8; --line:#384440; --edge:#647872; --tint:#233834; --danger:#ffac9a; --notice:#f8d89f; --cream:#382e20}
+}
+@media print {#gate,dialog {display:none!important}}
