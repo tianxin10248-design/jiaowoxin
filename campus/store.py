@@ -178,6 +178,12 @@ class Store:
                           (ctx["id"], ctx["generation"])).fetchone():
             raise PermissionError
 
+    def revision(self, db, ctx):
+        self.require_owner(db, ctx)
+        row = db.execute("SELECT revision FROM vault.personal WHERE owner=? AND generation=?",
+                         (ctx["id"], ctx["generation"])).fetchone()
+        return row[0] if row else 0
+
     def get_records(self, db, ctx):
         self.require_owner(db, ctx)
         row = db.execute("SELECT * FROM vault.personal WHERE owner=? AND generation=?",
@@ -190,11 +196,9 @@ class Store:
         return {"revision": row["revision"], "data": json.loads(raw)}
 
     def put_records(self, db, ctx, revision, data):
-        self.require_owner(db, ctx)
-        owner = ctx["id"], ctx["generation"]
-        row = db.execute("SELECT revision FROM vault.personal WHERE owner=? AND generation=?", owner).fetchone()
-        if (row[0] if row else 0) != revision:
+        if self.revision(db, ctx) != revision:
             return False
+        owner = ctx["id"], ctx["generation"]
         nonce = os.urandom(12)
         key = bytes.fromhex(self.mac("archive", list(owner)))
         binding = packed([*owner, revision + 1]).encode()

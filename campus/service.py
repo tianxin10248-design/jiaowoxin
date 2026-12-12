@@ -16,7 +16,7 @@ from urllib.parse import urlsplit
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, FileResponse
 
-from . import business, governance, records, sync
+from . import business, governance, records, review, review_api, sync
 from .store import Store, random_id
 from .oidc import OIDC
 
@@ -172,7 +172,7 @@ class Campus:
         require(self.allowed(ctx))
         if model:
             require(self.allowed(ctx, True), 403, "远程对话已关闭，可在账号与隐私中重新开启。")
-        chat = req.url.path.startswith("/api/chat")
+        chat = req.url.path.startswith("/api/chat") or req.url.path == "/api/review/generate"
         self.limit(req, ctx, "chat" if chat else "api", 20 if chat else 120)
         def guard():
             with self.store.tx() as db:
@@ -188,6 +188,7 @@ class Campus:
         sync.install(app, store)
         install_auth(app, self)
         business.install(app, self.access)
+        review_api.install(app, self, body)
 
         @app.exception_handler(HTTPException)
         async def denied(req, error):
@@ -271,9 +272,11 @@ class Campus:
                     if source.count("<script>") != 1 or source.count("</script>") != 1:
                         raise RuntimeError
                     bootstrap = ('<link rel="stylesheet" href="/assets/space.css">'
+                                 '<link rel="stylesheet" href="/assets/review.css">'
                                  f'<script nonce="{request.state.nonce}">function boot(localStorage,sessionStorage,fetch,campus){{\n')
                     return HTMLResponse(source.replace("<script>", bootstrap).replace(
-                        "</script>", '\n}</script><script defer src="/assets/space.js"></script>'))
+                        "</script>", '\n}</script><script defer src="/assets/review.js"></script>'
+                        '<script defer src="/assets/space.js"></script>'))
             name = "console" if page == "/console" else "gate"
             return HTMLResponse(f"""<!doctype html><html lang="zh-CN"><meta charset="utf-8">
               <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -283,7 +286,7 @@ class Campus:
 
         @app.get("/assets/{name}")
         def asset(name: str):
-            require(name in {n + suffix for n in ("console", "gate", "space") for suffix in (".js", ".css")},
+            require(name in {n + suffix for n in ("console", "gate", "space", "review") for suffix in (".js", ".css")},
                     404, "文件不存在。")
             return FileResponse(SITE / name)
 
@@ -321,7 +324,9 @@ class Campus:
                 model = self.allowed(ctx, True)
                 result.update(shared=bool(ctx["shared"]), binding=self.binding(ctx), core=core, model=model,
                               hasCoreConsent=bool(ctx["core"]),
-                              modelAvailable=self.enabled(), guides=model and self.enabled() and os.getenv("JWX_CAMPUS_AI_GUIDES")=="1",
+                              modelAvailable=self.enabled(),
+                              reviewAvailable=model and review_api.enabled(self),
+                              guides=model and self.enabled() and os.getenv("JWX_CAMPUS_AI_GUIDES")=="1",
                               version=self.cfg.core_version, modelVersion=self.cfg.model_version,
                               role=ctx["role"], expires=min(ctx["idle"],ctx["absolute"]), idle=ctx["idle"],
                               absolute=ctx["absolute"], warning=ctx["warning"], withdrawn=bool(ctx["withdrawn"]),
@@ -334,9 +339,7 @@ class Campus:
                            created,reason,hold_until,review FROM jobs WHERE owner=?
                            ORDER BY (status='done'),generation DESC LIMIT 20""", (now,ctx["id"]))]
                     if core:
-                        revision = db.execute("SELECT revision FROM vault.personal WHERE owner=? AND generation=?",
-                                              (ctx["id"],ctx["generation"])).fetchone()
-                        result["revision"] = revision[0] if revision else 0
+                        result["revision"] = store.revision(db, ctx)
                 return result
 
         @app.get("/api/records")
@@ -354,11 +357,16 @@ class Campus:
             with store.tx() as db:
                 ctx = self.current(db, request)
                 require(ctx and self.allowed(ctx) and same(request.headers.get("x-workspace"), self.binding(ctx)))
+                snapshot = store.get_records(db, ctx)
                 if not write:
-                    return store.get_records(db, ctx)
+                    return review.public_snapshot(snapshot)
+                saved = review.carry_reviews(snapshot["data"], data["data"])
                 require(store.put_records(db, ctx, data["revision"], data["data"]), 409,
                         "记录已在其他页面更改，请重新加载。")
-                return {"revision":data["revision"]+1}
+                result = {"revision":data["revision"]+1}
+                if review.KEY in snapshot["data"]:
+                    result["reviews"] = saved
+                return result
 
         @app.post("/api/consent")
         @app.post("/api/model")
