@@ -9,7 +9,8 @@
 body {margin:0;color:var(--ink);background:var(--paper);font:1rem/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
 .wrap {width:min(1100px,calc(100% - 56px));margin:auto}
 .top,.toolbar,.brand {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.top {min-height:72px;padding-block:12px}
+header {border-bottom:1px solid var(--line)}
+.top {min-height:64px;padding-block:10px}
 .brand {font-size:1.35rem;font-weight:700;letter-spacing:-.01em;color:var(--ink);text-decoration:none}
 .brand-mark {width:40px;height:40px}
 .top a:not(.brand) {background:var(--white);border:1px solid var(--control-border);border-radius:999px;font-size:.9rem;text-decoration:none;padding:8px 16px;font-weight:600}
@@ -23,6 +24,7 @@ h3 {font-size:1.075rem}
 .intro,small,aside p,textarea::placeholder {color:var(--muted)}
 .layout {display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);align-items:start;gap:24px;padding-bottom:48px}
 section,aside {background:var(--white);border:1px solid var(--line);border-radius:22px;padding:clamp(20px,2.8vw,28px)}
+aside {background:transparent}
 aside p {border-top:1px solid var(--line);padding-top:18px;font-size:.94rem}
 ol {list-style:none;padding:0;counter-reset:steps;margin:0 0 22px}
 li {position:relative;padding-left:42px;margin:0 0 18px}

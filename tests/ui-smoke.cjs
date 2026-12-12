@@ -77,6 +77,11 @@ async function inspect(browser, width, height, colorScheme, enlarged = false) {
     await page.emulateMedia({contrast:'more'});
     assert.equal(await dockFilter(),'none',scenario+' dock solid with more contrast');
     await page.emulateMedia({contrast:null});
+  } else {
+    const brandBox=await page.locator('.brand-lockup').boundingBox();
+    const dockBox=await page.locator('.dock').boundingBox();
+    const helpBox=await page.locator('.bar [data-action=urgent]').boundingBox();
+    assert.ok(brandBox.x+brandBox.width<=dockBox.x && dockBox.x+dockBox.width<=helpBox.x,scenario+' desktop header nav overlap');
   }
   if(width===1280){
     for(const selector of ['.composer button','.chat-actions button','.school-consult-link']){

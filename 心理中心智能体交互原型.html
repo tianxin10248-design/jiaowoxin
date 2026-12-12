@@ -102,7 +102,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 12px clamp(20px, 4vw, 40px) 4
 .school-slot { background: var(--paper); padding: 9px; border-radius: 6px; }
 .school-booking-notes { border-top: 1px solid var(--line); padding-top: 12px; }
 .school-consult-reply { display: block; margin-top: 8px; white-space: normal; }
-.chat-panel { overflow: hidden; }
+.chat-panel { overflow: hidden; display: flex; flex-direction: column; }
 .chat-title, .chat-bottom, .timeline { padding-inline: clamp(13px, 2.25vw, 23px); }
 .chat-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-block: 13px; border-bottom: 1px solid var(--line); }
 .chat-title h2 { font-size:1.075rem; }
@@ -124,11 +124,12 @@ main { max-width: 1180px; margin: 0 auto; padding: 12px clamp(20px, 4vw, 40px) 4
 .composer button { min-width: 66px; }
 .chat-meta { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 7px 12px; margin-top: 8px; }
 .chat-actions { display: flex; flex-wrap: wrap; gap: 5px; }
-.chat-actions button { border-color: transparent; background: transparent; font-size:0.875rem; padding: 4px 7px; }
-.chat-actions button:hover:not(:disabled) { border-color: var(--border-hover); background: var(--soft); }
+.chat-actions button { border-color: transparent; background: transparent; color: var(--muted); font-size:0.875rem; padding: 4px 10px; border-radius: 999px; }
+.chat-actions button:hover:not(:disabled) { border-color: transparent; background: var(--soft); color: var(--teal); }
 #chatKeyboardHint { font-size:0.875rem; }
-.quick-replies { margin: 0 0 9px; }
-.quick-replies button { background: var(--soft); font-size:0.875rem; }
+.quick-replies { margin: 0 0 10px; }
+.quick-replies button { background: var(--white); border-color: var(--line); color: var(--ink); border-radius: 999px; font-size:0.875rem; padding: 6px 14px; }
+.quick-replies button:hover:not(:disabled) { background: var(--soft); border-color: var(--border-hover); color: var(--teal); }
 .guide > .row:first-child { margin-bottom: 10px; }
 .service { max-width: 100%; }
 .service-reading, .service-assessment { max-width: 900px; }
@@ -249,7 +250,12 @@ button.primary,.school-consult-link {color:var(--on-accent);border-radius:14px}
 button.primary:hover:not(:disabled),.school-consult-link:hover {background:var(--teal);filter:brightness(.93)}
 :focus-visible {outline:3px solid var(--focus-ring);outline-offset:3px}
 .icon {height:1.25em;width:1.25em;flex:none;vertical-align:-.25em}
-.site-header {color:var(--ink);background:transparent;position:relative;z-index:1}
+.site-header {color:var(--ink);background:transparent;position:relative;z-index:10}
+body:not(:has(.welcome)) .site-header {position:sticky;top:0;background:var(--paper);border-bottom:1px solid var(--line)}
+body:not(:has(.welcome)) .bar {min-height:62px;padding-block:8px}
+body:not(:has(.welcome)) .bar small {display:none}
+body:not(:has(.welcome)) .brand-mark {width:34px;height:34px}
+body:not(:has(.welcome)) .brand {font-size:1.2rem}
 .bar {flex-wrap:wrap;min-height:68px;max-width:1180px;padding-inline:clamp(20px,4vw,40px)}
 .brand-lockup {gap:10px}
 .brand-mark {width:40px;height:40px;flex:none}
@@ -276,28 +282,35 @@ main:has(.welcome) {padding:0 clamp(20px,4vw,40px) 38px;max-width:1180px}
 .consent-actions button:not(.primary) {background:var(--paper);color:var(--muted);border-color:var(--control-border);flex:1 1 10rem}
 .help-note {font-size:.875rem;color:var(--muted);text-align:center;margin:8px 0 0}
 .help-note button {padding:0;background:none;border:0;text-decoration:underline;text-underline-offset:3px}
-.dock {width:fit-content;border:1px solid var(--line);padding:4px;background:var(--white);margin:0 auto 16px;border-radius:999px;}
-.dock button {display:flex;align-items:center;justify-content:center;gap:7px;min-width:98px;padding:7px 14px;font-size:.94rem}
+.dock {width:fit-content;border:1px solid var(--line);padding:3px;background:var(--white);margin:0 auto 16px;border-radius:999px;}
+.dock button {display:flex;align-items:center;justify-content:center;gap:7px;min-width:92px;padding:6px 14px;font-size:.92rem}
 .dock button[aria-pressed=true] {color:var(--teal);background:var(--soft);border:0}
+@media(min-width:760px) {
+  .dock {position:fixed;top:5px;left:50%;transform:translateX(-50%);z-index:11;margin:0}
+  main:not(:has(.welcome)) {padding-top:20px}
+  .chat-panel {min-height:clamp(460px,calc(100dvh - 156px),700px)}
+  .timeline {flex:1 1 auto;height:auto;max-height:none;min-height:200px}
+}
 .home-intro {background:transparent;border:none;padding:0 2px 14px;margin-bottom:0}
-.home-intro h1 {font-size:clamp(1.45rem,2.1vw,1.85rem);letter-spacing:-.02em;font-weight:650}
+.home-intro h1 {font-size:clamp(1.45rem,2.1vw,1.8rem);letter-spacing:-.02em;font-weight:650}
 .home-layout {gap:24px}
-.chat-title h2,.school-consult h2 {display:flex;align-items:center;gap:8px;font-size:1.075rem;font-weight:600}
+.chat-title h2 {display:flex;align-items:center;gap:8px;font-size:.95rem;font-weight:600;color:var(--muted)}
+.school-consult h2 {display:flex;align-items:center;gap:8px;font-size:1.05rem;font-weight:600}
 .chat-title .icon,.school-consult .icon,.feature-primary .icon {color:var(--teal)}
-.chat-title {border-bottom:1px solid var(--line);padding-block:14px}
+.chat-title {border-bottom:1px solid var(--line);padding-block:12px}
 .chat-bottom {border:0;padding-block:12px 16px}
 .timeline {background:var(--white);height:clamp(220px,calc(100dvh - 460px),520px);padding-block:16px 8px}
 .msg {border:0;background:transparent;border-radius:0;padding:4px 2px 10px;max-width:min(100%,66ch);margin-bottom:8px}
 .msg.student {background:var(--soft);border-radius:20px 20px 6px 20px;padding:11px 16px;max-width:min(82%,520px);margin-bottom:14px}
 .msg small {font-weight:500;margin-bottom:4px}
 .msg small,.chat-actions button,#chatKeyboardHint,.feature-resource-grid small,.feature-resource-grid span,.service-list small {font-size:.875rem}
-.composer {border:1px solid var(--control-border);border-radius:24px;background:var(--paper);padding:8px 8px 8px 14px;align-items:end}
-.composer:focus-within {outline:3px solid var(--focus-ring);outline-offset:2px}
+.composer {border:1px solid var(--control-border);border-radius:22px;background:var(--paper);padding:8px 8px 8px 14px;align-items:end;transition:background-color .15s,border-color .15s}
+.composer:focus-within {background:var(--white);border-color:var(--teal);outline:3px solid var(--focus-ring);outline-offset:2px}
 .composer textarea {background:none;border:none;outline:0;min-height:44px;padding:8px 4px}
 .composer button {border-radius:999px;min-width:72px;padding:8px 18px}
 textarea, .school-filters input,.school-filters select {background:var(--white);font:inherit;color:var(--ink)}
 textarea::placeholder {color:var(--muted)}
-.school-consult {max-height:none;overflow:visible;padding:22px}
+.school-consult {max-height:none;overflow:visible;padding:22px;background:transparent;border:1px solid var(--line)}
 .school-consult-actions {margin-bottom:18px;border-bottom:1px solid var(--line);padding-bottom:16px}
 .school-consult-actions a {display:inline-flex;align-items:center;min-height:44px}
 .school-consult-link {justify-content:center;width:100%}
@@ -369,8 +382,8 @@ input[type=radio],input[type=checkbox] {width:20px;height:20px;flex:none}
 .school-filters :is(input,select) {height:3.25rem}
 #schoolData {margin-top:16px}
 .profile-links {display:grid;gap:10px;min-width:0}
-.profile-links button[aria-pressed=true] {box-shadow:inset 4px 0 var(--teal)}
-.profile-links button {text-align:left;padding:14px}
+.profile-links button[aria-pressed=true] {background:var(--soft);border-color:var(--teal)}
+.profile-links button {text-align:left;padding:14px 16px;background:var(--white);border-color:var(--line);border-radius:14px}
 .profile-links small {display:block;color:var(--muted)}
 .school-profile {scroll-margin-top:16px;position:sticky;top:16px;max-height:85dvh;overflow:auto}
 .questionnaire legend {max-width:100%;overflow-wrap:anywhere}
