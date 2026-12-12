@@ -649,6 +649,124 @@ progress::-moz-progress-bar {background:var(--teal);border-radius:999px}
   .memo-output {border-top:1px solid var(--line);padding-top:12px}
   .memo-actions button {flex:1 1 7.25rem;padding-inline:6px}
 }
+.profile-insights {min-width:0;font-size:.9375rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.profile-insights section+section {margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.profile-insights h3,.profile-insights summary strong {font-size:1rem;font-weight:600}
+.profile-insights>small,.profile-insights section>small {display:block;margin-top:7px}
+.context-chart {display:grid;gap:10px;margin:10px 0}
+.context-row {display:grid;grid-template-columns:minmax(0,1.8fr) repeat(3,minmax(0,1fr));gap:5px 4px;align-items:center}
+.context-row>:not(:first-child) {text-align:right}
+.context-row i {display:inline-block;vertical-align:.06em;width:.52rem;height:.52rem;border-radius:50%;margin-right:4px;background:var(--mood-color)}
+.context-row svg {grid-column:1/-1;display:block;width:100%;height:6px;border-radius:4px;overflow:hidden}
+.context-row rect {fill:var(--mood-color)}
+.scale-comparison {margin-top:12px}
+.scale-comparison>small {display:block;margin:2px 0 6px}
+.scale-series {display:grid;grid-template-columns:1fr auto minmax(48px,24%);align-items:center;gap:8px;min-height:38px}
+.scale-series strong {font-weight:600}
+.scale-series svg {display:block;width:100%;max-width:96px;justify-self:end;color:var(--teal)}
+#helpfulActions summary {min-height:44px;line-height:1.5;padding:10px 0;cursor:pointer;color:var(--teal)}
+#helpfulActions summary small {margin-left:8px}
+#helpfulActions ul {list-style:none;margin:0;padding:0;max-height:19rem;overflow:auto}
+#helpfulActions li {border-top:1px solid var(--line);padding:10px 4px 4px}
+#helpfulActions li span {white-space:pre-wrap}
+#helpfulActions button {padding:6px 8px;min-height:44px;border:0;color:var(--teal);font-size:.875rem}
+.backup-panel .row {margin-block:12px}
+.backup-panel p {font-size:.925rem;color:var(--muted)}
+/* V2 archive, with a persistent, one-tap cover for saved records. */
+.service.archive-page {max-width:1060px}
+.service.archive-page>.panel {padding:clamp(16px,2.8vw,32px);border-radius:22px}
+.page-top:has(#profileMask) {position:sticky;top:62px;z-index:5;background:var(--paper);padding:10px 0;margin:-8px 0 6px}
+#profileMask {margin-left:auto;color:var(--teal);border:1px solid var(--line);min-height:42px;padding-inline:14px}
+#profileMask[aria-pressed=true] {background:var(--teal);color:var(--on-accent)}
+.masked-view {display:grid;justify-items:center;gap:10px;padding:clamp(42px,10vw,100px) 10px;text-align:center}
+.masked-view .icon {width:48px;height:48px;color:var(--teal);padding:11px;background:var(--soft);border-radius:50%}
+.masked-view p {margin:0;max-width:27em;color:var(--muted);font-size:.9375rem}
+.archive-page .record-toolbar {gap:10px}
+.archive-page .record-toolbar>.row button {font-size:.94rem;min-height:44px;border-radius:13px;padding-inline:15px}
+.archive-page .record-toolbar button:not(.primary) {border:1px solid var(--line)}
+.archive-page [data-action=toggleBackup] {margin-left:auto}
+.archive-page .record-toolbar button:hover {border-color:var(--teal)}
+.archive-page .profile-hint {font-size:.86rem}
+.record-toolbar .backup-panel {background:var(--paper);border-radius:14px;padding:16px}
+.backup-panel button {min-height:44px}
+.profile-overview {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,76px);position:relative;align-items:start;
+  border-block:1px solid var(--line);margin-top:22px;padding-block:24px}
+.profile-overview::before {content:"";position:absolute;top:24px;bottom:24px;left:50%;border-left:1px solid var(--line)}
+#moodCalendar {min-width:0;scroll-margin-top:156px}
+#timelineHeading,.archive-page .profile-entry,#careCard {scroll-margin-top:158px}
+#timelineHeading:focus {outline:none}
+.month-switch {display:flex;align-items:center;gap:4px}
+.month-switch h2 {margin:0 auto 0 0;font-weight:600;font-size:clamp(1.08rem,2vw,1.32rem)}
+.month-switch button {height:42px;min-width:42px;border:0;border-radius:12px;padding:5px;color:var(--teal);font-size:.9rem}
+.month-switch [data-action=calendarToday] {background:var(--soft);padding-inline:11px}
+.month-switch button:disabled {opacity:.32}
+.month-caption {font-size:.875rem;color:var(--muted);margin:1px 0 13px}
+.month-grid {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px 0;justify-items:stretch;align-items:center;text-align:center;font-size:.93rem;font-variant-numeric:tabular-nums}
+.month-grid>span {font-size:.8rem;color:var(--muted);padding:4px 0 6px}
+.month-grid button {border:none;padding:0;min-height:44px;width:100%;min-width:0;display:grid;place-items:center;border-radius:12px;background:transparent;color:var(--ink)}
+.month-grid button:hover:not(:disabled) {background:var(--soft)}
+.month-grid button:disabled {color:var(--muted);opacity:.6}
+.day-value {display:grid;place-items:center;width:35px;height:35px;position:relative;border-radius:50%;line-height:1;font-size:.94rem}
+.day-value[class*="mood-"] {background:var(--mood-color);color:#152321;font-weight:600}
+.month-grid button[aria-current=date] .day-value {font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.month-grid button[aria-pressed=true] .day-value {outline:2px solid var(--teal);outline-offset:2px;font-weight:700}
+.has-entry {display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 2px var(--white)}
+.day-value .has-entry {position:absolute;bottom:1px;right:0}
+.month-guide {display:block;margin-top:9px}
+.month-legend {display:flex;gap:5px 13px;flex-wrap:wrap;font-size:.81rem;margin-top:14px;color:var(--muted)}
+.month-legend span {display:inline-flex;align-items:center;gap:5px}
+.month-legend .mood-dot {width:10px;height:10px}
+#careCard {margin:18px 0 2px;padding:16px 20px 18px;border-radius:16px;background:var(--soft)}
+#careCard h3 {color:var(--teal);margin:0}
+#careCard p {margin:4px 0 13px;max-width:53em;font-size:.96rem}
+#careCard button {border:1px solid var(--line);font-size:.895rem;min-height:44px;padding:6px 12px}
+#careCard [data-action=dismissCare] {background:transparent;border:0;color:var(--muted)}
+#careCard small {display:block;margin-top:8px}
+.day-filter {border-radius:99px;border:0;min-height:40px;display:inline-flex;gap:6px;align-items:center;color:var(--teal);background:var(--soft);font-size:.875rem}
+.archive-page .record-title {margin:23px 0 11px}
+.archive-page .record-filters select {border-color:var(--line)}
+.archive-page .record-filters button {min-height:42px}
+.timeline-pages {display:flex;align-items:center;justify-content:center;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.timeline-pages button {min-height:44px;padding-inline:12px;font-size:.875rem}
+.archive-page .profile-entry summary:focus-visible {outline-offset:1px}
+.archive-page .record-bottom {margin-top:1px}
+@media(max-width:899px){
+  .profile-overview {grid-template-columns:minmax(0,1fr);gap:18px;padding-block:18px}
+  .profile-overview::before {display:none}
+  .profile-insights {border-top:1px solid var(--line);padding-top:18px}
+  #moodCalendar {max-width:540px;width:100%;justify-self:center}
+}
+@media(max-width:660px){
+  .page-top:has(#profileMask) {gap:6px}
+  .page-top:has(#profileMask) h1 {font-size:1.25rem}
+  .page-top:has(#profileMask)>button {padding:5px 9px;gap:3px;min-height:44px}
+  .archive-page .record-toolbar>.row {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .archive-page .record-toolbar>.row button {padding-inline:5px;font-size:.875rem;gap:4px;width:100%}
+  .archive-page [data-action=toggleBackup] {grid-column:span 2;margin:0}
+  .archive-page .record-filters button {padding-inline:8px}
+  #careCard {padding:12px}
+  #careCard button {padding-inline:9px}
+  .month-grid {row-gap:2px}
+  .day-value {width:32px;height:32px}
+  .month-switch button {min-width:38px}
+}
+@media(max-width:400px){
+  .page-top:has(#profileMask) #profileMask {padding:7px 10px}
+  #profileMask {font-size:.84rem}
+  .day-value {width:28px;height:28px}
+  .month-switch {gap:1px}
+  .month-switch button {min-width:33px;padding-inline:4px}
+  .archive-page .record-filters .row {gap:1px}
+  .archive-page .record-filters button {padding-inline:5px;font-size:.815rem}
+  .archive-page .record-toolbar>.row button {font-size:.84rem}
+  .month-legend {gap:5px 10px}
+}
+@media(max-width:359px){
+  #profileMask span {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .archive-page .record-toolbar>.row {display:flex}
+  .page-top:has(#profileMask) h1 {font-size:1.1rem}
+}
+@media print {.page-top:has(#profileMask) {display:none!important}}
 @page consultationMemo {size:A4 portrait;margin:17mm}
 @media print {
   body:has(#memoBuilder) {page:consultationMemo;background:white;color:black}
@@ -706,6 +824,7 @@ const initial=()=>({
   controller:new AbortController(),chatController:null,chatId:null,historyFrom:"home",historyError:"",
   screen:'home',joined:false,panel:'summary',messages:[{who:'助手',text:'你好，我是交我心。你可以提问或说说最近的困扰；想了解服务，也可以打开新手教程。'}],
   fields:[],archive:[],checkins:[],profileRaw:null,profileNotice:'',profileError:'',recordTag:'',recordType:'all',
+  recordMonth:'',recordDay:'',recordPage:0,profileMasked:readProfileMask(),coveredDraft:null,careDismissed:'',careReturn:'',
   recordUid:null,summaryPrompt:false,checkinFrom:'myRecords',handoff:null,draft:'',pending:false,error:'',tool:null,
 
   questionnaire:null, assessmentResult:null, assessmentHistory:[],
@@ -882,8 +1001,11 @@ window.addEventListener('storage',event=>{
   if(state.screen==='chatHistory' && dialog.open)dialog.close();
   if(state.screen==='chatHistory'||(affectsCurrent && ['home','summary'].includes(state.screen)))render();
   // Invalidate copied previews in open records too, without replacing the edit form.
-  if(['myRecords','recordEdit'].includes(state.screen))for(const node of app.querySelectorAll('.source-links')){
-    if(ids.includes(node.dataset.chatId))node.remove();
+  if(['myRecords','recordEdit'].includes(state.screen)){
+    const view=state.coveredDraft?.element||app;
+    for(const node of view.querySelectorAll('.source-links')){
+      if(ids.includes(node.dataset.chatId))node.remove();
+    }
   }
 });
 function historyChoice(){
@@ -916,6 +1038,9 @@ const localOnly='意向已保存在本机，未向学校提交。';
 const activitySavedHint='仅在当前浏览器保存，不会向学校提交。可在「我的活动」撤销。';
 const status=record=>({booked:'时段已保存',waiting:'候补已保存',pending:'仅本页保存',accepted:'已接单',done:'已处理',cancelled:'已取消'})[record.status];
 const paths={
+  eye:'M2 12Q12 -3 22 12Q12 27 2 12Z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  eyeOff:'M3 3l18 18 M6.5 6.5Q4 8 2 12q6 9 14 6 M10 5q7-1 12 7l-3 4 M10 10a3 3 0 0 0 4 4',
+  backup:'M4 15v5h16v-5M12 3v12M7 10l5 5 5-5',
   history:'M3 5v5h5M3.5 10a9 9 0 1 1 1 7M12 7v5l3 2',
   plus:'M5 12h14M12 5v14',
   phone:'M5 3h4l1 5-3 2a16 16 0 0 0 7 7l2-3 5 1v4q0 3-4 2A19 19 0 0 1 3 7Q2 3 5 3Z',
@@ -943,7 +1068,7 @@ function consentDetails(){
   const sections=[
     ['chat','关于 AI 陪伴','AI 回答可能有误，不能代替心理咨询、诊断或紧急救助。请避免输入姓名、学号、证件号码或他人身份信息。'],
     ['lock','你的数据如何使用','在线对话会把当前对话最近最多 16 条消息发给配置的模型服务。请向维护人员确认接收方和留存期限。未保存的小结、测评结果、逐题答卷和人工协助意向在刷新或关闭后清除。'],
-    ['book','个人心理档案','主动保存的打卡、小结和测评结果会留在当前浏览器，可在「我的 → 个人心理档案」删除或清空。档案不自动上传。确认带着打卡开聊后，预览内容会发给模型，随记不发送。备忘由本机生成。'],
+    ['book','个人心理档案','主动保存的打卡、小结和测评结果会留在当前浏览器，可在「我的 → 个人心理档案」删除或清空。档案不自动上传。确认带着打卡开聊后，预览内容会发给模型，随记不发送。备忘、统计与关怀提示均在本机生成。隐藏档案只遮挡当前标签页的显示。导出的备份未加密，需另行保管或删除。'],
     ['history','历史对话','默认临时保留，刷新或关闭后清除。可单独保存或开启自动保存。已保存的对话含名称、时间、完整消息和求助提示状态，续聊会持续更新。共用浏览器的人也可能看到，请在「历史对话」中删除。'],
     ['group','本机记录与意向','保存的团辅和功能室意向不会提交给学校。共用浏览器的人也可能看到档案与意向。「我的 → 清空本机记录」会一起删除档案与意向，历史对话单独管理。'],
     ['shield','学校通知与保密','本页不会自动向学校或家长报告。校方保密范围、通知条件和接收人尚未核实，请向心理中心确认。'],
@@ -972,9 +1097,16 @@ function consentPage(){
 }
 
 function render(focusId){
+  resetBackup();
+  if(state.coveredDraft?.screen!==state.screen)state.coveredDraft=null;
+  if(state.careReturn!==state.screen)state.careReturn='';
   stopBreathing();
   document.querySelector('#relaxPlayer')?.pause?.();
   app.innerHTML=!hasConsent?consentPage():navigation()+(state.screen==='home'?student():servicePage());
+  if(!state.profileMasked&&state.coveredDraft){
+    if(state.coveredDraft.element)app.querySelector('.service > .panel')?.replaceWith(state.coveredDraft.element);
+    state.coveredDraft=null;
+  }
   const timeline=document.querySelector('#timeline');
   const chat=document.getElementById('chat');
   if(chat)fitInput(chat);
@@ -1652,19 +1784,20 @@ function navigation(){
 }
 function servicePage(){
   const b=button;
-  const edit=state.screen==='recordEdit'?findRecord(state.recordUid):null;
+  const masked=state.profileMasked&&privateScreen();
+  const edit=state.screen==='recordEdit'&&!masked?findRecord(state.recordUid):null;
   const catalog={
     summary:['对话小结',state.screen==='summary'?summary():''],
     recordEdit:[edit?.kind==='checkin'?'编辑微打卡':'编辑对话小结',edit?(edit.kind==='checkin'?checkinPage(edit.item):summary(edit.item)):''],
     checkin:['30 秒微打卡',state.screen==='checkin'?checkinPage():''],
-    memo:['咨询前 1 页备忘',state.screen==='memo'?memoPage():''],
+    memo:['咨询前 1 页备忘',state.screen==='memo'&&!masked?memoPage():''],
     tutorial:['新手教程',`<p>可以从对话开始，也可以直接进入服务页面。每一步都由你决定是否继续。</p><div class="service-list">${b('① 自由对话 · 提问、倾诉并整理小结','home')}${b('② 活动与资源 · 查看活动和参加方式','library')}${b('③ 心理测评 · 了解适合的测评','assessment')}${b('④ 学校心理咨询 · 查看预约方式','schoolConsult')}${b('⑤ 个人档案 · 回看自己保存的内容','myRecords')}</div><p class="footer muted">对话中可以询问学校心理咨询怎么约，也可以了解活动。</p>`],
     features:['功能',featureOverview()],
     mine:['我的',personalOverview()+`<div class="privacy-link row">${b(icon('history')+'历史对话','chatHistory')}${b('清空本机记录','clearLocalProfile')}${b(icon('lock')+'隐私与知情同意','privacyConsent')}</div>`],
     chatHistory:['历史对话',state.screen==='chatHistory'?historyPage():''],
     privacyConsent:['隐私与知情同意',consentDetails()+`<div class="row consent-actions">${b('撤回同意并退出','declineConsent')}</div>`],
-    myRecords:['个人心理档案',state.screen==='myRecords'?archive():''],
-    myAssess:['我的测评',state.screen==='myAssess'?assessmentHistory():''],
+    myRecords:['个人心理档案',state.screen==='myRecords'&&!masked?archive():''],
+    myAssess:['我的测评',state.screen==='myAssess'&&!masked?assessmentHistory():''],
     myActivities:['我的活动',activityIntention()+activityNotice()],
     myBookings:['我的意向',consultationEntry()+progress()+(state.roomBooking
       ?'<div class="record"><h3>'+esc(campusRooms.find(room=>room.id===state.roomBooking.roomId).name)+'</h3>'+roomIntention()+
@@ -1683,16 +1816,28 @@ function servicePage(){
   };
   const [title,body]=catalog[state.screen]||catalog.mine;
   const parent=state.supportBack===state.screen?'home':({article:'psychoEducation',scienceArticle:'psychoEducation',groupWorkshops:'library',wellnessRooms:'library',relaxAudio:'library',psychoEducation:'library',myAssess:'mine',myRecords:'mine',recordEdit:'myRecords',checkin:state.checkinFrom,memo:'myRecords',myActivities:'mine',myBookings:'mine',privacyConsent:'mine',schoolDirectory:'features',assessment:'features',questionnaire:'assessment',assessmentResult:'assessment',library:'features'}[state.screen]||'home');
-  const backAction=state.screen==='chatHistory'?state.historyFrom:state.screen==='myBookings'&&state.bookingOrigin?'returnFromBookingRecords':
+  const backAction=state.careReturn===state.screen?'myRecords':state.screen==='chatHistory'?state.historyFrom:state.screen==='myBookings'&&state.bookingOrigin?'returnFromBookingRecords':
     state.featurePreview?.screen===state.screen?'returnToFeaturePreview':parent;
   const inProfile=state.screen==='schoolDirectory' && state.profileIndex!=null;
   const bookingPage=['wellnessRooms'].includes(state.screen);
-  const pageClass=state.screen==='memo'?'memo-page':['myRecords','checkin','recordEdit','myAssess','summary'].includes(state.screen)?'profile-page':
+  const pageClass=state.screen==='myRecords'?'profile-page archive-page':state.screen==='memo'?'memo-page':['checkin','recordEdit','myAssess','summary'].includes(state.screen)?'profile-page':
     state.screen==='chatHistory'?'history-page':['scienceArticle','article','tutorial'].includes(state.screen)?'service-reading':
     ['assessment','questionnaire','assessmentResult'].includes(state.screen)?'service-assessment':
     state.screen==='mine'?'personal-page':
     ['myActivities','myBookings'].includes(state.screen)?'service-status':'';
-  return `<div class="service ${pageClass}"><div class="page-top${bookingPage?' booking-page-top':''}">${['features','mine'].includes(state.screen)?'':b(icon('back')+'返回',inProfile?'closeProfile':backAction)}<h1>${title}</h1>${bookingPage?b('查看我的意向','bookingRecords'):''}</div>${['mine','features'].includes(state.screen)?body:`<section class="panel pad">${state.profileError&&['myRecords','myAssess','memo','checkin','recordEdit','summary','myActivities','myBookings','wellnessRooms','groupWorkshops'].includes(state.screen)?'<p class="notice" role="alert">'+esc(state.profileError)+'</p>':''}${body}</section>`}</div>`;
+  const topLevel=['mine','features'].includes(state.screen);
+  const showError=state.profileError&&(privateScreen()||['checkin','summary','myActivities','myBookings','wellnessRooms','groupWorkshops'].includes(state.screen));
+  const error=showError?'<p class="notice" role="alert">'+esc(state.profileError)+'</p>':'';
+  const content=masked?maskedView():error+body;
+  return `<div class="service ${pageClass}">
+    <div class="page-top${bookingPage?' booking-page-top':''}">
+      ${topLevel?'':b(icon('back')+'返回',inProfile?'closeProfile':backAction)}
+      <h1>${title}</h1>
+      ${privateScreen()||state.screen==='mine'?profileMaskButton():''}
+      ${bookingPage?b('查看我的意向','bookingRecords'):''}
+    </div>
+    ${topLevel?content:`<section class="panel pad">${content}</section>`}
+  </div>`;
 }
 function personalOverview(){
   const totalRecords=state.archive.length+state.assessmentHistory.length+state.checkins.length;
@@ -1708,7 +1853,7 @@ function personalOverview(){
 
   const items=[
     ['个人心理档案','myRecords',totalRecords&&['共 '+totalRecords+' 条记录','微打卡 '+state.checkins.length+' · 小结 '+state.archive.length+' · 测评 '+state.assessmentHistory.length],
-      '记录与回顾','30 秒微打卡、成长时间轴与咨询备忘。'],
+      '记录与回顾','30 秒微打卡、情绪月历与咨询备忘。'],
     ['我的测评','myAssess',assessmentTitle&&[assessmentTitle,'最近保存的测评'],
       '暂无测评记录','完成测评并保存后，可在这里回看。'],
     ['我的活动','myActivities',state.joined&&['团辅活动意向',localOnly],
@@ -1717,9 +1862,10 @@ function personalOverview(){
       '暂无意向','学校咨询预约记录请在官方平台查看。']
   ];
   const cards=items.map(([title,action,preview,emptyTitle,emptyDetail])=>{
-    const [previewTitle,previewDetail]=preview||[emptyTitle,emptyDetail];
+    const visible=state.profileMasked?null:preview;
+    const [previewTitle,previewDetail]=state.profileMasked?['预览已隐藏','']:visible||[emptyTitle,emptyDetail];
     return button(`<strong class="service-heading">${icon(({myRecords:'book',myAssess:'clipboard',myActivities:'group',myBookings:'bookmark'})[action])} ${title}</strong>
-      <span class="personal-preview${preview?'':' empty-preview'}"><strong>${esc(previewTitle)}</strong>
+      <span class="personal-preview${visible?'':' empty-preview'}"><strong>${esc(previewTitle)}</strong>
       <small>${esc(previewDetail)}</small></span>`,action);
   }).join('');
   return `<div class="service-list personal-grid">${cards}</div>`;
@@ -2220,7 +2366,7 @@ function updateRecord(kind,item,editing=false){
   changeProfile({[key]:editing?state[key].map(r=>r.uid===item.uid?item:r):[item,...state[key]]});
 }
 function resetFilters(){
-  state.recordType='all';state.recordTag='';state.profileNotice='';
+  state.recordType='all';state.recordTag='';state.recordDay='';state.recordMonth='';state.recordPage=0;state.profileNotice='';
 }
 window.addEventListener('storage',e=>{
   if(!hasConsent || (e.key!==null&&e.key!==profileStorageKey))return;
@@ -2267,7 +2413,7 @@ function checkinPage(item={}){
     <label class="profile-write">一句话随记 <small>选填</small>
       <textarea name="note" rows="2" maxlength="500" spellcheck="false" placeholder="有什么想留给自己？">${esc(item.note)}</textarea>
     </label>
-    ${profileSubmit(editing?'保存修改':'保存到档案',editing?'':button('保存并聊聊','checkinTalk'))}
+    ${profileSubmit(editing?'保存修改':state.profileMasked?'保存到档案':'保存并查看月历',editing?'':button('保存并聊聊','checkinTalk'))}
   </form>`;
 }
 function profileSubmit(label,extra=''){
@@ -2383,21 +2529,469 @@ function renderRecord({kind,item}){
     ${kind!=='assessment'?button('编辑','editRecord',{id}):''}${button('删除','deleteRecord',{id})}
     </div></div></details>`;
 }
+// Group by local calendar day. One day's color and care check use its last check-in.
+// Undated legacy results stay on the timeline, never on 1970-01-01.
+function profileDays(records){
+  const days=new Map();
+  for(const {kind,item} of records){
+    if(!item.savedAt)continue;
+    const date=localDay(item.savedAt);
+    if(!days.has(date))days.set(date,{checkin:0,summary:0,assessment:0,latest:null});
+    const day=days.get(date);
+    day[kind]++;
+    if(kind==='checkin'&&(!day.latest||item.savedAt>day.latest.savedAt))day.latest=item;
+  }
+  return days;
+}
+function recentLowDays(days,today){
+  // After five days the wording stays the same. Never infer how an unrecorded day felt.
+  for(let n=0;n<5;n++){
+    const date=localDay(new Date(today.getFullYear(),today.getMonth(),today.getDate()-n));
+    const mood=days.get(date)?.latest?.mood;
+    if(mood!==1&&mood!==2)return n;
+  }
+  return 5;
+}
+function profileCare(days,today){
+  if(state.profileMasked||state.careDismissed===localDay(today)||recentLowDays(days,today)<3)return '';
+  return `<aside id="careCard" aria-labelledby="careTitle">
+    <div class="row between"><h3 id="careTitle">这几天，辛苦了</h3>${button('先收起','dismissCare')}</div>
+    <p>最近几天，你每天最后一次打卡都选了「紧绷低落」或「很煎熬」。如果愿意，可以跟着节奏呼吸一会儿，或看看学校有哪些老师可以聊聊。</p>
+    <div class="row">${button('4-7-8 呼吸','careRoute',{id:'relaxAudio'})}
+    ${button('心情自评 · PHQ-9','careRoute',{id:'phq9'})}
+    ${button('焦虑自评 · GAD-7','careRoute',{id:'gad7'})}
+    ${button('找咨询师','careRoute',{id:'schoolDirectory'})}</div>
+    <small>仅根据本机打卡显示，不作诊断，也不会通知他人。</small>
+  </aside>`;
+}
+function calendarMonth(today,delta=0){
+  const [year,month]=(state.recordMonth||localDay(today).slice(0,7)).split('-').map(Number);
+  return new Date(year,month-1+delta,1);
+}
+function moodCalendar(days,today){
+  const month=calendarMonth(today),key=localDay(month).slice(0,7),now=localDay(today);
+  const current=key===now.slice(0,7);
+  const count=new Date(month.getFullYear(),month.getMonth()+1,0).getDate();
+  const offset=(month.getDay()+6)%7;
+  const cells=[];
+  let recorded=0;
+  for(let d=1;d<=count;d++){
+    const date=key+'-'+padDate(d),data=days.get(date),mood=data?.latest?.mood;
+    if(mood)recorded++;
+    const hasNotes=data?.summary||data?.assessment;
+    const desc=data?Object.entries(recordNames).filter(([k])=>data[k]).map(([k,label])=>data[k]+' 条'+label).join('，'):'没有记录';
+    const label=month.getFullYear()+'年'+(month.getMonth()+1)+'月'+d+'日，'+desc+(mood?'，最后一次状态为'+moodOptions[mood]:'');
+    cells.push(`<button type="button" data-action="calendarDay" data-id="${date}"
+      ${d===1?'style="grid-column-start:'+(offset+1)+'"':''}
+      aria-pressed="${state.recordDay===date}" ${date===now?'aria-current="date"':''}
+      aria-label="${label}" title="${label}" ${date>now?'disabled':''}>
+      <span class="day-value${mood?' mood-'+mood:''}">${d}${hasNotes?'<i class="has-entry"></i>':''}</span>
+    </button>`);
+  }
+  return `<section id="moodCalendar" aria-label="情绪月历">
+    <div class="month-switch">
+      <h2 aria-live="polite">${month.getFullYear()} 年 ${month.getMonth()+1} 月</h2>
+      <button type="button" data-action="calendarPrev" aria-label="上个月" ${month.getFullYear()<=1000?'disabled':''}>${icon('back')}</button>
+      <button type="button" data-action="calendarToday">今天</button>
+      <button type="button" data-action="calendarNext" aria-label="下个月" ${current?'disabled':''}>${icon('arrow')}</button>
+    </div>
+    <div class="month-caption"><span>情绪月历</span> · 本月已打卡 ${recorded} 天</div>
+    <div class="month-grid">
+      ${weekdays.map(name=>'<span aria-hidden="true">'+name.slice(1)+'</span>').join('')}
+      ${cells.join('')}
+    </div>
+    <div class="month-legend">${[1,2,3,4,5].map(n=>`<span><i class="mood-dot mood-${n}"></i>${moodOptions[n]}</span>`).join('')}</div>
+    <small class="month-guide">底色取当天最后一次打卡。<i class="has-entry"></i> 表示有小结或测评。点日期查看当天记录。</small>
+  </section>`;
+}
+function focusRecords(uid=''){
+  const target=document.getElementById(uid?'record-'+uid:'timelineHeading');
+  if(!target)return;
+  if(uid)target.open=true;
+  (uid?target.querySelector('summary'):target)?.focus({preventScroll:true});
+  target.scrollIntoView({block:'start'});
+}
+function calendarAction(action,id){
+  if(state.profileMasked||state.screen!=='myRecords')return;
+  const today=new Date(),currentKey=localDay(today).slice(0,7);
+  if(action==='calendarPrev'||action==='calendarNext'){
+    const month=calendarMonth(today,action==='calendarPrev'?-1:1);
+    if(month.getFullYear()<1000||localDay(month).slice(0,7)>currentKey)return;
+    state.recordMonth=localDay(month).slice(0,7);
+    state.recordDay='';state.recordPage=0;state.profileNotice='';
+    render();
+    const nav=document.querySelector('[data-action="'+action+'"]');
+    if(nav?.disabled)document.querySelector('[data-action=calendarToday]')?.focus?.({preventScroll:true});
+    else nav?.focus?.({preventScroll:true});
+    return;
+  }
+  if(action==='calendarToday')id=localDay(today);
+  if(action==='clearDay'||(action==='calendarDay'&&id===state.recordDay)){
+    state.recordDay='';state.recordPage=0;render();
+    document.getElementById('moodCalendar')?.scrollIntoView({block:'start'});
+    return;
+  }
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(id)||id>localDay(today))return;
+  resetFilters();state.recordMonth=id.slice(0,7);state.recordDay=id;
+  render();focusRecords();
+}
+function goToCareResource(id){
+  if(!['phq9','gad7','schoolDirectory','relaxAudio'].includes(id))return;
+  state.featurePreview=null;state.supportBack='';
+  if(id==='phq9'||id==='gad7')startQuestionnaire(id);
+  else state.screen=id;
+  state.careReturn=state.screen;
+  if(id==='schoolDirectory'){
+    state.profileIndex=null;
+    if(localApp&&!schoolData&&!schoolLoading)void loadSchoolData();
+  }
+  render();window.scrollTo(0,0);
+}
+
+// Screen privacy is a per-tab display choice, not an account lock.
+function readProfileMask(){
+  try{return sessionStorage.getItem('jiaowoxin-profile-masked')==='1';}catch{return false;}
+}
+function privateScreen(){
+  return ['myRecords','myAssess','memo','recordEdit'].includes(state.screen);
+}
+function profileMaskButton(){
+  const name=state.profileMasked?'显示档案':'隐藏档案';
+  const graphic=state.profileMasked?'eye':'eyeOff';
+  return `<button type="button" id="profileMask" data-action="maskProfile" aria-label="${name}" aria-pressed="${state.profileMasked}">
+    ${icon(graphic)}<span>${name}</span></button>`;
+}
+function maskedView(){
+  return `<div class="masked-view" role="status">${icon('eyeOff')}<h2>档案已隐藏</h2>
+    <p>在本标签页点「显示档案」可恢复查看。这里只遮住档案内容，不会锁定账号或隐藏聊天。</p></div>`;
+}
+function toggleProfileMask(){
+  if(!privateScreen()&&state.screen!=='mine')return;
+  if(dialog.open)dialog.close();
+  form.onsubmit=null;
+  document.querySelector('#dialogBody').replaceChildren();
+  document.querySelector('#dialogTitle').textContent='';
+  const masking=!state.profileMasked;
+  // Detach the form from the page while covered. Do not copy its text into storage.
+  if(masking&&['memo','recordEdit'].includes(state.screen)){
+    state.coveredDraft={screen:state.screen,element:app.querySelector('.service > .panel')};
+  }
+  state.profileMasked=masking;
+  try{
+    if(masking)sessionStorage.setItem('jiaowoxin-profile-masked','1');
+    else sessionStorage.removeItem('jiaowoxin-profile-masked');
+  }catch{} // The view can still be hidden if storage is unavailable.
+  render('profileMask');
+  window.scrollTo(0,0);
+}
+
+// Share only the three opted-in record types, never a raw dump of browser storage.
+const backupFormat='jiaowoxin-profile';
+const backupMaxBytes=8*1024*1024;
+const backupFields={
+  checkin:['uid','savedAt','updatedAt','mood','emotions','tags','note'],
+  summary:['uid','savedAt','updatedAt','emotions','tags','suds',...Object.keys(summaryFields),'nextStepHelpful','editedByUser'],
+  assessment:['uid','savedAt','id','totals','counts','difficulty','needsSupport']
+};
+const backupEntry=(item,kind)=>Object.fromEntries(backupFields[kind].map(k=>[k,item[k]]));
+const backupDate=value=>Number.isSafeInteger(value)&&value>=0&&value<253402300800000;
+function makeProfileBackup(){
+  const backup={format:backupFormat,version:1,exportedAt:Date.now()};
+  for(const [kind,key] of Object.entries(profileLists))backup[key]=state[key].map(item=>backupEntry(item,kind));
+  return backup;
+}
+function decodeBackup(text){
+  const file=JSON.parse(text);
+  const fields=['format','version','exportedAt',...Object.values(profileLists)];
+  if(!file||file.format!==backupFormat||file.version!==1||!backupDate(file.exportedAt)||
+      Object.keys(file).some(k=>!fields.includes(k)))throw new Error();
+  const seen=new Set(),records={};
+  for(const [kind,key] of Object.entries(profileLists)){
+    if(!Array.isArray(file[key])||file[key].length+seen.size>10000)throw new Error();
+    records[key]=file[key].map((raw,index)=>{
+      const keys=backupFields[kind];
+      if(!raw||Object.keys(raw).length!==keys.length||!keys.every(k=>Object.hasOwn(raw,k))||
+        typeof raw.uid!=='string'||!(/^[\da-f]{32}$/.test(raw.uid)||new RegExp('^legacy-'+kind+'-[0-9]{1,8}$').test(raw.uid))||
+        seen.has(raw.uid)||!backupDate(raw.savedAt))throw new Error();
+      seen.add(raw.uid);
+      if(kind==='assessment'){
+        if(typeof raw.id!=='string'||!validScore(raw)||
+          (raw.difficulty!==null&&(!Number.isInteger(raw.difficulty)||!difficultyOptions[raw.difficulty])))throw new Error();
+      }else{
+        const list=(v,max)=>Array.isArray(v)&&v.length<=max&&v.every(s=>typeof s==='string'&&s.trim()&&s.length<=64);
+        if(!backupDate(raw.updatedAt)||!list(raw.emotions,kind==='checkin'?2:3)||!list(raw.tags,64))throw new Error();
+        const texts=kind==='checkin'?['note']:Object.keys(summaryFields);
+        if(texts.some(k=>typeof raw[k]!=='string'||raw[k].length>16000))throw new Error();
+      }
+      // Reject values the ordinary reader would silently normalize or drop.
+      const item=profileItem(raw,kind,index);
+      if(keys.some(k=>JSON.stringify(item[k])!==JSON.stringify(raw[k])))throw new Error();
+      return item;
+    });
+  }
+  return records;
+}
+function planBackupImport(records){
+  const local=new Map(allRecords().map(({kind,item})=>[item.uid,{kind,item}]));
+  const additions={};
+  let repeated=0,conflicts=0,added=0;
+  for(const [kind,key] of Object.entries(profileLists)){
+    additions[key]=records[key].filter(item=>{
+      const saved=local.get(item.uid);
+      if(!saved){added++;return true;}
+      if(saved.kind===kind&&JSON.stringify(backupEntry(saved.item,kind))===JSON.stringify(backupEntry(item,kind)))repeated++;
+      else conflicts++;
+      return false;
+    });
+  }
+  return {additions,added,repeated,conflicts};
+}
+function mergeBackup(plan){
+  const patch={};
+  for(const key of Object.values(profileLists)){
+    if(plan.additions[key].length)patch[key]=state[key].concat(plan.additions[key]).sort((a,b)=>b.savedAt-a.savedAt);
+  }
+  if(plan.added)changeProfile(patch);
+}
+
+function backupPanel(){
+  if(state.profileMasked)return '';
+  return `<section id="backupPanel" class="backup-panel" aria-label="备份与恢复" hidden>
+    <p>备份包含微打卡和随记、对话小结、测评结果，不另附完整聊天、逐题答案或校园意向。文件未经加密，请妥善保管。</p>
+    <div class="row">${button('导出备份','backupExport')}${button('导入备份','backupImport')}</div>
+    <input type="file" id="backupFile" accept=".json,application/json" hidden>
+    <small>只读取本机选择的交我心备份。确认后合并，保留本机已有记录。</small>
+  </section>`;
+}
+let backupVersion=0,backupHandler=null;
+function resetBackup(){
+  backupVersion++;
+  const input=document.getElementById('backupFile');
+  if(input)input.value='';
+  if(backupHandler&&form.onsubmit===backupHandler){
+    form.onsubmit=null;
+    if(dialog.open)dialog.close();
+  }
+  backupHandler=null;
+}
+dialog.addEventListener('close',()=>{if(backupHandler&&!dialog.open)resetBackup();});
+function canBackup(){
+  return hasConsent&&state.screen==='myRecords'&&!state.profileMasked;
+}
+function confirmBackup(title,body,label,apply){
+  const version=backupVersion,session=state,original=state.profileRaw;
+  modal(title,body,label,()=>{
+    if(!canBackup()||version!==backupVersion||state!==session||state.profileRaw!==original||
+       localStorage.getItem(profileStorageKey)!==original)throw new Error('档案已更新，请重新打开档案后再试。');
+    apply();
+  });
+  backupHandler=form.onsubmit;
+}
+function backupAction(action){
+  if(!canBackup()||dialog.open)return;
+  resetBackup();
+  if(state.profileError){modal('暂时无法使用备份','请先检查本机记录或浏览器存储权限。');return;}
+  if(action==='backupImport'){document.getElementById('backupFile')?.click();return;}
+  if(action!=='backupExport')return;
+  const count=allRecords().length;
+  if(!count){modal('暂无可导出的档案','保存打卡、小结或测评结果后就可以备份。');return;}
+  confirmBackup('导出档案备份',`<p>将下载 ${count} 条记录，包含个人随记。任何拿到文件的人都可以阅读，请避免保存在公用设备上。</p>
+    <p>文件不会随本机档案一起删除。</p>`,'下载 JSON',()=>{
+    const text=JSON.stringify(makeProfileBackup());
+    const blob=new Blob([text],{type:'application/json;charset=utf-8'});
+    if(blob.size>backupMaxBytes||count>10000)throw new Error('档案超出备份容量，未下载。');
+    try{decodeBackup(text);}catch{throw new Error('部分记录无法完整备份，未下载。');}
+    const link=document.createElement('a');
+    link.download='交我心档案-'+localDay(Date.now())+'.json';
+    link.href=URL.createObjectURL(blob);
+    document.body.append(link);
+    try{link.click();}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),1000);}
+  });
+}
+async function readBackupFile(file){
+  if(!file||!canBackup()||dialog.open)return;
+  // A previous modal's close event can arrive after another file is chosen.
+  resetBackup();
+  const version=backupVersion,session=state;
+  const valid=()=>version===backupVersion&&canBackup()&&session===state&&!dialog.open;
+  if(file.size>backupMaxBytes){modal('文件过大','请选择不超过 8 MB 的 JSON 备份。本机记录没有改变。');return;}
+  let plan;
+  try{
+    const bytes=await file.arrayBuffer();
+    if(!valid())return;
+    plan=planBackupImport(decodeBackup(new TextDecoder('utf-8',{fatal:true}).decode(bytes)));
+  }catch{
+    if(valid())modal('无法读取备份','请选择交我心导出的有效 JSON 文件，最多 1 万条记录。本机记录没有改变。');
+    return;
+  }
+  const counts=Object.entries(profileLists).map(([kind,key])=>recordNames[kind]+' '+plan.additions[key].length).join(' · ');
+  const report=`<p>可新增 ${plan.added} 条记录</p><p>${counts}</p>
+    <p>重复 ${plan.repeated} 条，冲突 ${plan.conflicts} 条。这些记录将跳过，保留本机版本。</p>`;
+  if(!plan.added){modal('没有需要导入的记录',report);return;}
+  confirmBackup('导入档案备份',report+'<p>仅导入你本人保存的备份。导入后，共用浏览器的人也可能看到记录。</p>','确认合并',()=>{
+    mergeBackup(plan);
+    resetFilters();
+    state.profileNotice='已导入 '+plan.added+' 条记录，保留本机已有记录。';
+  });
+}
+app.addEventListener('change',event=>{
+  if(event.target.id!=='backupFile'||!event.target.isConnected)return;
+  const file=event.target.files?.[0];
+  event.target.value='';
+  void readBackupFile(file);
+});
+
+// Insights are derived on this device. A tagged check-in is one observation, not a diagnosis.
+function contextPatterns(checkins,today){
+  const start=localDay(new Date(today.getFullYear(),today.getMonth(),today.getDate()-29));
+  const end=localDay(today);
+  const recent=checkins.filter(item=>item.date>=start&&item.date<=end);
+  if(recent.length<3)return [];
+  const tags=new Map();
+  for(const item of recent){
+    for(const tag of new Set(item.tags)){
+      if(!tags.has(tag))tags.set(tag,{tag,total:0,bins:[0,0,0]});
+      const row=tags.get(tag);
+      row.total++;
+      row.bins[item.mood<=2?0:item.mood===3?1:2]++;
+    }
+  }
+  return [...tags.values()].sort((a,b)=>b.total-a.total).slice(0,3);
+}
+function contextInsights(today){
+  const rows=contextPatterns(state.checkins,today);
+  if(!rows.length)return '<small>近 30 天记满 3 次并选过情境，就能看到常见情境下的状态分布。</small>';
+  const bins=['偏低','一般','平稳'];
+  const colors=['mood-2','mood-3','mood-5'];
+  return `<div class="context-chart">
+    <div class="context-row"><small>常见情境</small>${bins.map((label,i)=>`<small><i class="${colors[i]}"></i>${label}</small>`).join('')}</div>
+    ${rows.map(row=>{
+      let offset=0;
+      const bars=row.bins.map((count,i)=>{
+        const segment=`<rect class="${colors[i]}" x="${offset}" width="${count}" height="1"/>`;
+        offset+=count;
+        return segment;
+      }).join('');
+      return `<div class="context-row">
+        <span>${esc(row.tag)}</span>${row.bins.map(count=>`<span>${count}/${row.total}</span>`).join('')}
+        <svg aria-hidden="true" viewBox="0 0 ${row.total} 1" preserveAspectRatio="none">${bars}</svg>
+      </div>`;
+    }).join('')}</div>
+    <small>显示最常记录的三种情境。比如 2/3 表示 3 次中有 2 次处于该状态。共同出现不代表因果。</small>`;
+}
+
+function scoreTrends(results){
+  const groups=new Map();
+  for(const item of results){
+    if(!item.savedAt)continue;
+    if(!groups.has(item.id))groups.set(item.id,[]);
+    groups.get(item.id).push(item);
+  }
+  // The newest entry is stored first. Never infer dates for imported legacy results.
+  return [...groups.values()].filter(group=>group.length>=2)
+    .map(group=>group.sort((a,b)=>b.savedAt-a.savedAt).slice(0,6).reverse())
+    .sort((a,b)=>b.at(-1).savedAt-a.at(-1).savedAt);
+}
+function scoreComparison(group){
+  const latest=group.at(-1),previous=group.at(-2);
+  const scale=questionnaires[latest.id];
+  const when=item=>profileTime(item.savedAt);
+  const rows=scale.dimensions.map((name,i)=>{
+    const max=latest.id==='orvis'?5:latest.counts[i]*(scale.thresholds?3:scale.average?5:1);
+    const values=group.map(item=>item.id==='orvis'?(item.totals[i]/item.counts[i]).toFixed(1):item.totals[i]);
+    // Same spacing for each saved result, with y fixed to the scale instead of the sample extent.
+    const points=values.map((value,j)=>[4+j*88/(values.length-1),29-value/max*25]);
+    const label=group.map((item,j)=>when(item)+' '+values[j]+' 分').join('，');
+    return `<div class="scale-series">
+      <span>${scale.dimensions.length===1?'总分':esc(name)}</span>
+      <strong>${values.at(-2)} → ${values.at(-1)}<small> / ${max}</small></strong>
+      <svg viewBox="0 0 96 33" role="img" aria-label="${esc(name+'，'+label)}">
+        <title>${esc(label)}</title>
+        <path stroke="var(--line)" d="M4 29H92 M4 4H92"/>
+        <polyline fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" points="${points.map(p=>p.join(',')).join(' ')}"/>
+        ${points.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.75" fill="currentColor"/>`).join('')}
+      </svg>
+    </div>`;
+  });
+  return `<div class="scale-comparison">
+    <strong>${esc(scale.title)}</strong>
+    <small>${when(previous)} → ${when(latest)}</small>
+    ${rows.join('')}
+  </div>`;
+}
+function scoreInsights(){
+  const trends=scoreTrends(state.assessmentHistory);
+  const missing=state.assessmentHistory.some(item=>!item.savedAt)?'无日期的旧结果仅在记录中保留。':'';
+  if(!trends.length)return `<small>同一量表有两次带日期的结果后，可对比分数。${missing}</small>`;
+  return trends.map(scoreComparison).join('')+
+    `<small>数字比较最近两次，折线按先后展示最近至多 6 次。分数会随生活与作息变化。${missing}</small>`;
+}
+function helpfulActions(){
+  const entries=state.archive.filter(item=>item.nextStepHelpful&&item.nextStep)
+    .sort((a,b)=>b.savedAt-a.savedAt);
+  if(!entries.length)return '<h3>曾经帮过我的小方法</h3><small>在小结中标记「试过，有点用」，把想再试的做法收在这里。</small>';
+  return `<details>
+    <summary><strong>曾经帮过我的小方法</strong><small>${entries.length} 条</small></summary>
+    <ul>${entries.map(item=>`<li>
+      <span>${esc(item.nextStep)}</span>
+      <div class="row between"><small>${profileTime(item.savedAt)}</small>
+      ${button('查看小结','locateSummary',{id:esc(item.uid)})}</div>
+    </li>`).join('')}</ul>
+  </details>`;
+}
+function profileInsights(today=new Date()){
+  if(state.profileMasked)return '';
+  return `<div class="profile-insights">
+    <section id="contextInsights"><div class="row between"><h3>情境与状态</h3><small>近 30 天</small></div>${contextInsights(today)}</section>
+    <section id="scoreInsights"><h3>同量表分数对比</h3>${scoreInsights()}</section>
+    <section id="helpfulActions">${helpfulActions()}</section>
+    <small>仅作自我观察，不作医学或临床诊断。</small>
+  </div>`;
+}
+
+// Limit the number of full assessment reports in the DOM after restoring a large backup.
+const recordsPerPage=30;
+function timelineEntries(shown,hasRecords){
+  if(!shown.length){
+    const empty=state.recordDay?'当天没有匹配的记录。'+button('查看全部','resetFilters'):
+      hasRecords?'没有匹配的记录。'+button('重置筛选','resetFilters'):
+      '还没有记录。可以先花 30 秒记下此刻的状态，或在聊天、测评结束后主动保存。';
+    return '<div class="empty">'+empty+'</div>';
+  }
+  const pages=Math.ceil(shown.length/recordsPerPage);
+  const page=Math.min(state.recordPage,pages-1),start=page*recordsPerPage;
+  const rows=shown.slice(start,start+recordsPerPage).map(renderRecord).join('');
+  if(pages===1)return rows;
+  return rows+`<div class="timeline-pages">
+    <button type="button" data-action="recordPage" data-id="${page-1}" ${page===0?'disabled':''}>上一页</button>
+    <small aria-live="polite">第 ${page+1} / ${pages} 页</small>
+    <button type="button" data-action="recordPage" data-id="${page+1}" ${page+1===pages?'disabled':''}>下一页</button>
+  </div>`;
+}
 function archive(){
-  const records=allRecords();
+  if(state.profileMasked)return maskedView();
+  const records=allRecords(),days=profileDays(records),today=new Date();
   const tags=[...new Set(records.flatMap(({item})=>item.tags||[]))];
-  const shown=records.filter(({kind,item})=>(state.recordType==='all'||state.recordType===kind)&&
+  const shown=records.filter(({kind,item})=>
+    (!state.recordDay||(item.savedAt&&localDay(item.savedAt)===state.recordDay))&&(state.recordType==='all'||state.recordType===kind)&&
     (!state.recordTag||item.tags?.includes(state.recordTag)));
   const types=Object.entries({all:'全部',...recordNames}).map(([kind,name])=>button(name,'recordFilter',{id:kind,active:kind===state.recordType})).join('');
   return `<div class="record-toolbar">
-    <div class="row">${button(icon('plus')+'记一下此刻状态','checkin',{primary:true})}${button(icon('clipboard')+'整理给咨询师看','memo')}</div>
-    <p class="profile-hint">${icon('lock')} 仅保存在当前浏览器。不会自动上传档案，聊天历史单独管理。</p>
+    <div class="row">${button(icon('plus')+'记一下此刻状态','checkin',{primary:true})}${button(icon('clipboard')+'整理给咨询师看','memo')}
+      <button type="button" data-action="toggleBackup" aria-expanded="false" aria-controls="backupPanel">${icon('backup')}备份与恢复</button></div>
+    <p class="profile-hint">${icon('lock')} 档案只保存在当前浏览器。清除浏览器数据前，请先备份。</p>
+    ${backupPanel()}
     </div>
+    ${profileCare(days,today)}
     ${state.profileNotice?`<p role="status" class="saved-note">${esc(state.profileNotice)}</p>`:''}
-    <div class="row between record-title"><h2>成长时间轴</h2><small>共 ${records.length} 条</small></div>
+    <div class="profile-overview">${moodCalendar(days,today)}${profileInsights(today)}</div>
+    <div class="row between record-title"><div class="row">
+      <h2 id="timelineHeading" tabindex="-1">成长时间轴</h2>
+      ${state.recordDay?`<button type="button" class="day-filter" data-action="clearDay" aria-label="清除日期筛选 ${state.recordDay}">${state.recordDay} ${icon('close')}</button>`:''}
+    </div><small aria-live="polite">共 ${shown.length} 条记录</small></div>
     ${records.length?`<div class="row between record-filters"><div class="row">${types}</div>
       <select id="recordTag" aria-label="按情境标签筛选"><option value="">全部情境</option>${tags.map(t=>`<option ${state.recordTag===t?'selected':''} value="${esc(t)}">${esc(t)}</option>`).join('')}</select></div>`:''}
-    <div id="profileTimeline">${shown.map(renderRecord).join('')||`<div class="empty">${records.length?'没有匹配的记录。'+button('重置筛选','resetFilters'):'还没有记录。可以先花 30 秒记下此刻的状态，或在聊天、测评结束后主动保存。'}</div>`}</div>
+    <div id="profileTimeline">${timelineEntries(shown,records.length>0)}</div>
     <div class="row between record-bottom"><small>仅作自我观察，不作医学或临床诊断。</small>
     ${records.length?button('清空个人档案','clearProfile'):''}</div>`;
 }
@@ -2420,8 +3014,8 @@ function profileAction(action,id){
       const output=document.getElementById('sudsValue');
       output.dataset.chosen='false';output.textContent='未填写';return;
     }
-    case 'recordFilter':state.recordType=id;state.profileNotice='';render();return;
-    case 'resetFilters':resetFilters();render();return;
+    case 'recordFilter':state.recordType=id;state.recordPage=0;state.profileNotice='';render();focusRecords();return;
+    case 'resetFilters':resetFilters();render();focusRecords();return;
     case 'clearProfile':
       modal('清空个人心理档案',`<p>将删除当前浏览器里的全部微打卡、已保存的小结和测评结果，无法恢复。团辅意向、功能室意向和历史对话都会保留。</p>`,'确认清空',()=>{
         changeProfile({},'records');resetFilters();state.profileNotice='已清空个人档案。';
@@ -2732,7 +3326,7 @@ function clearAnswerError(group){
 }
 document.addEventListener('change',event=>{
   if(event.target.id==='recordTag'){
-    state.recordTag=event.target.value;state.profileNotice='';render('recordTag');return;
+    state.recordTag=event.target.value;state.recordPage=0;state.profileNotice='';render('recordTag');focusRecords();return;
   }
   if(event.target.id==='autoSaveChats' && hasConsent){
     setConsent(true,event.target.checked);
@@ -2766,6 +3360,32 @@ document.addEventListener('click',event=>{
   if(!control)return;
   const {action,id}=control.dataset;
   if(!hasConsent&&!['acceptConsent','declineConsent','reviewConsent','urgent','close'].includes(action))return;
+  if(action==='maskProfile'){toggleProfileMask();return;}
+  if(state.profileMasked&&privateScreen()&&!['mine','features','home','myRecords','urgent','close','declineConsent'].includes(action))return;
+  if(action.startsWith('backup')){backupAction(action);return;}
+  if(action.startsWith('calendar')||action==='clearDay'){calendarAction(action,id);return;}
+  if(action==='toggleBackup'){
+    const panel=document.getElementById('backupPanel');
+    if(!panel)return;
+    panel.hidden=!panel.hidden;
+    control.setAttribute('aria-expanded',String(!panel.hidden));
+    if(panel.hidden)resetBackup();
+    return;
+  }
+  if(action==='locateSummary'){
+    const index=allRecords().findIndex(r=>r.kind==='summary'&&r.item.uid===id);
+    if(index<0)return;
+    resetFilters();
+    state.recordPage=Math.floor(index/recordsPerPage);
+    render();focusRecords(id);return;
+  }
+  if(action==='recordPage'){
+    if(!/^\d+$/.test(id))return;
+    state.recordPage=Number(id);
+    render();focusRecords();return;
+  }
+  if(action==='dismissCare'){state.careDismissed=localDay(Date.now());render();return;}
+  if(action==='careRoute'){goToCareResource(id);return;}
   if(action.startsWith('memo')&&action!=='memo'){void handleMemoAction(action);return;}
   if(['memo','checkin','checkinTalk','skipSuds','recordFilter','resetFilters','clearProfile','editRecord','deleteRecord','chatCheckin','helpfulStep'].includes(action)){
     profileAction(action,id);return;

@@ -437,3 +437,145 @@ test('AI assessment failure preserves local result, announces warm notice and re
   assert.match(html, /<p class="notice" role="alert">服务繁忙<\/p>/);
   assert.match(html, /重试 AI 解读/);
 });
+
+test('care uses only the last check-in each day, requires today and stops at gaps across years',()=>{
+  const {run}=page();
+  run(`const now=new Date(2027,0,2,18);
+    const entry=(day,hour,mood)=>({kind:'checkin',item:{savedAt:new Date(2027,0,day,hour).getTime(),mood}});
+    const low=[entry(2,9,2),entry(0,8,1),entry(1,8,2)];
+    const count=items=>recentLowDays(profileDays(items),now);`);
+  assert.equal(run('count(low)'),3);
+  assert.equal(run('count(low.slice(1))'),0);
+  assert.equal(run('count([low[0],low[1],entry(2,7,1)])'),1);
+  assert.equal(run('count([entry(1,20,5),...low])'),1);
+  assert.equal(run('count([...low,entry(2,12,3)])'),0);
+  assert.equal(run('count([...low,entry(0,6,4),entry(3,3,1)])'),3);
+  assert.equal(run('count([...low,entry(-1,9,2),entry(-2,12,2),entry(-3,8,1)])'),5);
+  assert.match(run('profileCare(profileDays(low),now)'),/careCard/);
+  assert.equal(run('state.careDismissed=localDay(now);profileCare(profileDays(low),now)'),'');
+  assert.equal(run('state.careDismissed="";state.profileMasked=true;profileCare(profileDays(low),now)'),'');
+});
+
+test('leap month aligns Monday-first and includes all kinds without inventing dates',()=>{
+  const {run}=page();
+  run(`const stamp=new Date(2024,1,29,14).getTime();
+    const days=profileDays([
+      {kind:'checkin',item:{savedAt:stamp,mood:4}},
+      {kind:'checkin',item:{savedAt:stamp-60000,mood:1}},
+      {kind:'assessment',item:{savedAt:stamp}},
+      {kind:'summary',item:{savedAt:stamp}},
+      {kind:'summary',item:{savedAt:0}}]);`);
+  assert.equal(run('days.size'),1);
+  const html=run('moodCalendar(days,new Date(2024,1,29))');
+  assert.equal((html.match(/data-action="calendarDay"/g)||[]).length,29);
+  assert.match(html,/2024-02-01"\s+style="grid-column-start:4"/);
+  assert.match(html,/2 条微打卡，1 条对话小结，1 条心理测评，最后一次状态为平静/);
+  assert.match(html,/mood-4">29<i class="has-entry"/);
+  assert.match(html,/本月已打卡 1 天/);
+});
+
+test('campus insights count a tag once per entry over 30 local calendar days',()=>{
+  const {run}=page();
+  run(`state.checkins=[
+    {date:'2026-12-03',mood:1,tags:['超出范围']},
+    {date:'2027-01-03',mood:2,tags:['未来']},
+    {date:'2026-12-04',mood:1,tags:['科研','科研']},
+    {date:'2027-01-02',mood:2,tags:['科研','<运动>']}
+  ]`);
+  assert.equal(run('contextPatterns(state.checkins,new Date(2027,0,2)).length'),0);
+  run(`state.checkins.push({date:'2027-01-02',mood:4,tags:['科研','<运动>']})`);
+  const rows=JSON.parse(run('JSON.stringify(contextPatterns(state.checkins,new Date(2027,0,2)))'));
+  assert.deepEqual(rows,[{tag:'科研',bins:[2,0,1],total:3},{tag:'<运动>',bins:[1,0,1],total:2}]);
+  const html=run('profileInsights(new Date(2027,0,2))');
+  assert.match(html,/2\/3/);
+  assert.match(html,/&lt;运动&gt;/);
+  assert.doesNotMatch(html,/超出范围|未来|<运动>/);
+});
+
+test('scale comparisons sort dates, skip undated entries and keep dimensions separate',()=>{
+  const {run}=page();
+  run(`state.assessmentHistory=[
+    {id:'gad7',totals:[19],counts:[7],savedAt:0},
+    {id:'gad7',totals:[7],counts:[7],savedAt:new Date(2026,3,12).getTime()},
+    {id:'phq9',totals:[8],counts:[9],savedAt:new Date(2026,3,13).getTime()}]`);
+  assert.equal(run('scoreTrends(state.assessmentHistory).length'),0);
+  run(`state.assessmentHistory.push({id:'gad7',totals:[12],counts:[7],savedAt:new Date(2026,3,11).getTime()})`);
+  const html=run('scoreInsights()');
+  assert.match(html,/12 → 7/);
+  assert.match(html,/无日期/);
+  assert.doesNotMatch(html,/PHQ-9|19 分/);
+  for(const id of ['ipip50','orvis','onet60']){
+    run(`state.assessmentHistory=Array.from({length:7},(_,idx)=>({
+      ...scoreQuestionnaire({id:'${id}',answers:questionnaires.${id}.items.map(()=>idx%2)}),savedAt:idx+1
+    }))`);
+    const series=run('scoreInsights()');
+    assert.equal((series.match(/<polyline/g)||[]).length,run("questionnaires."+id+".dimensions.length"));
+    assert.equal((series.match(/<circle/g)||[]).length,run("questionnaires."+id+".dimensions.length")*6);
+    assert.doesNotMatch(series,/NaN|Infinity/);
+  }
+});
+
+test('helpful steps remain collapsed until requested and are not rendered behind a mask',()=>{
+  const {run}=page();
+  run(`state.archive=[
+    {uid:'legacy-summary-1',nextStep:'明天 <午休>',nextStepHelpful:true,savedAt:2000},
+    {uid:'legacy-summary-2',nextStep:'不展示',nextStepHelpful:false,savedAt:4000}]`);
+  const html=run('profileInsights()');
+  assert.match(html,/<details>/);
+  assert.match(html,/明天 &lt;午休&gt;/);
+  assert.match(html,/data-action="locateSummary"[^>]+data-id="legacy-summary-1"/);
+  assert.doesNotMatch(html,/不展示|<午休>/);
+  assert.equal(run('state.profileMasked=true;profileInsights()'),'');
+});
+
+test('backup contains opted-in entries only and restores in one confirmed merge',async()=>{
+  const a=page();
+  a.run(`const privateChat=chatId();
+    changeProfile({joined:true,roomBooking:{roomId:'letian',time:'周六'}});
+    updateRecord('summary',{uid:chatId(),chatId:privateChat,savedAt:1234,concern:'仅小结',sources:[[1]],nextStep:'散步',nextStepHelpful:true});
+    updateRecord('checkin',{uid:chatId(),savedAt:4500,mood:4,note:'随记',emotions:['平静']});
+    updateRecord('assessment',{uid:chatId(),savedAt:4000,...scoreQuestionnaire({id:'gad7',answers:Array(7).fill(1),difficulty:0})});`);
+  const text=a.run('JSON.stringify(makeProfileBackup())');
+  assert.ok(!text.includes(a.run('privateChat')));
+  assert.doesNotMatch(text,/chatId|sources|answers|messages|roomBooking|joined/);
+  const store=makeStorage(),b=page(undefined,store);
+  b.click('myRecords');
+  b.run("changeProfile({joined:true});updateRecord('checkin',{uid:chatId(),savedAt:500,mood:5})");
+  const file=JSON.stringify([...Buffer.from(text)]);
+  const read=()=>b.run('readBackupFile({size:1000,arrayBuffer:async()=>Uint8Array.from('+file+').buffer})');
+  await read();
+  assert.equal(b.run('allRecords().length'),1);
+  assert.match(b.run("document.querySelector('#dialogBody').innerHTML"),/可新增 3 条/);
+  await b.confirm();
+  const fresh=page(undefined,store);
+  assert.ok(fresh.run("state.joined && !state.roomBooking && state.archive[0].nextStepHelpful && !state.archive[0].chatId"));
+  assert.equal(fresh.run('state.assessmentHistory[0].totals[0]'),7);
+  assert.equal(fresh.run('state.checkins[0].note'),'随记');
+  const before=store.jiaowoxin_student_profile_v1;
+  await read();
+  assert.match(b.run("document.querySelector('#dialogBody').innerHTML"),/重复 3 条/);
+  assert.equal(store.jiaowoxin_student_profile_v1,before);
+  fresh.run("updateRecord('checkin',{...state.checkins[0],note:'本机修改'},true)");
+  const plan=fresh.run('planBackupImport(decodeBackup('+JSON.stringify(text)+'))');
+  assert.equal(plan.conflicts,1);
+  assert.equal(plan.added,0);
+  assert.equal(fresh.run("state.checkins[0].note"),'本机修改');
+});
+
+test('invalid backups fail as a whole and stale reads never show a preview',async()=>{
+  const {run,click}=page();
+  click('myRecords');
+  run("updateRecord('checkin',{uid:chatId(),savedAt:Date.now(),mood:2,note:'随记'})");
+  const original=run('state.profileRaw');
+  for(const edit of [
+    'f.version=2','f.checkins[0].mood=0','f.checkins[0].chatId=chatId()','f.checkins[0].tags=[123]',
+    'f.assessmentHistory.push({id:"phq9"})','f.checkins.push(f.checkins[0])','f.checkins[0].savedAt=-1',
+    'f.archive=undefined','f.joined=true'
+  ])assert.throws(()=>run('(()=>{const f=makeProfileBackup();'+edit+';decodeBackup(JSON.stringify(f));})()'));
+  const pending=run(`let finishRead;
+    readBackupFile({size:9,arrayBuffer:()=>new Promise(resolve=>{finishRead=resolve})})`);
+  run('state.profileMasked=true;resetBackup();finishRead(new ArrayBuffer(0))');
+  await pending;
+  assert.ok(run("!dialog.open && !backupPanel()"));
+  assert.equal(run('state.profileRaw'),original);
+});
