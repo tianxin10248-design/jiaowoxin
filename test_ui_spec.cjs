@@ -45,11 +45,29 @@ test('documented foreground pairs meet 4.5 and have correct ratios', () => {
 
 test('UI review has traceable cases and locally available illustrations', () => {
   const ids = [...spec.matchAll(/^\| (UI-\d+)　(T-\d+)/gm)].map(m=>m[1]);
-  assert.deepEqual(ids, Array.from({length:7}, (_,i)=>'UI-0'+(i+1)));
+  assert.deepEqual(ids, Array.from({length:21}, (_,i)=>'UI-'+String(i+1).padStart(2,'0')));
   const images = [...spec.matchAll(/!\[([^\]]+)\]\((ui\/[^)]+)\)/g)];
   assert.equal(images.length,3);
   for (const [,caption,file] of images) {
     assert.ok(caption.startsWith('图 '));
     assert.ok(readFileSync(path.join(__dirname,'docs',file)).length>1000);
+  }
+});
+
+test('each UI priority group has seven requirements with cases and acceptance criteria', () => {
+  for (const [priority, start] of [['P0',8], ['P1',15]]) {
+    const section = spec.split(/^## /m).find(s=>s.split('\n')[0].includes('（'+priority+'）'));
+    assert.ok(section,priority);
+    const items = section.split('\n').filter(line=>line.startsWith('| UI-'));
+    assert.equal(items.length,7);
+    items.forEach((line,i)=>{
+      const cells = line.split('|').slice(1,-1).map(s=>s.trim());
+      assert.equal(cells.length,3);
+      const [id, cases] = cells[0].split('　');
+      assert.equal(id,'UI-'+String(start+i).padStart(2,'0'));
+      assert.match(cases,/^T-\d{2}(、T-\d{2})*$/);
+      assert.ok(cells[1] && cells[2]);
+      if (priority==='P0') assert.match(cells[1],/^(实测|代码|风险|评审)。/);
+    });
   }
 });
