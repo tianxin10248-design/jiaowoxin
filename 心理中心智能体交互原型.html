@@ -50,6 +50,7 @@ textarea {
 textarea { resize: vertical; }
 input { accent-color: var(--teal); }
 [hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .bar {
   margin: 0 auto;
   padding: 12px 30px;
@@ -78,8 +79,10 @@ main { max-width: 1180px; margin: 0 auto; padding: 12px clamp(20px, 4vw, 40px) 4
 .school-consult.is-recommended { border-color: var(--border-hover); }
 .school-consult h2 { margin-bottom: 10px; }
 .school-consult p { margin-bottom: 14px; }
-.school-consult-actions { gap: 8px 14px; }
-.school-consult-actions a { padding-block: 8px; }
+.school-consult-actions { display: grid; gap: 10px; justify-items: start; }
+.school-consult-secondary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.school-consult-secondary button { border-radius: 999px; font-size: .875rem; padding: 6px 14px; }
+.school-consult-secondary a { font-size: .9rem; }
 .school-consult-link {
   padding: 0 18px; border: 1px solid var(--ink); border-radius: 999px;
   background: var(--ink); color: var(--white); text-decoration: none; font-weight: 500;
@@ -138,6 +141,10 @@ main { max-width: 1180px; margin: 0 auto; padding: 12px clamp(20px, 4vw, 40px) 4
 .quick-replies { margin: 0 0 10px; }
 .quick-replies button { background: var(--white); border-color: var(--line); color: var(--ink); border-radius: 999px; font-size:0.875rem; padding: 6px 14px; }
 .quick-replies button:hover:not(:disabled) { background: var(--soft); border-color: var(--border-hover); color: var(--teal); }
+.starter-prompts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.starter-prompts button { background: var(--white); border-color: var(--line); color: var(--muted); border-radius: 999px; font-size: .875rem; font-weight: 400; padding: 6px 14px; }
+.starter-prompts button:hover:not(:disabled) { background: var(--soft); border-color: var(--border-hover); color: var(--teal); }
+.chat-bottom:has(.composer.has-draft) .starter-prompts { display: none; }
 .guide > .row:first-child { margin-bottom: 10px; }
 .service { max-width: 100%; }
 .service-reading, .service-assessment { max-width: 900px; }
@@ -393,6 +400,8 @@ input[type=radio],input[type=checkbox] {width:20px;height:20px;flex:none}
   .dock button {flex-wrap:wrap;min-width:0;min-height:48px;font-size:.94rem;gap:5px;padding:6px 4px}
   .home-intro {padding:4px 0 10px}
   .home-intro h1 {max-width:100%;font-size:1.45rem}
+  .timeline {height:auto;min-height:110px;max-height:44dvh}
+  .starter-prompts {gap:6px;margin:0 0 10px}
   .composer-meta {display:none}
   #chatKeyboardHint {display:none}
   .personal-grid,.feature-primary,.service-list {grid-template-columns:minmax(0,1fr)}
@@ -717,10 +726,12 @@ function schoolConsultCard(){
   return `<aside class="panel school-consult${state.messages.at(-1)?.schoolConsult?' is-recommended':''}" id="schoolConsult" tabindex="-1" aria-labelledby="schoolConsultTitle">
     <h2 id="schoolConsultTitle">${icon("heart")}学校心理咨询</h2>
     <p>手机上也可以在交我办 App 搜索<strong>“${schoolConsultKeyword}”</strong>。</p>
-    <div class="row school-consult-actions">
+    <div class="school-consult-actions">
       <a class="school-consult-link" href="${esc(schoolConsultBookingUrl)}" target="_blank" rel="noopener noreferrer">进入学校预约平台${icon('out')}</a>
-      ${button('复制搜索词','copySchoolConsult')}
-      <a href="${esc(schoolConsultSource)}" target="_blank" rel="noopener noreferrer">查看预约说明</a>
+      <div class="school-consult-secondary">
+        ${button('复制搜索词','copySchoolConsult')}
+        <a href="${esc(schoolConsultSource)}" target="_blank" rel="noopener noreferrer">查看预约说明</a>
+      </div>
     </div>
     <small class="school-consult-status" id="schoolConsultCopyStatus" role="status"></small>
     <p class="muted">老师介绍与参考排班已整理在「功能」页。</p>${button('查看老师资料与排班','schoolConsult')}
@@ -740,13 +751,18 @@ async function copySchoolConsult(){
     status.textContent='复制失败，请手动复制“心理咨询”。';
   }
 }
+const starterPrompts=['最近有些睡不好，想聊聊','想了解学校心理咨询怎么预约','最近学习压力有点大'];
+function starterChips(){
+  if(state.messages.length!==1||state.pending||state.hotlineNotice||state.suppressSuggestions||state.tool||state.guidance.length)return '';
+  return '<div class="starter-prompts" aria-label="可以先这样开口">'+starterPrompts.map((text,i)=>button(esc(text),'starterPrompt',{id:String(i)})).join('')+'</div>';
+}
 function student(){
   return `<div class="home"><div class="home-intro"><h1>有话想说，<span><span class="word">可以</span>从这里开始</span></h1></div><div class="home-layout">
-  <section class="panel chat-panel"><div class="chat-title"><h2>${icon("chat")}和交我心聊聊</h2></div>
+  <section class="panel chat-panel"><div class="chat-title sr-only"><h2>和交我心聊聊</h2></div>
   <div class="timeline" id="timeline" role="log" aria-label="对话记录">${state.messages.map(item=>`<div class="msg ${item.who==='学生'?'student':''}"><small>${item.who==='学生'?'学生':'AI 助手'}</small>${esc(item.text)}${item.schoolConsult&&!state.hotlineNotice?`<span class="school-consult-reply">${button('查看老师资料与排班','schoolConsult')}<small class="muted">排班资料非实时，当前名额请以学校官网为准。</small></span>`:''}</div>`).join('')}${state.pending?'<div class="msg" aria-live="off"><small>AI 助手</small><span id="streamReply">'+esc(state.streamText||'正在回复…')+'</span></div>':''}</div>
   <div class="chat-bottom">
   ${state.hotlineNotice?'<div class="notice" role="status"><p><strong>人工求助</strong><br>你可以尽快联系人工支持，或请身边可信任的人陪你。</p>'+button('人工求助方式','urgent')+button('收起提示','dismissNotice')+'</div>':''}
-  ${!state.pending&&!state.hotlineNotice&&!state.suppressSuggestions?toolSuggestion()+quickReplies():''}
+  ${!state.pending&&!state.hotlineNotice&&!state.suppressSuggestions?toolSuggestion()+quickReplies()+starterChips():''}
   <form id="chatForm" class="composer${state.draft.trim()?' has-draft':''}"><textarea id="chat" rows="2" maxlength="600" aria-label="输入想说的话" aria-describedby="chatKeyboardHint" placeholder="输入想说的话" required>${esc(state.draft)}</textarea><div class="composer-bar"><div class="chat-actions">${button('查看对话小结','summary')}${button('新手教程','tutorial')}</div><button type="submit" class="primary composer-send" aria-label="${state.pending?'回复中…':'发送'}" title="${state.pending?'回复中…':'发送'}" ${state.pending?'disabled':''}>${state.pending?'回复中…':icon('up')}</button></div></form>
   ${state.error?`<p class="notice" role="alert">${esc(state.error)}</p>`:''}
   <div class="composer-meta"><small id="chatKeyboardHint">回车发送 · Shift + 回车换行</small></div></div></section>
@@ -1895,6 +1911,19 @@ document.addEventListener('click',event=>{
     case 'assessStart':{
       const options=['学习压力','睡眠体验'].map(topic=>`<label><input required type="radio" name="topic" value="${topic}" ${state.assessmentFocus===topic?'checked':''}> ${topic}</label>`).join('');
       modal('近期体验 · 操作示例','<p>今天你想优先了解哪一方面？</p>'+options,'查看回顾',data=>{state.assessment=data.get('topic')});return;
+    }
+    case 'starterPrompt':{
+      const text=starterPrompts[Number(id)];
+      if(!text||state.pending)return;
+      state.draft=text;
+      const chat=document.getElementById('chat');
+      if(chat){
+        chat.value=text;
+        fitInput(chat);
+        chat.focus();
+        chat.setSelectionRange(text.length,text.length);
+      }
+      return;
     }
     case 'dynamicGuide':{
       const item=state.guidance?.[Number(id)];

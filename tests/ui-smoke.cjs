@@ -92,10 +92,15 @@ async function inspect(browser, width, height, colorScheme, enlarged = false) {
     assert.equal(await sendBtn.getAttribute('aria-label'),'发送');
     assert.equal(await sendBtn.evaluate(el=>getComputedStyle(el).borderRadius),'50%','circular send button');
     const idleBg=await sendBtn.evaluate(el=>getComputedStyle(el).backgroundColor);
-    await page.locator('#chat').fill('你好');
+    const starter=page.locator('.starter-prompts button').first();
+    assert.ok(await starter.isVisible(),'starter prompts visible on empty home');
+    await starter.click();
+    assert.ok((await page.locator('#chat').inputValue()).length>0,'starter fills draft without auto-sending');
+    assert.equal(await page.locator('.starter-prompts').isVisible(),false,'starter prompts hide when draft present');
     const activeBg=await sendBtn.evaluate(el=>getComputedStyle(el).backgroundColor);
     assert.notEqual(activeBg,idleBg,'send button activates when typing');
     await page.locator('#chat').fill('');
+    assert.ok(await starter.isVisible(),'starter prompts return when draft cleared');
     const consultLink=await page.locator('.school-consult-link').first().boundingBox();
     const consultRail=await page.locator('.school-consult').boundingBox();
     assert.ok(consultLink.height>=44 && consultLink.width<consultRail.width-20,'booking link is compact, not full-width banner');
@@ -115,6 +120,11 @@ async function inspect(browser, width, height, colorScheme, enlarged = false) {
   if(width<=390 && !enlarged){
     const lines=await page.locator('.home-intro h1').evaluate(h=>h.offsetHeight/parseFloat(getComputedStyle(h).lineHeight));
     assert.ok(Math.abs(lines-2)<0.05,scenario);
+    if(width===390){
+      const composerBox=await page.locator('.composer').boundingBox();
+      const dockBox=await page.locator('.dock').boundingBox();
+      assert.ok(composerBox.y+composerBox.height<=dockBox.y,scenario+' composer occluded by dock');
+    }
   }
   await click('schoolConsult');
   await page.locator('[data-action=viewProfile]').first().waitFor();
