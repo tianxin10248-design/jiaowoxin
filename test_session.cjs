@@ -4,37 +4,114 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-function page(fetch, storage=new Map()) {
+function makeStorage() {
+  const data=Object.create(null);
+  return Object.defineProperties(data,{
+    getItem:{value:k=>data[k]??null},setItem:{value:(k,v)=>{data[k]=v}},
+    removeItem:{value:k=>{delete data[k]}}
+  });
+}
+
+function page(fetch, localStorage=makeStorage()) {
   const html = fs.readFileSync(path.join(__dirname, '心理中心智能体交互原型.html'), 'utf8');
   const elements = new Map();
   const listeners = {};
   const document = {
     querySelector(id) {
-      if (!elements.has(id)) elements.set(id, {addEventListener(){}, replaceChildren(){},showModal(){this.open=true},close(){this.open=false},querySelector(){}});
+      if (!elements.has(id)) elements.set(id, {select(){},addEventListener(){}, replaceChildren(){},showModal(){this.open=true},close(){this.open=false},querySelector(){}});
       return elements.get(id);
     },
     getElementById(){},
     addEventListener(name, handler) { listeners[name] = handler; },
   };
-  const localStorage={
-    getItem:key=>storage.get(key)??null,
-    setItem:(key,value)=>storage.set(key,value),
-    removeItem:key=>storage.delete(key)
-  };
-  const context = vm.createContext({document, localStorage, FormData:class {}, location:{protocol:'http:'},
-    window:{scrollTo(){},addEventListener(name,handler){listeners[name]=handler;}},
+  const context = vm.createContext({document, FormData:class {get(){return elements.get('#historyName')?.value}},
+    crypto:require('node:crypto').webcrypto, localStorage, sessionStorage:makeStorage(),
+    location:{protocol:'http:'}, window:{scrollTo(){},addEventListener(name,handler){
+      const previous=listeners[name];
+      listeners[name]=event=>{previous?.(event);handler(event)};
+    }},
     AbortController, setTimeout, clearTimeout, TextDecoder, fetch:(url,options)=>url==='/api/status'?new Promise(()=>{}):fetch(url,options)});
   const run = script => vm.runInContext(script, context);
   run(html.split('<script>')[1].split('</script>')[0]);
-  const click = action => listeners.click({target:{closest:()=>({dataset:{action}})}});
+  const click = (action,id) => listeners.click({target:{closest:()=>({dataset:{action,id}})}});
   click('acceptConsent');
   run('serviceReady=modelReady=true');
-  return {run, click, listeners};
+  return {run, click, listeners, confirm:()=>run('form.onsubmit({preventDefault(){}})')};
 }
 
 function stream(...events) {
   return new Response(events.map(event => JSON.stringify(event)).join('\n'));
 }
+
+test('history is temporary by default, saved chats can be renamed, resumed and deleted', async () => {
+  const storage=makeStorage(), sent=[];
+  const reply=async (url,options)=>{
+    sent.push(JSON.parse(options.body).turns);
+    return stream({type:'final',result:{reply:'测试回答',facts:[{text:'不保留的小结'}]}});
+  };
+  const first=page(reply,storage);
+  await first.run("sendToModel('第一段')");
+  const id=first.run('state.chatId');
+  assert.equal(first.run('chatHistory.size'),1);
+  assert.equal(page(reply,storage).run('chatHistory.size'),0);
+  first.click('chatHistory');
+  first.click('saveChat',id);
+  await first.confirm();
+  first.click('renameChat',id);
+  first.run("document.querySelector('#historyName').value='  复习计划  '");
+  await first.confirm();
+  first.click('newChat');
+  await first.run("sendToModel('另一段')");
+  assert.doesNotMatch(JSON.stringify(storage),/另一段|不保留的小结/);
+  const next=page(reply,storage);
+  next.click('chatHistory');
+  assert.equal(next.run('chatHistory.size'),1);
+  assert.match(next.run('app.innerHTML'),/复习计划/);
+  next.click('openChat',id);
+  await next.run("sendToModel('继续')");
+  assert.deepEqual(sent.at(-1).slice(1).map(m=>m.text),['第一段','测试回答','继续']);
+  next.click('chatHistory');
+  next.click('deleteChat',id);
+  await next.confirm();
+  assert.equal(next.run('state.messages.length'),1);
+  assert.equal(page(reply,storage).run('chatHistory.size'),0);
+});
+
+test('deleting a chat during streaming cancels only that request and cannot resurrect it',async ()=>{
+  let finish, signal;
+  const storage=makeStorage();
+  const {run,click,confirm}=page(async (url,options)=>{
+    if(!signal){
+      signal=options.signal;
+      return stream({type:'final',result:{reply:'已完成'}});
+    }
+    signal=options.signal;
+    return new Promise(resolve=>{finish=resolve});
+  },storage);
+  run("setConsent(true,true);state.archive.push('单独的小结')");
+  await run("sendToModel('已保存')");
+  const id=run('state.chatId');
+  const pending=run("sendToModel('生成中')");
+  assert.equal(Object.keys(storage).length,1);
+  assert.doesNotMatch(JSON.stringify(storage),/生成中|单独的小结/);
+  click('chatHistory');
+  click('deleteChat',id);
+  await confirm();
+  assert.ok(signal.aborted);
+  finish(stream({type:'final',result:{reply:'延迟的回复'}}));
+  await pending;
+  assert.ok(run('!state.controller.signal.aborted && state.archive.length===1 && state.messages.length===1 && !chatHistory.size'));
+  assert.equal(Object.keys(storage).length,0);
+});
+
+test('automatic save failure keeps a temporary copy and shows a warning',async ()=>{
+  const storage={setItem(){throw new Error('quota')}};
+  const {run}=page(async()=>stream({type:'final',result:{reply:'已完成'}}),storage);
+  run('setConsent(true,true)');
+  await run("sendToModel('临时提问')");
+  assert.ok(run("!chatHistory.get(state.chatId).saved && state.messages.at(-1).text==='已完成'"));
+  assert.match(run('state.historyError'),/本轮仅在本页保留/);
+});
 
 test('withdrawal aborts all three requests and isolates late results after re-consent', async () => {
   const requests = [];
@@ -180,7 +257,7 @@ test('questionnaire language and optional checklists follow the selected instrum
 });
 
 test('explicit saves survive reload and withdrawal, clearing propagates without deleting chat', async () => {
-  const storage=new Map();
+  const storage=makeStorage();
   const {run,click,listeners}=page(undefined,storage);
   run("state.fields=[{text:'已核对的小结'}];state.draft='私人草稿';state.handoff={title:'人工协助意向',status:'pending'}");
   const confirm=()=>run('form.onsubmit({preventDefault(){}})');
@@ -190,7 +267,7 @@ test('explicit saves survive reload and withdrawal, clearing propagates without 
   await confirm();
   run("state.assessmentResult=scoreQuestionnaire({id:'gad7',answers:Array(7).fill(1),difficulty:0})");
   click('saveQuestionnaire');
-  assert.doesNotMatch([...storage.values()].join(''),/私人草稿|人工协助意向|answers|messages/);
+  assert.doesNotMatch(Object.values(storage).join(''),/私人草稿|人工协助意向|answers|messages/);
   const other=page(undefined,storage);
   assert.ok(other.run('state.archive.length===1 && state.joined && state.assessmentHistory[0].totals[0]===7'));
   other.click('declineConsent');
@@ -201,7 +278,28 @@ test('explicit saves survive reload and withdrawal, clearing propagates without 
   await other.run('form.onsubmit({preventDefault(){}})');
   listeners.storage({key:run('profileStorageKey')});
   assert.ok(run("!state.joined && !state.archive.length && !state.assessmentHistory.length && state.draft==='私人草稿' && state.handoff"));
-  assert.equal(storage.size,0);
+  assert.equal(Object.keys(storage).length,0);
+});
+
+test('saved chats and local profile records survive independent deletion and cross-tab changes', async () => {
+  const storage=makeStorage();
+  const reply=async()=>stream({type:'final',result:{reply:'测试回答'}});
+  const a=page(reply,storage), b=page(reply,storage);
+  a.run("setConsent(true,true);persistProfile({joined:true})");
+  await a.run("sendToModel('历史消息')");
+  const key=a.run('chatPrefix+state.chatId');
+  b.listeners.storage({key});
+  b.listeners.storage({key:b.run('profileStorageKey')});
+  assert.ok(b.run('state.joined && chatHistory.size===1'));
+  b.click('clearLocalProfile');
+  await b.confirm();
+  assert.ok(page(reply,storage).run('!state.joined && chatHistory.size===1'));
+  b.run("persistProfile({joined:true})");
+  b.click('clearChats');
+  await b.confirm();
+  a.listeners.storage({key});
+  assert.ok(a.run('!state.chatId && state.messages.length===1 && state.joined'));
+  assert.ok(page(reply,storage).run('state.joined && !chatHistory.size'));
 });
 
 test('new chat aborts old stream and keeps saved records', async () => {
@@ -209,7 +307,7 @@ test('new chat aborts old stream and keeps saved records', async () => {
   const {run,click}=page(url=>url==='/api/chat/stream'?new Promise(resolve=>{finish=resolve}):Promise.reject(new Error('offline')));
   run("persistProfile({archive:[{text:'之前的小结'}]});state.fields=[{text:'草稿'}]");
   const pending=run("sendToModel('旧对话')");
-  run('const previousSignal=state.controller.signal');
+  run('const previousSignal=state.chatController.signal');
   click('newChat');
   await run('form.onsubmit({preventDefault(){}})');
   finish(stream({type:'final',result:{reply:'延迟返回'}}));

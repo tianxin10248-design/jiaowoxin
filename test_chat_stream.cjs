@@ -14,6 +14,7 @@ async function chat({text = '你不能帮我做推荐吗？', tool = null, suppo
   const visible = [];
   const context = vm.createContext({
     state, serviceReady: true, modelReady: true, supportCards: {},
+    AbortController, autoSaveChats:false, recordChatTurn(){},
     TextDecoder, TextEncoder, Error, JSON, Array,
     handleDirectService: async () => {throw new Error('Chat must not use keyword routing');},
     message: (who, text, schoolConsult = false) => state.messages.push({who, text, schoolConsult}) - 1,
