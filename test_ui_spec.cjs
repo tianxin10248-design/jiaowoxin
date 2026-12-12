@@ -155,3 +155,9 @@ test('warm notice text and borders contrast with the dedicated notice surface', 
     assert.ok(spec.includes(ratios.join(' / ')),role);
   }
 });
+
+test('student handoff labels communicate local storage without implying a school queue', () => {
+  const notice = spec.split('\n').find(line => line.startsWith('**提示层次（UI-28）'));
+  assert.match(notice,/人工协助意向.*「仅本页保存」.*「未向学校提交」/);
+  assert.doesNotMatch(notice,/「等待中」/);
+});
