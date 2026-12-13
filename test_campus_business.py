@@ -235,6 +235,30 @@ class BusinessTests(unittest.TestCase):
         self.assertEqual(self.client.post("/api/assessment/explain", json={}).status_code, 503)
         self.assertEqual(self.remote.call_count, 1)
 
+    def test_guides_retry_numbered_answer_without_guessing_or_forwarding_it(self):
+        numbered = json.dumps({str(i): "ambiguous" for i in range(1, 6)})
+        expected = {key: "guide-" + key for key in api.model.ASSESSMENT_GUIDES}
+        self.remote.side_effect = [numbered, "```json\n" + json.dumps(expected) + "\n```"]
+        response = self.client.post("/api/assessment/explain", json={})
+        self.assertEqual(response.json(), {"explanations": expected})
+        self.assertEqual(self.remote.call_count, 2)
+        for call in self.remote.call_args_list:
+            messages = call.args[1]["messages"]
+            self.assertEqual(len(messages), 2)
+            self.assertEqual(json.loads(messages[1]["content"]), api.model.ASSESSMENT_GUIDES)
+            self.assertNotIn("ambiguous", messages[0]["content"])
+            for key in expected:
+                self.assertIn(key, messages[0]["content"])
+
+    def test_guides_reject_persistent_format_errors_and_do_not_retry_transport(self):
+        self.remote.side_effect = ["```", '{"1":"ambiguous"}']
+        self.assertEqual(self.client.post("/api/assessment/explain", json={}).status_code, 502)
+        self.assertEqual(self.remote.call_count, 2)
+        self.remote.reset_mock()
+        self.remote.side_effect = ValueError("connection cancelled")
+        self.assertEqual(self.client.post("/api/assessment/explain", json={}).status_code, 502)
+        self.assertEqual(self.remote.call_count, 1)
+
     def test_stream_and_revocation(self):
         resp = self.chat(stream=True)
         self.assertEqual([json.loads(line)["type"] for line in resp.iter_lines()], ["delta", "final"])

@@ -100,8 +100,52 @@ class SchoolConsultationTests(unittest.TestCase):
         self.assertIn('未覆盖', result['reply'])
         self.assertNotIn('剩余 0', result['reply'])
 
+    def test_directory_date_and_campus_only_show_matching_future_slots(self):
+        filters = {'date': '2026-12-17', 'campus': '闵行校区'}
+        result = school.query(filters=filters, now=NOW)
+        matches = self.matches('12月17日闵行校区哪些老师有空？')
+        self.assertEqual(len(result['counselors']), 5)
+        self.assertEqual(len(result['counselors']), matches['total'])
+        self.assertEqual(result['directory_total'], 42)
+        self.assertEqual(result['schedule_note'], '')
+        for teacher in result['counselors']:
+            self.assertTrue(teacher['slots'])
+            for slot in teacher['slots']:
+                self.assertEqual(slot['date'], filters['date'])
+                self.assertEqual(slot['campus'], filters['campus'])
+        self.assertEqual(len(school.query(now=NOW)['counselors']), 42)
+
+    def test_directory_uncovered_day_elapsed_slots_and_expired_schedule(self):
+        for date, now, phrase in [('2026-12-19', NOW, '未覆盖'),
+                                  ('2026-12-17', NOW.replace(day=17, hour=20), '暂无'),
+                                  ('2026-12-21', NOW.replace(day=20), '过期')]:
+            with self.subTest(date=date):
+                result = school.query(filters={'date': date}, now=now)
+                self.assertEqual(result['counselors'], [])
+                self.assertEqual(result['directory_total'], 42)
+                self.assertIn(phrase, result['schedule_note'])
+                self.assertIn(result['schedule_note'], result['reply'])
+        # A name search still has to find the teacher after the schedule expires.
+        profile = school.query(filters={'name': '任芳旻'}, now=NOW.replace(day=20))
+        self.assertEqual([p['name'] for p in profile['counselors']], ['任芳旻'])
+        self.assertEqual(profile['counselors'][0]['slots'], [])
+
+    def test_directory_ignores_full_slot_and_counts_profiles_without_metadata(self):
+        data = school.catalog()
+        data.pop('directory_total', None)
+        for teacher in data['counselors']:
+            for slot in teacher['slots']:
+                if slot['date'] == '2026-12-17':
+                    slot['remaining'] = 0
+        with patch.object(school, 'catalog', return_value=data):
+            result = school.query(filters={'date': '2026-12-17'}, now=NOW)
+        self.assertEqual(result['counselors'], [])
+        self.assertEqual(result['directory_total'], 42)
+        self.assertIn('暂无', result['schedule_note'])
+
     def test_unknown_mode_and_campus_are_not_inferred(self):
         result = school.query('线上心理咨询', now=NOW)
+        self.assertEqual(result['available_modes'], [])
         self.assertEqual(result['counselors'], [])
         self.assertIn('不代表', result['reply'])
         self.assertEqual(result['filter_options']['modes'], [])

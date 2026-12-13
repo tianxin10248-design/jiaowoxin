@@ -390,6 +390,7 @@ class Campus:
                 core = self.allowed(ctx)
                 model = self.allowed(ctx, True)
                 result.update(shared=bool(ctx["shared"]), binding=self.binding(ctx), core=core, model=model,
+                              directoryAvailable=self.preview or os.getenv("JWX_CAMPUS_DIRECTORY") == "approved",
                               hasCoreConsent=bool(ctx["core"]),
                               modelAvailable=self.enabled(),
                               reviewAvailable=model and not result.get("guest") and review_api.enabled(self),

@@ -912,6 +912,7 @@ const weekdays=['周一','周二','周三','周四','周五','周六','周日'];
 // The campus server injects a private, per-session memory adapter into boot().
 // In the standalone page the original browser adapters remain unchanged.
 const campusMode=typeof campus!=='undefined' && !!campus;
+const hasDirectory=!campusMode||campus.directoryAvailable!==false;
 const guestMode=campusMode&&campus.independent===true&&campus.guest===true;
 const campusGuestOnly=guestMode&&campus.guestOnly===true;
 const accountEntry=()=>'<a href="/account">'+icon('lock')+(campusGuestOnly?'体验与隐私':'账号与隐私')+'</a>';
@@ -1246,6 +1247,7 @@ function schoolLink(url){
   try{const parsed=new URL(url);return parsed.protocol==='https:'&&parsed.hostname==='cps.sjtu.edu.cn'?parsed.href:schoolConsultBookingUrl}catch{return schoolConsultBookingUrl}
 }
 function schoolReply(matches){
+  if(!hasDirectory)return campusLink(schoolConsultBookingUrl,'到学校平台查看老师和余号');
   const directory=button('查看老师资料与排班','schoolConsult');
   if(!Array.isArray(matches?.counselors))return `<span class="school-consult-reply">${directory}<small class="muted">排班资料非实时，当前名额请以学校官网为准。</small></span>`;
   const people=matches.counselors.filter(p=>p?.name).slice(0,3);
@@ -1273,7 +1275,8 @@ function schoolProfiles(){
   if(schoolLoading||!schoolData)return `<p role="status">${schoolLoading?'正在读取咨询资料…':'暂无校方资料，请通过官网查看。'}</p>`;
   const p=schoolData.counselors[state.profileIndex];
   const option=(value,label,current,disabled=false)=>`<option value="${esc(value)}" ${value===current?'selected':''} ${disabled?'disabled':''}>${esc(label)}</option>`;
-  const verifiedModes=Array.isArray(schoolData.filter_options?.modes)?schoolData.filter_options.modes:null;
+  const modes=schoolData.available_modes??schoolData.filter_options?.modes;
+  const verifiedModes=Array.isArray(modes)?modes:null;
   const modeUnavailable=verifiedModes!==null&&!verifiedModes.length;
   const unknownModes=schoolData.unverified_counts?.mode||0;
   const modeHint=modeUnavailable
@@ -1288,12 +1291,13 @@ function schoolProfiles(){
       <label>日期<input type="date" name="date" aria-label="咨询日期" aria-describedby="schoolDateHint" value="${esc(schoolFilters.date||'')}"><small id="schoolDateHint" class="field-hint">按系统日期格式显示，删除日期即可清空。</small></label>
       <div class="row"><button type="submit" ${schoolLoading?'disabled':''}>筛选资料</button>${button('清除筛选','clearSchoolFilters')}</div>
     </form><p class="muted">方式或校区未核验的老师不会列入对应筛选结果。</p></details>
-    <p class="muted">${esc(Object.values(schoolFilters).filter(Boolean).join(" · ")||"全部已收录资料")} · ${schoolData.counselors.length} 位</p>
+    <p class="muted" role="status">${esc(Object.values(schoolFilters).filter(Boolean).join(" · ")||"全部已收录资料")} · ${schoolData.counselors.length} 位${schoolFilters.date&&schoolData.counselors.length?'有参考时段':''}</p>
+    ${schoolData.schedule_note&&schoolFilters.date?'<p class="notice" role="status">'+esc(schoolData.schedule_note)+'</p>':''}
     <div class="school-profile-list">
       <div class="profile-links">${schoolData.counselors.map((teacher,i)=>`
         <button type="button" data-action="viewProfile" data-id="${i}" aria-pressed="${state.profileIndex===i}">
           <strong>${esc(teacher.name)}</strong><small>${esc(teacher.expertise)}</small><span class="profile-cta">查看资料与排班</span>
-        </button>`).join('')||'<p class="empty">当前资料没有匹配结果，不代表学校无号。请清除筛选或查看官网完整名单。</p>'}</div>
+        </button>`).join('')||(schoolData.schedule_note&&schoolFilters.date?'':'<p class="empty">当前资料没有匹配结果，不代表学校无号。请清除筛选或查看官网完整名单。</p>')}</div>
       ${p?`<article class="school-profile" tabindex="-1" aria-labelledby="teacherName">
       ${button(icon('back')+'返回列表','closeProfile')}
       <h2 id="teacherName">${esc(p.name)}</h2>
@@ -1340,7 +1344,7 @@ function loadSchoolData(){
   return querySchoolData('',null);
 }
 async function querySchoolData(text='',filters={}){
-  if(!hasConsent||schoolLoading)return;
+  if(!hasDirectory||!hasConsent||schoolLoading)return;
   state.profileIndex=null;state.profileDraft=null;
   const version=++schoolRequestVersion, session=state;
   schoolLoading=true;schoolError='';
@@ -1366,9 +1370,9 @@ function campusLink(url,label){
   return `<a class="school-consult-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}${icon('out')}</a>`;
 }
 
-function consultationEntry(){
+function consultationEntry(showGuide=false){
   return `<p>请在学校平台查看可约时段、提交预约或查询结果。也可以在「交我办」App 搜索“${schoolConsultKeyword}”。</p>
-    <div class="row">${campusLink(schoolConsultBookingUrl,'进入学校预约平台')}</div>`;
+    <div class="row">${campusLink(schoolConsultBookingUrl,'进入学校预约平台')}${showGuide?campusLink(schoolConsultSource,'查看预约说明'):''}</div>`;
 }
 
 function schoolConsultCard(){
@@ -1385,7 +1389,7 @@ function schoolConsultCard(){
     </div>
     <small class="school-consult-status" id="schoolConsultCopyStatus" role="status"></small>
     <div class="consult-links">
-      <button type="button" class="consult-list-item" data-action="schoolConsult"><span>查看老师资料与排班</span></button>
+      ${hasDirectory?'<button type="button" class="consult-list-item" data-action="schoolConsult"><span>查看老师资料与排班</span></button>':''}
       <a class="consult-list-item is-external" href="${esc(schoolConsultSource)}" target="_blank" rel="noopener noreferrer"><span>查看预约说明</span>${icon('out')}</a>
     </div>
   </aside>`;
@@ -2014,7 +2018,11 @@ function servicePage(){
     assessment:['心理测评',assessmentLibrary()],
     questionnaire:['填写问卷',questionnairePage()],
     assessmentResult:['测评结果',state.assessmentResult ? assessmentResult(state.assessmentResult)+aiAssessmentPanel(state.assessmentResult)+assessmentSaveOptions() : ''],
-    schoolDirectory:['咨询师资料与排班',`<div class="school-directory"><p>这里展示老师介绍和参考排班，交我心不会代你提交预约。</p>${consultationEntry()}<section id="schoolData" aria-label="校方咨询资料">${schoolProfiles()}</section></div>`],
+    schoolDirectory:[hasDirectory?'咨询师资料与排班':'学校心理咨询',`<div class="school-directory">
+      ${hasDirectory?'<p>这里展示老师介绍和参考排班，交我心不会代你提交预约。</p>':''}
+      ${consultationEntry(!hasDirectory)}
+      ${hasDirectory?'<section id="schoolData" aria-label="校方咨询资料">'+schoolProfiles()+'</section>':''}
+    </div>`],
   };
   const [title,body]=catalog[state.screen]||catalog.mine;
   const parent=state.supportBack===state.screen?'home':({article:'psychoEducation',scienceArticle:'psychoEducation',groupWorkshops:'library',wellnessRooms:'library',relaxAudio:'library',psychoEducation:'library',myAssess:'mine',myRecords:'mine',recordEdit:'myRecords',checkin:state.checkinFrom,memo:'myRecords',myActivities:'mine',myBookings:'mine',privacyConsent:'mine',schoolDirectory:'features',assessment:'features',questionnaire:'assessment',assessmentResult:'assessment',library:'features'}[state.screen]||'home');
@@ -2134,7 +2142,7 @@ function featureOverview(){
   )).join('');
   return `<div class="service-list feature-primary">
       ${button(icon('clipboard')+'<strong class="service-heading">心理测评</strong><small>填写问卷并查看结果</small>','assessment')}
-      ${button(icon('mine')+'<strong class="service-heading">咨询师资料与排班</strong><small>查看老师介绍、参考排班与官方预约入口</small>','schoolConsult')}
+      ${button(icon('mine')+(hasDirectory?'<strong class="service-heading">咨询师资料与排班</strong><small>查看老师介绍、参考排班与官方预约入口</small>':'<strong class="service-heading">学校心理咨询</strong><small>到学校平台查看老师、余号和预约方式</small>'),'schoolConsult')}
     </div>
     <section class="feature-resources" aria-labelledby="featureResourcesTitle">
       <div class="row between feature-resources-head"><h2 id="featureResourcesTitle">活动与资源</h2>${button('查看全部','library')}</div>
@@ -3740,6 +3748,12 @@ app.addEventListener('submit',event=>{
       state.assessmentResult=scoreQuestionnaire(draft);
       state.questionnaire=null;
       state.screen='assessmentResult';
+      render();
+      const heading=app.querySelector('.page-top h1');
+      heading.tabIndex=-1;
+      heading.focus({preventScroll:true});
+      window.scrollTo(0,0);
+      return;
     }
     render('assessmentProgress');
     return;

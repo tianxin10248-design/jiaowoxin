@@ -16,6 +16,8 @@ from .store import random_id
 INVALID = "笔名或密码不正确，请重新输入。"
 BUSY = "尝试次数过多，请稍后再试。"
 STALE = "登录状态已变化，请刷新页面后重试。"
+CAPACITY = "账号服务正在处理其他请求，请稍后重试。"
+_ADMISSION = threading.BoundedSemaphore(8)
 _WORKERS = threading.BoundedSemaphore(2)
 
 
@@ -26,12 +28,18 @@ def is_guest(ctx):
 def _derive(password, salt):
     # Keep expensive work outside SQLite transactions and off the event loop.
     # Bound concurrent memory use even when a client drops the connection.
-    require(_WORKERS.acquire(blocking=False), 429, BUSY)
+    # Admit a short burst without letting password checks occupy the entire
+    # shared thread pool. Both permits stay with the worker on disconnect.
+    require(_ADMISSION.acquire(blocking=False), 429, CAPACITY)
     try:
-        return hashlib.scrypt(password, salt=salt, n=2**15, r=8, p=3,
-                              maxmem=64 << 20, dklen=32)
+        require(_WORKERS.acquire(timeout=2), 429, CAPACITY)
+        try:
+            return hashlib.scrypt(password, salt=salt, n=2**15, r=8, p=3,
+                                  maxmem=64 << 20, dklen=32)
+        finally:
+            _WORKERS.release()
     finally:
-        _WORKERS.release()
+        _ADMISSION.release()
 
 
 def _schema(store):

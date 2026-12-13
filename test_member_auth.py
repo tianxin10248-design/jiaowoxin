@@ -60,6 +60,12 @@ class MemberTests(TestCase):
             for table in ("accounts", "member_logins", "sessions", "exits", "jobs", "consent", "vault.personal"):
                 self.assertEqual(db.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0], 0, table)
 
+    def test_directory_availability_matches_deployment(self):
+        with patch.dict(os.environ, JWX_CAMPUS_DIRECTORY="off"):
+            self.assertFalse(self.enter("guest", {})["directoryAvailable"])
+        with patch.dict(os.environ, JWX_CAMPUS_DIRECTORY="approved"):
+            self.assertTrue(self.session()["directoryAvailable"])
+
     def test_only_same_origin_json_with_session_bound_csrf(self):
         anonymous = self.session()
         self.assertTrue(anonymous["independent"])
@@ -257,3 +263,19 @@ class MemberTests(TestCase):
         self.now += 61
         self.store.sweep()
         self.assertEqual(self.post("/auth/login", USER, self.new()).status_code, 200)
+
+    def test_small_registration_burst_waits_for_password_workers(self):
+        users = [dict(USER, username=f"Group_{i}") for i in range(6)]
+        clients = [self.new() for _ in users]
+        with ThreadPoolExecutor(len(users)) as pool:
+            pending = [pool.submit(self.post, "/auth/register", user, client)
+                       for user, client in zip(users, clients)]
+            self.assertEqual([task.result().status_code for task in pending], [200] * len(users))
+        self.assertEqual(len({self.session(client)["binding"] for client in clients}), len(users))
+
+    def test_full_password_queue_returns_retryable_error(self):
+        with patch.object(member_auth, "_ADMISSION", member_auth.threading.BoundedSemaphore(0)):
+            response = self.post("/auth/register", USER)
+            self.assertEqual(response.status_code, 429)
+            self.assertEqual(response.json()["detail"], member_auth.CAPACITY)
+        self.assertTrue(self.enter()["authenticated"])

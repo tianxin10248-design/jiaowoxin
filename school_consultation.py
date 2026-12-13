@@ -167,10 +167,26 @@ def _select(people, picked, start, end):
         if picked["mode"] and picked["mode"] not in p["modes"]:
             continue
         counts = [d for d in p["daily_counts"] if within(d)]
-        slots = [s for s in p["slots"] if within(s) and
+        slots = [s for s in p["slots"] if within(s) and s.get("remaining", 1) > 0 and
                  (not picked["campus"] or s.get("campus") == picked["campus"])]
         matched.append({**p, "daily_counts": counts, "slots": slots})
     return matched
+
+
+def _coverage_note(people, start, end):
+    """Check the whole schedule, independent of a student's topic or campus."""
+    coverage = {d["date"] for p in people for d in p["daily_counts"] + p["slots"]}
+    if not coverage:
+        return "参考排班已过期，仍可查看老师资料。"
+    if start:
+        first, last = datetime.fromisoformat(start).date(), datetime.fromisoformat(end).date()
+        days = [first + timedelta(days=i) for i in range((last - first).days + 1)]
+        missing = [d.strftime("%m/%d") for d in days if d.isoformat() not in coverage]
+        if len(missing) == len(days):
+            return "参考排班未覆盖所选日期，无法判断是否有号。"
+        if missing:
+            return "参考排班未覆盖" + "、".join(missing) + "。"
+    return ""
 
 
 _SKIP = re.compile(r"团辅|工作坊|功能室|挂号|导师|任课老师|班主任|辅导员|(?:暂不|不用|别|不想|不需要|不要).{0,6}(?:预约|找老师|推荐|排班|咨询)")
@@ -222,24 +238,14 @@ def chat_matches(turns, now=None):
     period = start if start == end else f"{start} 至 {end}"
     matched = _select(people, picked, start, end)
     needs_time = bool(start or hours or _WHEN.search(texts[-1]))
-    coverage = {d["date"] for p in people for d in p["daily_counts"]}
-    notes = []
-    if not coverage:
-        notes.append("参考排班已过期，仍可查看老师资料。")
-    elif start:
-        first, last = datetime.fromisoformat(start).date(), datetime.fromisoformat(end).date()
-        days = [first + timedelta(days=i) for i in range((last - first).days + 1)]
-        missing = [d.strftime("%m/%d") for d in days if d.isoformat() not in coverage]
-        if len(missing) == len(days):
-            notes.append("参考排班未覆盖所选日期，无法判断是否有号。")
-        elif missing:
-            notes.append("参考排班未覆盖" + "、".join(missing) + "。")
+    coverage_note = _coverage_note(people, start, end)
+    notes = [coverage_note] if coverage_note else []
     if not matched:
         notes.append("未找到符合筛选条件的资料，可更换主题或校区。")
     rows = []
     for person in matched:
-        slot = min((s for s in person["slots"] if s.get("remaining", 1) > 0 and
-                    (not hours or any(begin <= s["start"] < finish for begin, finish in hours))),
+        slot = min((s for s in person["slots"] if not hours or
+                    any(begin <= s["start"] < finish for begin, finish in hours)),
                    key=lambda s: (s["date"], s["start"]), default=None)
         if not slot and needs_time and not picked["name"]:
             continue
@@ -265,7 +271,7 @@ def query(text="", filters=None, now=None):
     unknown_modes = sum(not any(mode in ("线上", "线下") for mode in person["modes"])
                         for person in data["counselors"])
     data = {**data, "directory_total": len(data["counselors"]),
-            "filter_options": {"modes": verified_modes}, "unverified_counts": {"mode": unknown_modes}}
+            "available_modes": verified_modes, "filter_options": {"modes": verified_modes}, "unverified_counts": {"mode": unknown_modes}}
     today = current.date()
     picked = _preferences(text, data["counselors"], filters)
     try:
@@ -274,6 +280,12 @@ def query(text="", filters=None, now=None):
     except ValueError:
         return {**data, "invalid_date": True, "counselors": [], "filters": picked, "reply": "日期格式有误，请使用例如 2026-12-18 的有效日期。", "live": False}
     matched = _select(data["counselors"], picked, start, end)
+    schedule_note = _coverage_note(data["counselors"], start, end)
+    if start:
+        # Daily totals span campuses and can include slots already in the past.
+        matched = [p for p in matched if p["slots"]]
+        if not matched and not schedule_note:
+            schedule_note = "所选条件下暂无可展示的后续参考时段，请到学校平台核实最新名额。"
     notice = (f"校方资料快照，采集日期 {data['observed_on']}，非实时；已收录 {len(data['counselors'])} 位老师。"
               f"{data['coverage']} 最新名额和预约条件请以学校官网为准。")
     if data["schedule_expired"]:
@@ -281,7 +293,9 @@ def query(text="", filters=None, now=None):
     if picked["mode"] and not verified_modes:
         notice += "现有资料尚未核验线上或线下咨询方式，无法确认哪些老师符合此条件；请清除咨询方式筛选后查看资料。"
     lines = [notice]
-    if not matched:
+    if start and schedule_note:
+        lines.append(schedule_note)
+    elif not matched:
         lines.append("当前资料中没有符合全部筛选条件的老师；这不代表学校没有合适的老师或没有号源。可清除筛选或进入学校官网查看完整名单。")
     # Keep conversational responses readable; the feature page retains every match.
     shown = sorted(matched, key=lambda p: not any(d["remaining"] > 0 and d["date"] >= today.isoformat() for d in p["daily_counts"]))[:8]
@@ -306,7 +320,7 @@ def query(text="", filters=None, now=None):
     if len(matched) > len(shown):
         lines.append(f"共找到 {len(matched)} 位老师，以上展示前 {len(shown)} 位；完整资料请打开功能页查看，也可以继续提供姓名或关注主题缩小范围。")
     lines.append("可在「功能 → 咨询师资料与排班」点击「进入学校预约平台」，或在「交我办」搜索“心理咨询”办理。这里不会占用名额或替你提交预约。")
-    return {**data, "counselors": matched, "filters": picked, "notice": notice,
+    return {**data, "counselors": matched, "filters": picked, "notice": notice, "schedule_note": schedule_note,
             "reply": "\n".join(lines), "live": False, "checked_on": today.isoformat()}
 
 
