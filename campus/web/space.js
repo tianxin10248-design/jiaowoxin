@@ -396,8 +396,8 @@
       revision=snapshot.revision;
       records=session.guest?Object.freeze(memory({})):memory(snapshot.data,scheduleSave);
       transient=memory({'jiaowoxin-informed-consent-v6':'accepted'});
-      const {model,modelAvailable,reviewAvailable,guides,preview,view,independent,guest}=session;
-      campus={model,modelAvailable,reviewAvailable,guides,preview,view,independent,guest,
+      const {model,modelAvailable,reviewAvailable,guides,preview,view,independent,guest,directoryAvailable}=session;
+      campus={model,modelAvailable,reviewAvailable,guides,preview,view,independent,guest,directoryAvailable,
         reviews:snapshot.reviews||[],reviewRequest:guest?null:reviewRequest};
       if(guest)exit.title='退出游客模式';
       previewLabel.hidden=!preview;
