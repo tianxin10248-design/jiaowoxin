@@ -103,13 +103,10 @@ def is_consultation_query(text):
                 or any(p["name"] in text for p in catalog()["counselors"]))
 
 
-def query(text="", filters=None, now=None):
-    current = shanghai_time(now)
-    data = current_catalog(current)
-    today = current.date()
+def _preferences(text, people, filters=None):
     filters = filters or {}
     picked = {k: str(filters.get(k) or "").strip()[:100] for k in ("name", "topic", "campus", "mode", "date")}
-    for p in data["counselors"]:
+    for p in people:
         if p["name"] in text:
             picked["name"] = p["name"]
     for campus in ("闵行", "徐汇", "七宝", "临港"):
@@ -118,36 +115,49 @@ def query(text="", filters=None, now=None):
     for term, mode in (("线上", "线上"), ("网络咨询", "线上"), ("线下", "线下")):
         if term in text:
             picked["mode"] = mode
-    for terms, topic in ((r"学业|考试|学习|工作压力", "压力"), (r"人际|同学|亲密|感情", "关系"), (r"情绪|低落", "情绪"), (r"职业|未来|迷茫", "发展")):
+    for terms, topic in ((r"学业|考试|学习|压力", "压力"), (r"人际|室友|同学关系|亲密|感情", "关系"),
+                         (r"情绪|低落", "情绪"), (r"职业|未来|迷茫", "发展"), (r"适应", "适应")):
         if re.search(terms, text):
             picked["topic"] = topic
             break
+    return picked
+
+
+def _date_window(text, today, fallback=""):
+    """Inclusive dates in Shanghai time. A bare 下周 means next Mon–Sun."""
+    if fallback and datetime.strptime(fallback, "%Y-%m-%d").date().isoformat() != fallback:
+        raise ValueError()
     explicit = re.search(r"(20\d{2}-\d{2}-\d{2})", text)
     month_day = re.search(r"(\d{1,2})月(\d{1,2})[日号]?", text)
-    day = re.search(r"(下周|本周|这周|周|星期)([一二三四五六日天])", text)
-    try:
-        if picked["date"] and datetime.strptime(picked["date"], "%Y-%m-%d").date().isoformat() != picked["date"]:
-            raise ValueError()
-        if explicit:
-            picked["date"] = datetime.strptime(explicit[1], "%Y-%m-%d").date().isoformat()
-        elif month_day:
-            picked["date"] = today.replace(month=int(month_day[1]), day=int(month_day[2])).isoformat()
-        elif "明天" in text:
-            picked["date"] = (today + timedelta(days=1)).isoformat()
-        elif "今天" in text:
-            picked["date"] = today.isoformat()
-        elif day:
-            weekday = WEEKDAYS.index(day[2].replace("天", "日"))
-            delta = weekday - today.weekday()
-            if day[1] == "下周":
-                delta += 7
-            elif day[1] not in ("本周", "这周") and delta < 0:
-                delta += 7
-            picked["date"] = (today + timedelta(days=delta)).isoformat()
-    except ValueError:
-        return {**data, "invalid_date": True, "counselors": [], "filters": picked, "reply": "日期格式有误，请使用例如 2026-12-18 的有效日期。", "live": False}
+    relative = re.search(r"今天|明天|后天", text)
+    week_text = re.sub(r"个?(?:星期|礼拜|周)", "周", text)
+    week = re.search(r"(下下|下|本|这)周([一二三四五六日天末])?|周([一二三四五六日天末])", week_text)
+    if explicit:
+        day = datetime.strptime(explicit[1], "%Y-%m-%d").date()
+    elif month_day:
+        day = today.replace(month=int(month_day[1]), day=int(month_day[2]))
+    elif relative:
+        day = today + timedelta(days=("今天", "明天", "后天").index(relative[0]))
+    elif week:
+        weekday = week[2] or week[3]
+        monday = today - timedelta(days=today.weekday()) + timedelta(weeks={"下": 1, "下下": 2}.get(week[1], 0))
+        if not weekday or weekday == "末":
+            start = monday + timedelta(days=5 if weekday else 0)
+            return start.isoformat(), (monday + timedelta(days=6)).isoformat()
+        day = monday + timedelta(days=WEEKDAYS.index(weekday.replace("天", "日")))
+        if not week[1] and day < today:
+            day += timedelta(days=7)
+    else:
+        return fallback, fallback
+    return day.isoformat(), day.isoformat()
+
+
+def _select(people, picked, start, end):
+    def within(row):
+        return not start or start <= row["date"] <= end
+
     matched = []
-    for p in data["counselors"]:
+    for p in people:
         if picked["name"] and picked["name"] not in p["name"]:
             continue
         if picked["topic"] and picked["topic"] not in " ".join(p["topics"] + [p["expertise"], p["intro"]]):
@@ -156,11 +166,108 @@ def query(text="", filters=None, now=None):
             continue
         if picked["mode"] and picked["mode"] not in p["modes"]:
             continue
-        counts = [d for d in p["daily_counts"] if not picked["date"] or d["date"] == picked["date"]]
-        slots = [s for s in p["slots"] if not picked["date"] or s["date"] == picked["date"]]
-        if picked["campus"]:
-            slots = [s for s in slots if s.get("campus") == picked["campus"]]
+        counts = [d for d in p["daily_counts"] if within(d)]
+        slots = [s for s in p["slots"] if within(s) and
+                 (not picked["campus"] or s.get("campus") == picked["campus"])]
         matched.append({**p, "daily_counts": counts, "slots": slots})
+    return matched
+
+
+_SKIP = re.compile(r"团辅|工作坊|功能室|挂号|导师|任课老师|班主任|辅导员|(?:暂不|不用|别|不想|不需要|不要).{0,6}(?:预约|找老师|推荐|排班|咨询)")
+_SEARCH = re.compile(r"推荐|擅长|资料|简介|介绍|哪[些位个]|有谁|名单|查找|帮我找|有没有合适|有合适")
+_WHEN = re.compile(r"排班|号源|有号|有空|余号|余量|时段|可约|能约|可预约|什么时候|几点|空档")
+_REFINE = re.compile(r"^(?:那|改成|换成|只看|我想看|看一下|还有)?(?:下下?个?|这|本)?"
+                     r"(?:周|星期|礼拜|今天|明天|后天|闵行|徐汇|线上|线下|早上|上午|下午|晚上|擅长|\d{1,2}月|20\d\d-)")
+_HOURS = {"上午": ("00:00", "12:00"), "早上": ("00:00", "12:00"),
+          "下午": ("12:00", "18:00"), "晚上": ("18:00", "24:00")}
+
+
+def chat_matches(turns, now=None):
+    """Build a display-only attachment. Never append these rows to model turns."""
+    texts = [t["text"].strip() for t in turns if t["role"] == "student"]
+    if not texts or _SKIP.search(texts[-1]):
+        return None
+    current = shanghai_time(now)
+    people = current_catalog(current)["counselors"]
+    today = current.date()
+    picked = None
+    start = end = ""
+    hours = None
+    recent = texts[-4:]
+    for index, text in enumerate(recent):
+        named = any(p["name"] in text for p in people)
+        direct = named or (re.search(r"咨询师|老师|心理咨询|心理中心", text) and
+                           (_SEARCH.search(text) or _WHEN.search(text)))
+        direct = direct or re.search(r"排班|有号|号源|余号|能约哪|可约时段", text)
+        refine = picked and len(text) <= 32 and _REFINE.search(text)
+        if _SKIP.search(text) or not (direct or refine):
+            picked = None
+            start = end = ""
+            continue
+        picked = _preferences(text, people, picked if refine else None)
+        try:
+            left, right = _date_window(text, today)
+        except ValueError:
+            if index == len(recent) - 1:
+                return dict(period="", total=0, counselors=[], note="请核对日期后重新查询。")
+            picked = None
+            continue
+        if left or not refine:
+            start, end = left, right
+        selected = [span for word, span in _HOURS.items() if word in text]
+        if selected or not refine:
+            hours = selected
+    if not picked:
+        return None
+    period = start if start == end else f"{start} 至 {end}"
+    matched = _select(people, picked, start, end)
+    needs_time = bool(start or hours or _WHEN.search(texts[-1]))
+    coverage = {d["date"] for p in people for d in p["daily_counts"]}
+    notes = []
+    if not coverage:
+        notes.append("参考排班已过期，仍可查看老师资料。")
+    elif start:
+        first, last = datetime.fromisoformat(start).date(), datetime.fromisoformat(end).date()
+        days = [first + timedelta(days=i) for i in range((last - first).days + 1)]
+        missing = [d.strftime("%m/%d") for d in days if d.isoformat() not in coverage]
+        if len(missing) == len(days):
+            notes.append("参考排班未覆盖所选日期，无法判断是否有号。")
+        elif missing:
+            notes.append("参考排班未覆盖" + "、".join(missing) + "。")
+    if not matched:
+        notes.append("未找到符合筛选条件的资料，可更换主题或校区。")
+    rows = []
+    for person in matched:
+        slot = min((s for s in person["slots"] if s.get("remaining", 1) > 0 and
+                    (not hours or any(begin <= s["start"] < finish for begin, finish in hours))),
+                   key=lambda s: (s["date"], s["start"]), default=None)
+        if not slot and needs_time and not picked["name"]:
+            continue
+        description = person["expertise"]
+        if not description or description.startswith("官网未单列"):
+            intro = person["intro"].strip()
+            description = "简介 · " + intro[:60] + ("…" if len(intro) > 60 else "")
+        rows.append(dict(name=person["name"], description=description,
+                         source_url=person["source_url"],
+                         slot={k: slot.get(k, "") for k in ("date", "start", "end", "campus")} if slot else None))
+    if needs_time and not any(row["slot"] for row in rows) and not notes:
+        notes.append("未查到对应的后续时段，不代表当前无号。")
+    rows.sort(key=lambda row: (row["slot"] is None, (row["slot"] or {}).get("date", ""),
+                               (row["slot"] or {}).get("start", "")))
+    return dict(period=period, counselors=rows[:3], note="".join(notes), total=len(rows))
+
+
+def query(text="", filters=None, now=None):
+    current = shanghai_time(now)
+    data = current_catalog(current)
+    today = current.date()
+    picked = _preferences(text, data["counselors"], filters)
+    try:
+        start, end = _date_window(text, today, picked["date"])
+        picked["date"] = start if start == end else ""
+    except ValueError:
+        return {**data, "invalid_date": True, "counselors": [], "filters": picked, "reply": "日期格式有误，请使用例如 2026-12-18 的有效日期。", "live": False}
+    matched = _select(data["counselors"], picked, start, end)
     notice = (f"校方资料快照，采集日期 {data['observed_on']}，非实时；已收录 {len(data['counselors'])} 位老师。"
               f"{data['coverage']} 最新名额和预约条件请以学校官网为准。")
     if data["schedule_expired"]:

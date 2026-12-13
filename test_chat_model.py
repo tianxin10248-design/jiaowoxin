@@ -17,6 +17,50 @@ spec.loader.exec_module(server)
 
 
 class ChatModelTests(unittest.TestCase):
+    def test_suggestions_are_the_students_next_questions_not_the_assistants(self):
+        turns = [{"id": 1, "role": "student", "text": "最近有些睡不好，想聊聊"}]
+        reply = "最近是有什么事情让你有些放不下吗？"
+        student = "我想先聊聊睡前的感受，可以从哪里说起？"
+        wrong_role = "最近睡不好，是入睡困难，还是容易醒或者醒得早呢？"
+
+        def complete(config, payload, emit=None):
+            prompt = payload["messages"][0]["content"]
+            self.assertIn("学生下一轮想问助手的问题", prompt)
+            if emit:
+                emit({"type": "delta", "text": reply})
+            return json.dumps(dict(reply=reply, guidance=[
+                {"kind": "explore", "draft": wrong_role},
+                {"kind": "explore", "draft": "你愿意和我多说说吗？"},
+                {"kind": "explore", "draft": student}]))
+
+        for stream in (True, False):
+            events = []
+            with self.subTest(stream=stream):
+                result = server.generate(turns, events.append if stream else None, directory={},
+                                         completion=complete)
+                self.assertEqual(result["reply"], reply)
+                self.assertEqual(result["guidance"], [{"kind": "explore", "draft": student}])
+                if stream:
+                    self.assertEqual(events, [{"type": "delta", "text": reply}])
+
+    def test_do_not_send_interview_questions_or_malformed_drafts_as_student(self):
+        for text in ("最近这种情况持续多久了？", "我能帮你做些什么？", "能和我说说你最近的感受吗？",
+                     "你愿意跟我说说吗？", "方便和我说说具体的情况吗？", "你觉得我说得对吗？你愿意试试吗？", "我们先试试看好吗？",
+                     "我每天凌晨都会醒。", "我" + "好" * 120 + "？", None, ["我该怎么办？"]):
+            with self.subTest(text=text):
+                self.assertEqual(server.clean_guidance([{"kind": "explore", "draft": text}]), [])
+
+    def test_keep_help_requests_without_repeating_the_reply_or_previous_question(self):
+        follow = "你能帮我想想怎么跟室友开口吗？"
+        resource = {"kind": "recommend", "id": "anxiety"}
+        items = [{"kind": "explore", "draft": text} for text in
+                 ("我可以先说说我的担心吗？", "我该怎么办?", follow, follow[:-1] + "?")]
+        result = server.clean_guidance(items + [resource], reply="可以试着问自己，我可以先说说我的担心吗？",
+                                       previous="我该怎么办？")
+        self.assertEqual(result, [{"kind": "explore", "draft": follow}, resource])
+        for text in ("可以帮我理一理吗？", "如果我想支持朋友，怎么开口比较好？", "为什么我一复习就分心？"):
+            self.assertEqual(server.student_question(text), text)
+
     def test_calendar_resolves_next_thursday(self):
         context = school_consultation.model_context(datetime(2026, 12, 11, tzinfo=ZoneInfo('Asia/Shanghai')))
         self.assertEqual(context['calendar']['下周']['周四'], '2026-12-17')
