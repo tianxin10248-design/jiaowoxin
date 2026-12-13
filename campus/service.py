@@ -227,10 +227,10 @@ class Campus:
         if self.independent and self.is_guest(ctx):
             require(not req.url.path.startswith("/api/review/") and
                     not (req.url.path == "/api/records" and req.method != "GET"),
-                    403, "登录交我心账号后才可以保存记录或生成成长回顾。")
+                    403, "游客记录仅在本页暂存，不能写入账号档案。")
         if model:
             require(self.allowed(ctx, True), 403, "远程对话已关闭，可在账号与隐私中重新开启。")
-        chat = req.url.path.startswith("/api/chat") or req.url.path == "/api/review/generate"
+        chat = req.url.path.startswith("/api/chat") or req.url.path in ("/api/review/generate", "/api/guest-review/generate")
         self.limit(req, ctx, "chat" if chat else "api", 20 if chat else 120)
         if model and self.independent and self.enabled():
             self.reserve_model()
@@ -399,7 +399,7 @@ class Campus:
                               directoryAvailable=self.preview or os.getenv("JWX_CAMPUS_DIRECTORY") == "approved",
                               hasCoreConsent=bool(ctx["core"]),
                               modelAvailable=self.enabled(),
-                              reviewAvailable=model and not result.get("guest") and review_api.enabled(self),
+                              reviewAvailable=model and review_api.enabled(self),
                               guides=model and self.enabled() and os.getenv("JWX_CAMPUS_AI_GUIDES")=="1",
                               version=self.cfg.core_version, modelVersion=self.cfg.model_version,
                               role=ctx["role"], expires=min(ctx["idle"],ctx["absolute"]), idle=ctx["idle"],

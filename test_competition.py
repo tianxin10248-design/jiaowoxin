@@ -135,7 +135,7 @@ class CompetitionModel(TestCase):
             self.assertEqual(self.post("/api/chat", message).status_code, 403)
             sink.assert_not_called()
             self.assertEqual(self.post("/api/model", change).status_code, 200)
-            self.assertFalse(self.session()["reviewAvailable"])
+            self.assertEqual(self.session()["reviewAvailable"], os.getenv("JWX_CAMPUS_REVIEW") == "1")
             self.assertEqual(self.post("/api/chat", message).status_code, 200)
             payload = json.loads(sink.call_args.args[1]["messages"][1]["content"])
             self.assertTrue(payload["psychology_knowledge"]["passages"])

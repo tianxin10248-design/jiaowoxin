@@ -142,6 +142,38 @@ def install(app, service, body):
                 and service.signed(request, ctx), 403, business.ENDED)
         return ctx
 
+    @app.post("/api/guest-review/generate")
+    async def guest_generate(request: Request):
+        # Guest references, scores, statistics and drafts never leave the page.
+        # This route accepts only the excerpts explicitly confirmed in the UI.
+        require(service.independent and enabled(service), 403, business.ENDED)
+        with store.tx() as db:
+            ctx = owner(db, request)
+            require(service.is_guest(ctx) and service.allowed(ctx, True), 403, business.ENDED)
+        data = await body(request, 64 * 1024)
+        require(set(data) == {"confirmed", "suggest", "pieces"} and data["confirmed"] is True
+                and type(data["suggest"]) is bool and type(data["pieces"]) is list
+                and 1 <= len(data["pieces"]) <= review.MAX_ITEMS)
+        guard = service.access(request, model=True)
+        names = sorted({c["name"] for c in business.school.catalog()["counselors"] if c["name"]},
+                       key=len, reverse=True)
+        materials, refs, count = [], {}, 0
+        for index, piece in enumerate(data["pieces"]):
+            require(type(piece) is dict and set(piece) == {"kind", "text"}
+                    and type(piece["kind"]) is str and piece["kind"] in review.KINDS
+                    and type(piece["text"]) is str and piece["text"].strip()
+                    and not re.search(r"[\x00\ud800-\udfff]", piece["text"]))
+            count += len(piece["text"])
+            require(count <= review.MAX_CHARS)
+            _, prefix, label = review.KINDS[piece["kind"]]
+            token = prefix + str(index + 1)
+            refs[token] = index
+            materials.append(dict(ref=token, label=label, text=review.redact(piece["text"], names)))
+        plan = dict(materials=materials, refs=refs, single=True, suggest=data["suggest"])
+        mode, parts = await generate(service, request, guard, plan, "remote")
+        require(guard(), 409, STALE)
+        return dict(mode=mode, parts=parts)
+
     @app.post("/api/review/preview")
     async def preview(request: Request):
         service.access(request)

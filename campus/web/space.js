@@ -159,7 +159,7 @@
       headers.set('X-CSRF-Token',session.csrf);
     }
     const signals=[lifetime.signal,options.signal,AbortSignal.timeout(
-      ['/api/chat/stream','/api/assessment/explain','/api/review/generate'].includes(url)?130000:15000
+      ['/api/chat/stream','/api/assessment/explain','/api/review/generate','/api/guest-review/generate'].includes(url)?130000:15000
     )].filter(Boolean);
     const response=await fetch(endpoint.href,{...options,headers,credentials:'same-origin',cache:'no-store',
       mode:'same-origin',redirect:'error',signal:AbortSignal.any(signals)});
@@ -226,8 +226,15 @@
     }
   }
 
-  // Review writes use the same revision fence as profile and chat saves. Only the
-  // dedicated endpoints may produce or delete a signed review in the account vault.
+  async function guestReview(operation,body,signal){
+    if(operation!=='generate'||!session?.guest||!session.reviewAvailable)throw Error('请先开启 AI 服务。');
+    const response=await request('/api/guest-review/generate',{
+      method:'POST',signal,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
+    });
+    if(!response.ok)throw Error('暂时无法生成 AI 回顾，请检查所选内容或改用本页回顾。');
+    return response.json();
+  }
+  // Only signed-in users can save or delete a review in the vault.
   async function reviewRequest(operation,body,signal){
     if(ended||exiting||saving)throw Error('请等待账号同步完成。');
     const write=operation==='save'||operation==='delete';
@@ -403,11 +410,12 @@
       if(!accept(await json('/api/session'),since))return;
       if(!Number.isSafeInteger(snapshot.revision)||session.revision!==snapshot.revision)return stop(changed);
       revision=snapshot.revision;
-      records=session.guest?Object.freeze(memory({})):memory(snapshot.data,scheduleSave);
+      // Both adapters live in this tab. Only signed-in accounts sync changes.
+      records=session.guest?memory({}):memory(snapshot.data,scheduleSave);
       transient=memory({'jiaowoxin-informed-consent-v6':'accepted'});
       const {model,modelAvailable,reviewAvailable,guides,preview,view,independent,guest,guestOnly,directoryAvailable}=session;
       campus={model,modelAvailable,reviewAvailable,guides,preview,view,independent,guest,guestOnly,directoryAvailable,
-        reviews:snapshot.reviews||[],reviewRequest:guest?null:reviewRequest};
+        reviews:snapshot.reviews||[],reviewRequest:guest?guestReview:reviewRequest};
       if(guestOnly){
         cover.querySelector('a[href="/"]').textContent='返回体验入口';
         cover.querySelector('a[href="/account"]').textContent='体验设置';

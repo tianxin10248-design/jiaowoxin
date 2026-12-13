@@ -897,11 +897,11 @@ function wellnessRooms(){
     <h3>${esc(room.name)}</h3><p>${esc(room.detail)}</p>
     ${state.roomBooking?.roomId===room.id
       ?roomIntention()
-      :button(guestMode?'登录后记录期望时间':'填写期望时间','bookRoom',{id:room.id})}
+      :button('填写期望时间','bookRoom',{id:room.id})}
   </div>`).join('');
   return `<p>这些空间位于闵行校区学生中心大楼四层 A 区。想去体验，可以在「交我办」App 搜索“${schoolConsultKeyword}”，也可以到心理中心前台咨询预约。</p>
     ${campusLink(schoolConsultSource,'查看校方空间与预约说明')}
-    <p class="muted">${guestMode?'登录后可记下想去的时间。':'你可以先在'+(campusMode?'账号中':'本机')+'记下想去的时间。'}这里不显示实时余量，也不会代你预约。</p>${entries}`;
+    <p class="muted">你可以先在${recordScope}记下想去的时间。这里不显示实时余量，也不会代你预约。</p>${entries}`;
 }
 
 function roomIntention(){
@@ -916,20 +916,11 @@ const hasDirectory=!campusMode||campus.directoryAvailable!==false;
 const guestMode=campusMode&&campus.independent===true&&campus.guest===true;
 const campusGuestOnly=guestMode&&campus.guestOnly===true;
 const accountEntry=()=>'<a href="/account">'+icon('lock')+(campusGuestOnly?'体验与隐私':'账号与隐私')+'</a>';
-const guestActions=campusGuestOnly?'<p class="muted">本入口仅供游客试用，不开放账号功能或个人记录保存。</p>':'<div class="guest-actions"><a href="/account#register">注册账号</a><a href="/account#login">登录</a></div>';
-const guestFeatures={
-  chatHistory:'保存和查看历史对话',saveChat:'保存对话',summary:'整理对话小结',
-  checkin:'微打卡与成长回顾',myRecords:'个人心理档案',myAssess:'查看已保存的测评',
-  saveQuestionnaire:'保存测评结果',bookRoom:'记录功能室意向',join:'记录团辅意向',
-  memo:'咨询备忘',archive:'个人心理档案'
-};
-function guestPrompt(feature){
-  modal(feature,(campusGuestOnly?'<p>这项功能需要个人账号，游客试用入口暂不开放。</p>':'<p>请先登录或注册，再使用这项功能。</p>')+
-    '<p class="muted">离开本页会清除游客对话和测评结果，这些内容不会转入账号。</p>'+guestActions);
-}
-const saveChatLabel=campusMode?'保存到账号':'保存到本机';
+const guestLifetime='游客记录只在本页暂存，刷新、离开或退出后清空。';
+const recordScope=guestMode?'本页':campusMode?'账号中':'本机';
+const saveChatLabel=guestMode?'暂存到本页':campusMode?'保存到账号':'保存到本机';
 const clearRecordsLabel=campusMode?'清空档案与校园意向':'清空本机记录';
-const saveFailure=campusMode?'暂时无法保存到账号，请稍后重试。':'本机保存失败，请检查浏览器存储权限和剩余空间。';
+const saveFailure=guestMode?'本页暂存失败，请重试。':campusMode?'暂时无法保存到账号，请稍后重试。':'本机保存失败，请检查浏览器存储权限和剩余空间。';
 const initial=()=>({
   controller:new AbortController(),chatController:null,chatId:null,historyFrom:"home",historyError:"",
   screen:'home',joined:false,panel:'summary',messages:[{who:'助手',text:'你好，我是交我心。你可以提问或说说最近的困扰；想了解服务，也可以打开新手教程。'}],
@@ -942,7 +933,7 @@ const initial=()=>({
 });
 let state=initial();
 if(campusMode&&['home','mine','assessment','myRecords'].includes(campus.view))state.screen=campus.view;
-if(guestMode&&state.screen==='myRecords')state.screen='mine';
+
 let modelReady=campusMode&&campus.model===true&&campus.modelAvailable===true&&!campus.preview;
 let serviceReady=campusMode;
 let guidesReady=campusMode&&campus.guides===true;
@@ -959,7 +950,7 @@ try {
 } catch {}
 function setConsent(accepted,auto=false){
   hasConsent=accepted;
-  autoSaveChats=accepted && auto && !guestMode;
+  autoSaveChats=accepted && auto;
   if(campusMode)return;
   try {
     if(accepted)sessionStorage.setItem(consentKey,autoSaveChats?'accepted-auto':'accepted');
@@ -991,7 +982,7 @@ function readChat(id){
 }
 function loadChats(){
   chatHistory.clear();
-  if(!hasConsent||guestMode)return;
+  if(!hasConsent)return;
   try{
     for(const key of chatKeys()){
       try{
@@ -1032,7 +1023,7 @@ function storeChat(entry){
   state.historyError='';
 }
 function recordChatTurn(session,saveNew=autoSaveChats){
-  if(!hasConsent || guestMode || state!==session)return;
+  if(!hasConsent || state!==session)return;
   const previous=chatHistory.get(session.chatId);
   const now=Date.now();
   const entry={
@@ -1080,7 +1071,7 @@ function manageChat(action,id){
     });
     document.querySelector('#historyName').select();
   }else if(action==='saveChat'){
-    modal(saveChatLabel,campusMode?'<p>将整段对话和后续续聊内容保存在你的账号中。使用共用设备时，离开前请退出账号。</p>':'<p>将保存整段对话和后续续聊内容。其他使用同一浏览器的人也可能看到。</p>','确认保存',()=>{
+    modal(saveChatLabel,guestMode?'<p>此对话和后续消息仅在本页暂存，刷新或离开后清空。</p>':campusMode?'<p>将整段对话和后续续聊内容保存在你的账号中。使用共用设备时，离开前请退出账号。</p>':'<p>将保存整段对话和后续续聊内容。其他使用同一浏览器的人也可能看到。</p>','确认保存',()=>{
       storeChat({...chatHistory.get(id),saved:true});
     });
   }else if(action==='deleteChat'){
@@ -1123,6 +1114,8 @@ if(!campusMode)window.addEventListener('storage',event=>{
   }
 });
 function historyChoice(){
+  if(guestMode)return `<div class="history-options"><label><input type="checkbox" id="autoSaveChats" ${autoSaveChats?'checked':''}>自动暂存新对话到本页</label>
+    <small>本次体验中可回看已完成的对话。标记为暂存的对话会排在前面。</small></div>`;
   if(campusMode)return `<div class="history-options"><label><input type="checkbox" id="autoSaveChats" ${autoSaveChats?'checked':''}>自动保存新对话到账号</label>
     <small>仅对本页新对话生效，刷新后关闭。已保存的对话将继续记录后续消息。共用设备用完请退出账号。</small></div>`;
   return '<div class="history-options"><label><input type="checkbox" id="autoSaveChats" '+
@@ -1130,8 +1123,8 @@ function historyChoice(){
     '<small>仅对这个标签页中新开的对话生效。保存后，完整聊天及后续回复会留在当前浏览器，共用设备请谨慎开启。</small></div>';
 }
 function historyPage(){
-  const entries=[...chatHistory.values()].sort((a,b)=>b.updated-a.updated);
-  const note=campusMode?'点击名称回看对话。回看不会请求模型。临时对话在刷新、退出或会话失效后清除。':'点击名称继续聊天。临时对话会在刷新、关闭页面或撤回同意时消失。已保存的对话会持续更新，直至删除。';
+  const entries=[...chatHistory.values()].sort((a,b)=>(guestMode ? Number(b.saved)-Number(a.saved) : 0)||b.updated-a.updated);
+  const note=guestMode?guestLifetime:campusMode?'点击名称回看对话。回看不会请求模型。临时对话在刷新、退出或会话失效后清除。':'点击名称继续聊天。临时对话会在刷新、关闭页面或撤回同意时消失。已保存的对话会持续更新，直至删除。';
   return historyChoice()+'<p class="footer">'+note+'</p>'+
     (state.historyError?'<p class="notice" role="status">'+esc(state.historyError)+'</p>':'')+
     (entries.length?entries.map(entry=>{
@@ -1151,8 +1144,8 @@ const schoolConsultSource='https://sac.sjtu.edu.cn/index.php?a=show&catid=89&id=
 const slotName=slot=>`${slot.calendar_date||''} ${slot.date} ${slot.time} · ${slot.person}`.trim();
 const records=()=>[state.handoff].filter(Boolean);
 const recordTitle=record=>record.title;
-const localOnly=campusMode?'意向保存在账号中，未向学校提交。':'意向已保存在本机，未向学校提交。';
-const activitySavedHint=campusMode?'仅在你的账号中保存，不会向学校提交。可在「我的活动」撤销。':'仅在当前浏览器保存，不会向学校提交。可在「我的活动」撤销。';
+const localOnly=guestMode?'意向已暂存到本页，未向学校提交。':campusMode?'意向保存在账号中，未向学校提交。':'意向已保存在本机，未向学校提交。';
+const activitySavedHint=guestMode?'仅在本页暂存，不会向学校提交。可在「我的活动」撤销。':campusMode?'仅在你的账号中保存，不会向学校提交。可在「我的活动」撤销。':'仅在当前浏览器保存，不会向学校提交。可在「我的活动」撤销。';
 const status=record=>({booked:'时段已保存',waiting:'候补已保存',pending:'仅本页保存',accepted:'已接单',done:'已处理',cancelled:'已取消'})[record.status];
 const paths={
   eye:'M2 12Q12 -3 22 12Q12 27 2 12Z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
@@ -1438,7 +1431,7 @@ function chatSuggestions(){
 function student(){
   const current=chatHistory.get(state.chatId);
   const visibleMessages=campusMode&&!modelReady?state.messages.slice(1):state.messages;
-  const saveLabel=guestMode?'游客对话 · 不保存':(current?.saved??autoSaveChats)?'自动'+saveChatLabel:'临时对话 · 刷新后清除';
+  const saveLabel=guestMode?'游客对话 · 刷新后清除':(current?.saved??autoSaveChats)?'自动'+saveChatLabel:'临时对话 · 刷新后清除';
   return `<div class="home${state.consultPanelOpen?' has-consult':''}"><div class="home-header"><div class="home-intro"><h1>有话想说，<span><span class="word">可以</span>从这里开始</span></h1></div><div class="home-tools">
     <button class="consult-toggle" type="button" data-action="chatHistory" title="历史对话">${icon('history')}<span>历史对话</span></button>
     <button type="button" id="consultToggle" class="consult-toggle" data-action="toggleConsultPanel" aria-expanded="${state.consultPanelOpen}" aria-controls="schoolConsult">${icon('heart')}<span>学校预约</span></button></div></div><div class="home-layout">
@@ -1749,7 +1742,7 @@ function assessmentLibrary() {
     });
     return `<section class="assessment-group"><h2>${group.title}</h2>${local.join('')}</section>`;
   }).join('');
-  const note=guestMode?(campusGuestOnly?'<p>游客可以完成测评并在本页查看结果，不保存个人记录。</p>':'<p>游客可以完成测评并查看结果。想保存结果，请先登录或注册，再开始作答。</p>')+guestActions:
+  const note=guestMode?'<p>完成测评后可在「我的测评」暂存和回看结果。'+guestLifetime+'</p>':
     '<p>选择想了解的主题，可在交我心内完成问卷并查看结果。</p>';
   return note+groups;
 }
@@ -1951,12 +1944,12 @@ async function explainAssessment() {
 }
 
 function assessmentSaveOptions(){
-  if(guestMode)return '<p class="muted">本次测评结果仅在本页显示，离开后无法找回。'+(campusGuestOnly?'':'登录后可保存新测评。')+'</p>'+guestActions;
+  if(guestMode)return '<p class="muted">只暂存测评结果，不保留逐题答案。'+guestLifetime+'</p>'+button('暂存到我的测评','saveQuestionnaire',{primary:true});
   return '<p class="muted">'+(campusMode?'点击保存后，账号中仅保留各维度结果，不上传逐题答案。共用设备用完请退出账号。':'保存后仅在当前浏览器保留测评结果，不保存逐题答案。共用设备请谨慎。')+'</p>'+
     button('保存到我的测评','saveQuestionnaire',{primary:true});
 }
 function assessmentHistory(){
-  return '<p class="muted">'+(campusMode?'账号中仅保存你选择留存的维度结果，不上传逐题答卷。':'保存在当前浏览器中，不保存逐题答卷。')+'仅供自我观察，不作医学或临床诊断。</p>'+
+  return '<p class="muted">'+(guestMode?guestLifetime:campusMode?'账号中仅保存你选择留存的维度结果，不上传逐题答卷。':'保存在当前浏览器中，不保存逐题答卷。')+'仅供自我观察，不作医学或临床诊断。</p>'+
     (state.assessmentHistory.map(item=>'<section class="assessment-group">'+renderRecord({kind:'assessment',item})+'</section>').join('')||'<p class="empty">暂时没有保存的测评。</p>')+
     button('查看个人心理档案','myRecords');
 }
@@ -1999,7 +1992,7 @@ function servicePage(){
     memo:['咨询前 1 页备忘',state.screen==='memo'&&!masked?memoPage():''],
     tutorial:['新手教程',`<p>可以从对话开始，也可以直接进入服务页面。每一步都由你决定是否继续。</p><div class="service-list">${b('① 自由对话 · 提问、倾诉并整理小结','home')}${b('② 活动与资源 · 查看活动和参加方式','library')}${b('③ 心理测评 · 了解适合的测评','assessment')}${b('④ 学校心理咨询 · 查看预约方式','schoolConsult')}${b('⑤ 个人档案 · 回看自己保存的内容','myRecords')}</div><p class="footer muted">对话中可以询问学校心理咨询怎么约，也可以了解活动。</p>`],
     features:['功能',featureOverview()],
-    mine:['我的',guestMode?guestOverview():personalOverview()+`<div class="privacy-link row">${b(icon('history')+'历史对话','chatHistory')}${campusMode?accountEntry():b(icon('lock')+'隐私与知情同意','privacyConsent')}${b(clearRecordsLabel,'clearLocalProfile')}</div>`],
+    mine:['我的',(guestMode?guestOverview():'')+personalOverview()+`<div class="privacy-link row">${b(icon('history')+'历史对话','chatHistory')}${campusMode?accountEntry():b(icon('lock')+'隐私与知情同意','privacyConsent')}${b(clearRecordsLabel,'clearLocalProfile')}</div>`],
     chatHistory:['历史对话',state.screen==='chatHistory'?historyPage():''],
     privacyConsent:['隐私与知情同意',campusMode?accountEntry():consentDetails()+`<div class="row consent-actions">${b('撤回同意并退出','declineConsent')}</div>`],
     myRecords:['个人心理档案',state.screen==='myRecords'&&!masked?archive():''],
@@ -2043,26 +2036,17 @@ function servicePage(){
     <div class="page-top${bookingPage?' booking-page-top':''}">
       ${topLevel?'':b(icon('back')+'返回',inProfile?'closeProfile':backAction)}
       <h1>${title}</h1>
-      ${!guestMode&&(privateScreen()||state.screen==='mine'||state.screen==='checkin')?profileMaskButton():''}
-      ${bookingPage&&!guestMode?b('查看我的意向','bookingRecords'):''}
+      ${(privateScreen()||state.screen==='mine'||state.screen==='checkin')?profileMaskButton():''}
+      ${bookingPage?b('查看我的意向','bookingRecords'):''}
     </div>
     ${state.screen==='checkin'?`<div id="checkinLayout"><section class="panel pad">${content}</section>${happyCard()}</div>`:
       topLevel?content:`<section class="panel pad">${content}</section>`}
   </div>`;
 }
 function guestOverview(){
-  const items=[
-    ['chatHistory','history','历史对话','选择要保存的对话，下次回来继续聊。'],
-    ['myRecords','book','个人心理档案','整理对话小结，准备咨询备忘。'],
-    ['checkin','heart','微打卡与成长回顾','记录心情，回顾一段时间里的变化。'],
-    ['myAssess','clipboard','我的测评','回看自己保存的测评结果。']
-  ];
-  const cards=items.map(([action,graphic,title,detail])=>button(
-    `<strong class="service-heading">${icon(graphic)} ${title}</strong><small>${detail}</small>`,action)).join('');
-  return `<div class="guest-intro"><h2>游客模式</h2>
-    <p class="muted">对话和测评结果仅在本页显示，刷新或离开即清除。登录或注册后，可以使用以下功能，保存新的记录。</p>
-    ${guestActions}</div><div class="service-list personal-grid">${cards}</div>
-    <div class="privacy-link row">${accountEntry()}</div>`;
+  return `<div class="guest-intro"><p class="muted">${guestLifetime}</p>
+    <div class="row">${button(icon('heart')+'30 秒微打卡','checkin',{primary:true})}
+      ${button(icon('book')+'成长回顾',state.profileMasked?'myRecords':'guestGrowth')}</div></div>`;
 }
 function personalOverview(){
   const totalRecords=state.archive.length+state.assessmentHistory.length+state.checkins.length;
@@ -2073,7 +2057,7 @@ function personalOverview(){
   const room=campusRooms.find(entry=>entry.id===state.roomBooking?.roomId);
   const booking=activeBooking || bookingRecords[0];
   const bookingPreview=room
-    ? [room.name,'期望时间 '+state.roomBooking.time+(campusMode?' · 账号保存':' · 本机保存')+(booking?' · '+recordTitle(booking)+' · '+status(booking):'')]
+    ? [room.name,'期望时间 '+state.roomBooking.time+(guestMode?' · 本页暂存':campusMode?' · 账号保存':' · 本机保存')+(booking?' · '+recordTitle(booking)+' · '+status(booking):'')]
     : booking ? [booking.slot?slotName(booking.slot):recordTitle(booking),status(booking)] : null;
 
   const items=[
@@ -2119,10 +2103,10 @@ function activityNotice(){
     </div>`;
 }
 function activityIntention(){
-  if(guestMode)return '<h2>我的团辅意向</h2><p>记录意向不会向学校提交报名。</p>'+button('登录后记录团辅意向','join');
+
   return '<h2>我的团辅意向</h2>'+(state.joined
     ?'<p>'+localOnly+'</p>'+button('撤销团辅意向','leaveWorkshop')
-    :'<p>还没决定参加哪一场？可以先在'+(campusMode?'账号中':'本机')+'记下意向，不会提交报名。</p>'+button('保存团辅意向','join'));
+    :'<p>还没决定参加哪一场？可以先在'+recordScope+'记下意向，不会提交报名。</p>'+button('保存团辅意向','join'));
 }
 const categoryIcons={'团辅活动':'group','功能室预约':'door','放松音频':'audio','心理科普':'book','咨询准备':'chat'};
 const categoryLabel=kind=>`<small class="category">${icon(categoryIcons[kind])}${esc(kind)}</small>`;
@@ -2295,7 +2279,7 @@ function toolSuggestion(){
   const actions={
     activities:['查看校园活动','activities'],
     medical:['查看就医途径','medical'],
-    human:guestMode?['查看人工求助方式','urgent']:['查看人工协助选项','human']
+    human:['查看人工协助选项','human']
   };
   const action=actions[state.tool?.kind];
   return action?`<div class="notice">${button(...action)}</div>`:'';
@@ -2556,7 +2540,7 @@ function decodeProfile(raw){
   return result;
 }
 function loadProfile(){
-  if(!hasConsent||guestMode)return;
+  if(!hasConsent)return;
   try{
     const raw=localStorage.getItem(profileStorageKey);
     Object.assign(state,decodeProfile(raw),{profileRaw:raw,profileError:''});
@@ -2567,7 +2551,7 @@ function loadProfile(){
 }
 function changeProfile(patch,clear=''){
   if(!hasConsent)throw new Error('请先阅读并同意隐私说明。');
-  if(guestMode)throw new Error('游客无法保存个人记录。');
+
   try{
     const raw=localStorage.getItem(profileStorageKey);
     if(clear!=='all'&&state.profileRaw===undefined)throw new Error('unreadable');
@@ -2598,7 +2582,8 @@ function changeProfile(patch,clear=''){
     if(next===null)localStorage.removeItem(profileStorageKey);
     else localStorage.setItem(profileStorageKey,next);
     growthReview?.reset();
-    if(growthReview)campus.reviews=[]; // Do not display a stale paragraph while the source write is pending.
+    if(guestMode)growthReview?.sourcesChanged(decoded,!!clear);
+    else if(growthReview)campus.reviews=[]; // Do not display a stale paragraph while the source write is pending.
     Object.assign(state,decoded,{profileRaw:next,profileError:''});
   }catch(e){
     if(e.message==='changed')throw new Error('档案已在其他页面更新。请重新打开个人心理档案再试。');
@@ -2795,7 +2780,7 @@ function checkinPage(item={}){
   </form>`;
 }
 function profileSubmit(label,extra=''){
-  return `<div class="profile-submit"><p class="muted">${campusMode?'保存在你的账号中。使用共用设备时，离开前请退出账号。':'保存在当前浏览器，共用设备的其他使用者也可能看到。'}</p>
+  return `<div class="profile-submit"><p class="muted">${guestMode?guestLifetime:campusMode?'保存在你的账号中。使用共用设备时，离开前请退出账号。':'保存在当前浏览器，共用设备的其他使用者也可能看到。'}</p>
     <p role="alert" class="notice" hidden></p><div class="row"><button type="submit" class="primary">${label}</button>${extra}</div></div>`;
 }
 function sourceRefs(item){
@@ -2872,7 +2857,7 @@ function saveProfileForm(form,withChat){
     if(chat)chat.fields=state.fields;
   }
   resetFilters();
-  state.profileNotice=editing?'修改已保存。':recordNames[kind]+(campusMode?'已保存到账号。':'已保存到本机。');
+  state.profileNotice=editing?'修改已保存。':recordNames[kind]+(guestMode?'已暂存到本页。':campusMode?'已保存到账号。':'已保存到本机。');
   state.screen='myRecords';
   render();
   window.scrollTo(0,0);
@@ -3368,7 +3353,7 @@ function timelineEntries(shown,hasRecords){
   </div>`;
 }
 // The campus shell alone loads the review module and its authenticated request adapter.
-const growthReview=campusMode&&!guestMode&&typeof createGrowthReview==='function'?createGrowthReview({
+const growthReview=campusMode&&typeof createGrowthReview==='function'?createGrowthReview({
   app,campus,esc,icon,modal,localDay,profileTime,summaryFields,moodOptions,questionnaires,
   allRecords,assessmentScore,
   visible:()=>hasConsent&&state.screen==='myRecords'&&!state.profileMasked,
@@ -3403,7 +3388,7 @@ function archive(){
   return `<div class="record-toolbar">
     <div class="row">${button(icon('plus')+'记一下此刻状态','checkin',{primary:true})}${button(icon('clipboard')+'整理给咨询师看','memo')}
       ${campusMode?'':`<button type="button" data-action="toggleBackup" aria-expanded="false" aria-controls="backupPanel">${icon('backup')}备份与恢复</button>`}</div>
-    <p class="profile-hint">${icon('lock')} ${campusMode?'主动保存的内容留在你的账号中，退出后可重新登录查看。共用设备用完请退出账号。':'档案只保存在当前浏览器。清除浏览器数据前，请先备份。'}</p>
+    <p class="profile-hint">${icon('lock')} ${guestMode?guestLifetime:campusMode?'主动保存的内容留在你的账号中，退出后可重新登录查看。共用设备用完请退出账号。':'档案只保存在当前浏览器。清除浏览器数据前，请先备份。'}</p>
     ${backupPanel()}
     </div>
     ${profileCare(days,today)}
@@ -3421,7 +3406,7 @@ function archive(){
     ${(records.length||growthReview&&campus.reviews.length)?button('清空个人档案','clearProfile'):''}</div>`;
 }
 function summaryPrompt(){
-  if(guestMode||state.pending||state.hotlineNotice||state.suppressSuggestions||!state.summaryPrompt)return '';
+  if(state.pending||state.hotlineNotice||state.suppressSuggestions||!state.summaryPrompt)return '';
   return `<div class="row summary-prompt"><span>要不要把刚才聊的整理成一份小结？</span>
     ${button('整理一下','summary')}${button('先不用','skipSummary')}</div>`;
 }
@@ -3442,7 +3427,7 @@ function profileAction(action,id){
     case 'recordFilter':state.recordType=id;state.recordPage=0;state.profileNotice='';render();focusRecords();return;
     case 'resetFilters':resetFilters();render();focusRecords();return;
     case 'clearProfile':
-      modal('清空个人心理档案',`<p>将删除${campusMode?'账号中':'当前浏览器里'}的全部微打卡、已保存的小结、测评结果${campusMode?'和成长回顾':''}，无法恢复。团辅意向、功能室意向和历史对话都会保留。</p>`,'确认清空',()=>{
+      modal('清空个人心理档案',`<p>将删除${guestMode?'本页':campusMode?'账号中':'当前浏览器里'}的全部微打卡、已保存的小结、测评结果${campusMode?'和成长回顾':''}，无法恢复。团辅意向、功能室意向和历史对话都会保留。</p>`,'确认清空',()=>{
         changeProfile({},'records');resetFilters();state.profileNotice='已清空个人档案。';
       });return;
     case 'deleteRecord':
@@ -3820,7 +3805,11 @@ document.addEventListener('click',event=>{
   const {action,id}=control.dataset;
   if(campusMode&&['acceptConsent','reviewConsent','declineConsent','privacyConsent'].includes(action))return;
   if(!hasConsent&&!['acceptConsent','declineConsent','reviewConsent','urgent','close'].includes(action))return;
-  if(guestMode&&Object.hasOwn(guestFeatures,action)){guestPrompt(guestFeatures[action]);return;}
+  if(guestMode&&action==='guestGrowth'&&!state.profileMasked){
+    resetFilters();loadProfile();state.screen='myRecords';render();
+    document.querySelector('#growthReview [data-review="open"]')?.click();
+    return;
+  }
   if(action==='maskProfile'){toggleProfileMask();return;}
   if(state.profileMasked&&privateScreen()&&!['mine','features','home','myRecords','urgent','close','declineConsent'].includes(action))return;
   if(action==='happyToggle'){
@@ -3985,7 +3974,7 @@ document.addEventListener('click',event=>{
       modal('记下期望时间',`<p>${esc(room.name)}</p>
         <label>星期<select name="weekday" required><option value="">请选择</option>${weekdays.map(day=>`<option>${day}</option>`).join('')}</select></label>
         <label>期望时间<input type="time" name="time" required></label>
-        <p>仅在${campusMode?'你的账号中':'当前浏览器'}保存，不会向学校提交。正式预约请通过「交我办」或心理中心前台办理。</p>`,'保存意向',data=>{
+        <p>仅在${guestMode?'本页':campusMode?'你的账号中':'当前浏览器'}保存，不会向学校提交。正式预约请通过「交我办」或心理中心前台办理。</p>`,'保存意向',data=>{
         const day=data.get('weekday'),time=data.get('time');
         if(!weekdays.includes(day)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))throw new Error('请填写星期和期望时间。');
         changeProfile({roomBooking:{roomId:room.id,time:day+' '+time}});
@@ -3994,7 +3983,7 @@ document.addEventListener('click',event=>{
     }
     case 'cancelRoom':case 'leaveWorkshop':case 'cancelHandoff':{
       const key={cancelRoom:'roomBooking',leaveWorkshop:'joined',cancelHandoff:'handoff'}[action];
-      const scope=key==='handoff'?'本页':campusMode?'账号内的':'本机';
+      const scope=(guestMode||key==='handoff')?'本页':campusMode?'账号内的':'本机';
       modal('撤销'+scope+'意向','<p>仅移除'+scope+'意向，不影响学校正式记录。</p>','确认撤销',()=>{
         if(key==='handoff')state.handoff=null;
         else changeProfile({[key]:key==='joined'?false:null});
@@ -4047,7 +4036,7 @@ document.addEventListener('click',event=>{
     case 'slots':focusSchoolConsult();return;case 'archive':state.screen='myRecords';break;
     case 'close':dialog.close();return;
     case 'clearLocalProfile':
-      modal(clearRecordsLabel,'<p>将删除'+(campusMode?'你的账号':'当前浏览器')+'中全部微打卡、小结、测评结果、'+(campusMode?'成长回顾、':'')+'团辅和功能室意向，无法恢复。当前对话、历史对话和本页人工协助意向会保留。</p>','确认清空',()=>{
+      modal(clearRecordsLabel,'<p>将删除'+(guestMode?'本页':campusMode?'你的账号':'当前浏览器')+'中全部微打卡、小结、测评结果、'+(campusMode?'成长回顾、':'')+'团辅和功能室意向，无法恢复。当前对话、历史对话和本页人工协助意向会保留。</p>','确认清空',()=>{
         changeProfile({},'all');resetFilters();
       });return;
     case 'activities':state.screen='library';break;
@@ -4060,7 +4049,7 @@ document.addEventListener('click',event=>{
         window.scrollTo(0,0);
       };
       if(guestMode&&(state.messages.length>1||state.draft.trim()||state.pending)){
-        modal('开启新对话','<p>当前游客对话和草稿会清除，之后无法找回。</p>','开启新对话',resetChat);
+        modal('开启新对话','<p>已完成的对话可在本页历史中回看。未发送的草稿和正在生成的回复会丢失。</p>','开启新对话',resetChat);
         return;
       }
       if(state.pending||state.draft.trim()){
@@ -4071,7 +4060,7 @@ document.addEventListener('click',event=>{
       break;
     }
     case 'clearChats':
-      modal('清空历史对话','<p>将清除本页聊天和'+(campusMode?'账号':'当前浏览器')+'中交我心已保存的全部对话，无法恢复。已单独存入个人档案的小结不受影响。</p>','确认清空',()=>{
+      modal('清空历史对话','<p>将清除本页聊天和'+(guestMode?'本页':campusMode?'账号':'当前浏览器')+'中交我心已保存的全部对话，无法恢复。已单独存入个人档案的小结不受影响。</p>','确认清空',()=>{
         try{for(const key of chatKeys())localStorage.removeItem(key);}
         catch{throw new Error(campusMode?'未能清空历史对话，请稍后重试。':'未能清空本机对话，请检查浏览器存储权限。');}
         chatHistory.clear();

@@ -95,9 +95,9 @@
     }
     if (publicInfo.independent) {
       if (publicInfo.guestOnly) {
-        modal('游客体验与隐私',`<p>${guestNote} 此页面不接收账号密码，也不保存个人记录。登录和注册仅在独立的 HTTPS 入口办理。</p>
+        modal('游客体验与隐私',`<p>${guestNote} 此页面不接收账号密码，不会将游客档案写入账号库。登录和注册仅在独立的 HTTPS 入口办理。</p>
           <p>这是校园网/VPN 内的 HTTP 试用入口，请勿填写个人隐私信息。</p>
-          <h3>AI 服务需要单独同意</h3><p>${chatNote} 可随时在体验设置中关闭 AI。</p>`);
+          <h3>AI 服务需要单独同意</h3><p>${chatNote} 成长回顾仅在你确认后发送所选文字，测评结果不发给模型。可随时在体验设置中关闭 AI。</p>`);
         return;
       }
       modal('隐私说明',`<h3>游客与个人账号</h3>
@@ -139,7 +139,7 @@
       </section>
     </div>`;
   }
-  const guestNote = '游客记录在刷新、离开或退出时清空，不会转入账号。';
+  const guestNote = '可体验微打卡、成长回顾和测评。记录只在本页暂存，刷新、离开或退出后清空，不会转入账号。';
   const coreNote = '心理信息敏感，泄露可能影响隐私。答卷只在本页计分。';
   const recordNote = '登录后，主动保存的对话、小结、打卡、测评结果等按账号保存在服务器上。退出登录会保留已存记录。';
   const chatNote = '聊天时，最近最多 16 条消息和小结会发给交大「致远一号」。AI 可能出错，不能替代咨询或急救。';
@@ -246,9 +246,9 @@
       <p>${session.model?'已同意，可随时关闭。关闭会停止后续外发，已发送的消息无法撤回。':disabled}</p>
       ${toggle}</section>` : '';
     if (temporary && session.guestOnly) return model+`<section><h2>游客体验</h2>
-      <p>此页不保存个人记录。${accountOrigin()?'跳转至 HTTPS 账号页后，临时记录不会转入账号。':'登录和注册需使用 HTTPS 账号页，暂未开放。'}</p>${memberLinks()}</section>`;
+      <p>记录仅在原页面暂存。${accountOrigin()?'跳转至 HTTPS 账号页后，临时记录不会转入账号。':'登录和注册需使用 HTTPS 账号页，暂未开放。'}</p>${memberLinks()}</section>`;
     if (temporary) return model+`<section><h2>想要保存记录？</h2>
-      <p>请先登录或注册。之后就可以将新记录保存到个人空间。</p>${memberLinks()}</section>`;
+      <p>游客记录只在本页暂存。登录后可长期保存新记录。</p>${memberLinks()}</section>`;
     return model+deletion()+`<section><h2>管理账号</h2>
       <p>仅退出会清空临时内容。撤回核心服务同意或注销会删除相关已存内容。</p>
       <div class="buttons">${session.core||session.hasCoreConsent?button('withdraw','撤回核心服务同意','danger'):''}

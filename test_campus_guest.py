@@ -4,7 +4,8 @@ import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
-from unittest.mock import patch
+from unittest.mock import Mock, patch
+import json
 
 from fastapi.testclient import TestClient
 
@@ -100,6 +101,35 @@ class CampusGuestTests(TestCase):
         with self.store.tx() as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM accounts").fetchone()[0], 0)
             self.assertEqual(db.execute("SELECT COUNT(*) FROM vault.personal").fetchone()[0], 0)
+
+    def test_guest_review_is_explicit_and_never_writes_the_vault(self):
+        self.enter()
+        path = "/api/guest-review/generate"
+        body = dict(pieces=[dict(kind="note", text="温暖的阳光 test@example.com")],
+                    suggest=False, confirmed=True)
+        sink = Mock(return_value=json.dumps({"observations": [
+            {"text": "你记下了温暖的阳光。", "sourceRefs": ["N1"]}]}))
+        with patch.dict(os.environ, JWX_CAMPUS_REVIEW="1"), \
+             patch("campus.business.model_enabled", return_value=True), \
+             patch("campus.business._transport", return_value=sink), \
+             patch("campus.review_api.run_review_workflow", side_effect=lambda read, send, validate: validate(send(read()))):
+            self.assertEqual(self.post(path, body).status_code, 403)
+            self.assertEqual(self.post("/api/model", dict(enabled=True, version=self.session()["modelVersion"])).status_code, 200)
+            self.assertTrue(self.session()["reviewAvailable"])
+            for invalid in (dict(body, confirmed=False), dict(body, scores=[1]),
+                            dict(body, pieces=[dict(kind="assessment", text="score")]),
+                            dict(body, pieces=[dict(kind="note", text="a"*8001)])):
+                self.assertEqual(self.post(path, invalid).status_code, 400)
+            sink.assert_not_called()
+            result = self.post(path, body)
+            self.assertEqual(result.status_code, 200)
+            self.assertEqual(result.json()["parts"][0]["refs"], [0])
+            sink.assert_called_once()
+            self.assertNotIn("test@example.com", str(sink.call_args))
+            self.assertEqual(self.post("/api/review/save", {}).status_code, 403)
+            self.assertEqual(self.session()["revision"], 0)
+            with self.store.tx() as db:
+                self.assertFalse(db.execute("SELECT 1 FROM vault.personal").fetchone())
 
     def test_guest_service_refuses_a_member_database(self):
         with TemporaryDirectory() as directory:

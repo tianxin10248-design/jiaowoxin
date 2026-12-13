@@ -45,7 +45,7 @@ async function exercise(browser,origin,guest,guestOnly=false){
   page.setDefaultTimeout(4500);
   const now=Math.floor(Date.now()/1000);
   const session={independent:true,guest,guestOnly,preview:false,domain:'student',authenticated:true,core:true,
-    model:true,modelAvailable:true,guides:true,reviewAvailable:!guest,view:'home',directoryAvailable:true,
+    model:true,modelAvailable:true,guides:true,reviewAvailable:true,view:'home',directoryAvailable:true,
     csrf:'example',binding:'session-one',now,idle:now+600,absolute:now+900,expires:now+600,revision:0};
   let data={},first=true,redirect='/';
   await context.route('**/*',route=>{
@@ -80,6 +80,8 @@ async function exercise(browser,origin,guest,guestOnly=false){
       return json({counselors:[{name:'测试老师',expertise:'压力',intro:'合成简介',campuses:[],modes:[],slots:[],daily_counts:[]}],
         filters:{},booking_notes:[],available_modes:[],schedule_expired:true});
     }
+    if(path==='/api/guest-review/generate'&&guest)
+      return json({mode:'remote',parts:[{kind:'observation',text:'合成的回顾',refs:[0]}]});
     if(path==='/api/chat/stream'){
       const last=request.postDataJSON().turns.at(-1).text;
       const firstTurn=last===opening;
@@ -112,13 +114,6 @@ async function exercise(browser,origin,guest,guestOnly=false){
     await page.waitForSelector('#chat');
     assert.doesNotMatch(await page.innerText('body'),/虚构数据|学校认证|学校登录|模拟登录/);
     assert.equal(await page.isVisible('#spaceGuest'),session.guest);
-  };
-  const prompt=async action=>{
-    await click(action);
-    for(const mode of ['login','register'])assert.equal(await page.isVisible('#dialog[open] a[href="/account#'+mode+'"]'),!guestOnly);
-    assert.match(await page.innerText('#dialogBody'),/不会转入账号/);
-    assert.equal(await page.locator('#checkinForm,#summaryForm,#autoSaveChats,#growthReview,#dialog input').count(),0);
-    await click('close');
   };
   const verifyCleared=async()=>{
     await page.evaluate(()=>new BroadcastChannel('jwx-campus').postMessage('reset'));
@@ -185,9 +180,16 @@ async function exercise(browser,origin,guest,guestOnly=false){
       await latest.getByText('合成的结束回复',{exact:false}).waitFor();
       assert.equal(await page.locator('.school-matches').count(),0);
       assert.equal(await latest.locator('[data-action=schoolConsult]').count(),0);
-      for(const action of ['chatHistory','checkin','summary'])await prompt(action);
+      await click('chatHistory');await click('saveChat');await page.click('#confirmButton');
+      await click('openChat');
+      await click('summary');
+      await page.fill('#summaryForm [name=concern]','合成的对话小结');
+      await page.click('#summaryForm [type=submit]');
+      assert.match(await page.textContent('#profileTimeline'),/合成的对话小结/);
+      await click('memo');await page.waitForSelector('#memoBuilder');
+      await click('home');
       await click('newChat');
-      assert.match(await page.innerText('#dialogBody'),/无法找回/);
+      assert.match(await page.innerText('#dialogBody'),/本页历史/);
       await page.click('#confirmButton');
       assert.ok(!(await page.innerText('#timeline')).includes(opening));
       assert.ok(!(await page.innerText('#timeline')).includes(followUp));
@@ -208,8 +210,40 @@ async function exercise(browser,origin,guest,guestOnly=false){
       await page.locator('#schoolData').getByText(/参考排班未覆盖/).waitFor();
       assert.equal(await page.locator('[data-action=viewProfile]').count(),0);
       await click('features');await click('relaxAudio');await click('toggleBreathing');
-      await click('features');await click('groupWorkshops');await prompt('join');
-      await click('features');await click('wellnessRooms');await prompt('bookRoom');
+      await click('features');await click('groupWorkshops');await click('join');await page.click('#confirmButton');
+      await click('features');await click('wellnessRooms');await click('bookRoom');
+      await page.selectOption('[name=weekday]',{index:1});await page.fill('[name=time]','10:30');
+      await page.click('#confirmButton');
+      await click('mine');await click('myBookings');assert.match(await page.innerText('#app'),/10:30/);
+      await click('mine');await click('myActivities');await page.waitForSelector('[data-action=leaveWorkshop]');
+      await click('mine');await click('checkin');
+      await page.click('label:has(input[name=mood][value="4"])');
+      await page.fill('[name=note]','合成的心情记录');
+      await click('happyToggle');await page.fill('#happyMoment','测试开心时刻');
+      await page.click('#checkinForm [type=submit]');
+      await page.waitForSelector('#growthReview');
+      assert.match(await page.textContent('#profileTimeline'),/合成的心情记录/);
+      await click('mine');await click('guestGrowth');
+      const n=posts.length;
+      await page.click('[data-review=stats]');
+      await page.waitForSelector('.gr-stats');
+      assert.match(await page.innerText('#growthReview'),/共打卡 1 次/);
+      await page.click('[data-review=save]');
+      await page.click('[data-review=close]');
+      await page.waitForSelector('[data-review=read]');
+      await page.click('[data-review=open]');
+      await page.click('[data-group=note] summary');
+      await page.check('[data-group=note] input');
+      await page.click('[data-review=preview]');
+      await page.waitForSelector('[data-review=generate]');
+      assert.equal(posts.length,n);
+      await page.click('[data-review=generate]');
+      await page.waitForSelector('.gr-observation');
+      assert.deepEqual(posts.at(-1),['/api/guest-review/generate',{confirmed:true,suggest:false,
+        pieces:[{kind:'note',text:'合成的心情记录'}]}]);
+      await page.click('[data-review=save]');await page.click('[data-review=close]');
+      assert.equal(await page.locator('[data-review=read]').count(),2);
+      await noStorage();
     }else{
       await click('chatHistory');await click('saveChat');await page.click('#confirmButton');await saved();
       assert.equal(session.revision,1);
@@ -229,7 +263,7 @@ async function exercise(browser,origin,guest,guestOnly=false){
       assert.ok(await page.isVisible('[data-review=preview]'));
     }
     await click('features');await click('assessment');
-    if(guest)assert.match(await page.innerText('#app'),guestOnly?/不保存个人记录/:/请先登录或注册/);
+    if(guest)assert.match(await page.innerText('#app'),/只在本页暂存/);
     if(guest)for(const width of [320,375]){
       await page.setViewportSize({width,height:728});
       await page.click('[data-action=startQuestionnaire][data-id=phq9]');
@@ -247,7 +281,11 @@ async function exercise(browser,origin,guest,guestOnly=false){
     for(let i=0;i<7;i++)await page.check('input[name=q'+i+'][value="0"]');
     await page.click('#questionnaireForm [type=submit]');
     assert.equal(await page.innerText('#app h1'),'测评结果');
-    assert.equal(await page.isVisible('[data-action=saveQuestionnaire]'),!guest);
+    assert.ok(await page.isVisible('[data-action=saveQuestionnaire]'));
+    if(guest){
+      await click('saveQuestionnaire');
+      await page.waitForSelector('[data-action=deleteRecord]',{state:'attached'});
+    }
     if(!guest){
       await click('saveQuestionnaire');await saved();
       assert.equal(session.revision,3);
@@ -256,7 +294,19 @@ async function exercise(browser,origin,guest,guestOnly=false){
     await click('mine');
     assert.ok(await page.isVisible('.personal-page a[href="/account"]'));
     if(guest){
-      for(const action of ['chatHistory','myRecords','checkin','myAssess'])await prompt(action);
+      await click('myRecords');
+      assert.equal(await page.locator('[data-review=read]').count(),2);
+      assert.equal(await page.locator('#profileTimeline [data-action=deleteRecord]').count(),3);
+      await page.click('#profileTimeline [data-kind=checkin] summary');
+      await page.click('#profileTimeline [data-kind=checkin] [data-action=deleteRecord]');
+      await page.click('#confirmButton');
+      assert.equal(await page.locator('[data-review=read]').count(),0);
+      assert.match(await page.textContent('.gr-history'),/已隐藏/);
+      await click('clearProfile');await page.click('#confirmButton');
+      assert.equal(await page.locator('[data-review=read]').count(),0);
+      await open();await click('mine');
+      assert.doesNotMatch(await page.innerText('#app'),/10:30|合成的心情记录/);
+      await click('chatHistory');assert.equal(await page.locator('[data-action=openChat]').count(),0);
       assert.equal(session.revision,0);
       await noStorage();
       session.guest=false;
