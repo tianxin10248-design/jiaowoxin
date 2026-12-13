@@ -6,12 +6,25 @@
   const bar=header.querySelector('.bar');
   const helpButton=bar.querySelector('[data-action=urgent]');
   helpButton.id='spaceHelp';
-  const actions=document.createElement('div');
-  actions.id='spaceActions';
-  actions.hidden=true;
-  actions.innerHTML='<span id="spacePreview" hidden>预览 · 仅用虚构数据</span>'+
-    '<a href="/account">账号与隐私</a><button type="button" id="spaceExit" data-action="logout">退出</button>';
-  bar.append(actions);
+  const nav=bar.querySelector('#navSlot');
+  const previewLabel=document.createElement('span');
+  previewLabel.id='spacePreview';
+  previewLabel.textContent='预览 · 虚构数据';
+  previewLabel.hidden=true;
+  bar.querySelector('.brand').after(previewLabel);
+  const guestLabel=document.createElement('span');
+  guestLabel.id='spaceGuest';
+  guestLabel.hidden=true;
+  guestLabel.innerHTML='游客 <a href="/account#login">登录</a><a href="/account#register">注册</a>';
+  previewLabel.after(guestLabel);
+  const exit=document.createElement('button');
+  exit.id='spaceExit';
+  exit.type='button';
+  exit.dataset.action='logout';
+  exit.title='退出账号';
+  exit.hidden=true;
+  exit.innerHTML='<svg aria-hidden="true" class="icon" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/></svg><span>退出</span>';
+  helpButton.after(exit);
   const status=document.createElement('div');
   status.id='spaceStatus';
   status.innerHTML='<span id="spaceSaving" role="status" hidden>正在保存到账号，请稍候…</span>'+
@@ -20,7 +33,6 @@
   const savingNote=status.querySelector('#spaceSaving');
   const clock=status.querySelector('#spaceClock');
   const renew=clock.querySelector('button');
-  const exit=actions.querySelector('#spaceExit');
   const cover=document.createElement('section');
   cover.id='spaceCover';
   cover.innerHTML='<p role="status"></p><div class="row" hidden><a href="/">返回登录入口</a>'+
@@ -71,17 +83,21 @@
     cover.querySelector('p').textContent=message;
     cover.querySelector('.row').hidden=!finished;
     cover.hidden=false;
-    actions.hidden=true;
+    nav.hidden=true;
+    exit.hidden=true;
+    guestLabel.hidden=true;
     status.hidden=true;
   }
   function reveal(){
     if(ended||hidden||exiting||!ready||document.hidden)return;
     if(Date.now()>=deadline)return stop(closed);
     cover.hidden=true;
-    actions.hidden=false;
+    nav.hidden=false;
+    exit.hidden=false;
+    guestLabel.hidden=!session.guest;
     status.hidden=false;
     app.hidden=false;
-    app.inert=saving;
+    setBusy(saving);
   }
   function stop(message){
     if(ended)return;
@@ -161,6 +177,12 @@
     return value;
   }
 
+  function setBusy(value){
+    app.inert=value;
+    nav.inert=value;
+    exit.disabled=value;
+  }
+
   // Coalesce synchronous writes (e.g. clear all conversations) into one conditional save.
   // Every later batch starts only after the server acknowledges its predecessor.
   function scheduleSave(){
@@ -168,7 +190,7 @@
     if(saving)return;
     saving=true;
     savingNote.hidden=false;
-    app.inert=true;
+    setBusy(true);
     document.body.dataset.saving='';
     queueMicrotask(flush);
   }
@@ -191,7 +213,7 @@
       saving=false;
       savingNote.hidden=true;
       document.body.removeAttribute('data-saving');
-      if(!ended&&cover.hidden)app.inert=false;
+      if(!ended&&cover.hidden)setBusy(false);
     }
   }
 
@@ -203,7 +225,7 @@
     if(write){
       saving=true;
       savingNote.hidden=false;
-      app.inert=true;
+      setBusy(true);
     }
     try{
       if(operation==='preview'||operation==='delete')body={...body,revision};
@@ -235,15 +257,17 @@
         saving=false;
         savingNote.hidden=true;
         if(!ended&&dirty)scheduleSave();
-        else if(!ended&&cover.hidden)app.inert=false;
+        else if(!ended&&cover.hidden)setBusy(false);
       }
     }
   }
 
   function accept(info,since){
     if(!info.authenticated||info.domain!=='student'||!info.core||!info.binding||!info.csrf||
+       (info.independent===true&&(typeof info.guest!=='boolean'||info.preview!==false))||
+       (info.guest&&(info.independent!==true||info.revision!==0))||
        ![info.now,info.absolute,info.idle,info.expires].every(Number.isFinite)||
-       (session&&['binding','model','modelAvailable','reviewAvailable','guides','csrf'].some(k=>session[k]!==info[k]))){
+       (session&&['binding','independent','guest','preview','model','modelAvailable','reviewAvailable','guides','csrf'].some(k=>session[k]!==info[k]))){
       stop(closed);
       return false;
     }
@@ -276,13 +300,15 @@
     if(left<=0)return stop('会话已到期，临时内容已清空。请重新登录。');
     if(!hidden&&Date.now()>=nextCheck)void verify();
     // Renewal cannot postpone an absolute cutoff or an imminent eligibility cutoff.
-    const cutoff=Math.min(session.absolute,session.warning||Infinity);
+    const warning=!session.independent&&session.warning;
+    const cutoff=Math.min(session.absolute,warning||Infinity);
     const absolute=cutoff<=session.idle||session.expires<session.idle||cutoff-session.expires+left<=300;
     const near=left<=300;
-    clock.hidden=!near&&!session.warning;
+    clock.hidden=!near&&!warning;
     if(clock.hidden)return;
-    const label=near?(absolute?'本次会话不可续期，请及时保存当前小结或完成操作。':'即将因空闲退出。'):
-      '校方资格同步暂时中断，本次会话最早可能在 '+new Date(session.warning*1000).toLocaleTimeString('zh-CN')+' 结束。';
+    const expiring=session.guest?'游客会话即将结束，本页内容将清除。':'本次会话不可续期，请及时保存当前小结或完成操作。';
+    const label=near?(absolute?expiring:'即将因空闲退出。'):
+      '校方资格同步暂时中断，本次会话最早可能在 '+new Date(warning*1000).toLocaleTimeString('zh-CN')+' 结束。';
     const text=clock.querySelector('span');
     if(text.textContent!==label)text.textContent=label;
     clock.querySelector('time').textContent=near?Math.floor(left/60)+':'+String(left%60).padStart(2,'0'):'';
@@ -305,11 +331,17 @@
     shield('正在退出…');
     try{
       const {redirect}=await json('/auth/logout',{});
-      const target=new URL(redirect);
-      const local=session.preview&&target.hostname==='127.0.0.1'&&target.port===location.port&&target.protocol==='http:';
-      if(target.username||target.password||target.origin!==session.loginOrigin||(!local&&target.protocol!=='https:'))throw Error();
+      const target=new URL(redirect,session.independent?location.origin:undefined);
+      if(target.username||target.password)throw Error();
+      if(session.independent){
+        const local=target.protocol==='http:'&&['localhost','127.0.0.1'].includes(target.hostname);
+        if(target.href!==location.origin+'/'||(!local&&target.protocol!=='https:'))throw Error();
+      }else{
+        const local=session.preview&&target.hostname==='127.0.0.1'&&target.port===location.port&&target.protocol==='http:';
+        if(target.origin!==session.loginOrigin||(!local&&target.protocol!=='https:'))throw Error();
+      }
       channel?.postMessage('reset');
-      stop('已退出交我心，正在确认学校登录状态。');
+      stop(session.independent?'已退出交我心。':'已退出交我心，正在确认学校登录状态。');
       location.replace(target.href);
     }catch{stop('未能确认退出结果。请恢复网络后重新核实账号，并再次退出。');}
   };
@@ -335,6 +367,12 @@
   }
   window.addEventListener('pagehide',e=>{
     conceal();
+    // A browser Back action must not restore a guest conversation after leaving the page.
+    if(e.persisted&&session?.guest&&!exiting){
+      stop(closed);
+      window.addEventListener('pageshow',()=>location.reload(),{once:true});
+      return;
+    }
     if(!e.persisted&&!exiting)stop(closed);
   });
   window.addEventListener('pageshow',e=>{if(e.persisted)restore()});
@@ -351,16 +389,18 @@
       const identity=await json('/api/session');
       helpLink(identity.hotline);
       if(!accept(identity,since))return;
-      const snapshot=await json('/api/records');
+      const snapshot=session.guest?{revision:0,data:{}}:await json('/api/records');
       since=Date.now();
       if(!accept(await json('/api/session'),since))return;
       if(!Number.isSafeInteger(snapshot.revision)||session.revision!==snapshot.revision)return stop(changed);
       revision=snapshot.revision;
-      records=memory(snapshot.data,scheduleSave);
+      records=session.guest?Object.freeze(memory({})):memory(snapshot.data,scheduleSave);
       transient=memory({'jiaowoxin-informed-consent-v6':'accepted'});
-      const {model,modelAvailable,reviewAvailable,guides,preview,view}=session;
-      campus={model,modelAvailable,reviewAvailable,guides,preview,view,reviews:snapshot.reviews||[],reviewRequest};
-      actions.querySelector('#spacePreview').hidden=!preview;
+      const {model,modelAvailable,reviewAvailable,guides,preview,view,independent,guest}=session;
+      campus={model,modelAvailable,reviewAvailable,guides,preview,view,independent,guest,
+        reviews:snapshot.reviews||[],reviewRequest:guest?null:reviewRequest};
+      if(guest)exit.title='退出游客模式';
+      previewLabel.hidden=!preview;
       boot(records,transient,request,campus);
       ready=true;
       reveal();
