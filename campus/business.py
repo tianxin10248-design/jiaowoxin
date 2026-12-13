@@ -335,6 +335,19 @@ def _answer(turns, summary, route, approved, guard, emit, loop):
     except Exception:
         return 503, {"error": PRIVATE_ERROR}
 
+    # A display grant does not authorize forwarding names, profiles or schedules.
+    # Keep the search results outside the workflow, its checkpoints and the prompt.
+    matches = None
+    if approved and route == "chat":
+        try:
+            matches = school.chat_matches(turns)
+        except (OSError, ValueError, TypeError, KeyError, IndexError):
+            pass  # An incomplete display snapshot must not break ordinary chat.
+        if matches is not None:
+            if not directory.get("counselors"):
+                directory = {"live": False, "display": "站内筛选已完成，页面另行展示结果与资料覆盖范围。"}
+            directory["local_lookup"] = True
+
     def generate():
         if not _valid(guard):
             raise ValueError()
@@ -342,6 +355,8 @@ def _answer(turns, summary, route, approved, guard, emit, loop):
 
     try:
         result = model.run_support_workflow(generate)
+        if matches is not None and (result.get("tool") or {}).get("kind") == "slots":
+            result["tool"]["matches"] = matches
         for fact in result.get("facts", []):
             fact["sources"] = [turns[i - 1]["id"] for i in fact["sources"] if 1 <= i <= len(turns)]
         result["hotline"] = route == "support"

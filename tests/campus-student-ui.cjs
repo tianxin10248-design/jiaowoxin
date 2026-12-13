@@ -67,6 +67,12 @@ async function exercise(browser,width,enabled){
     assert.equal(await page.evaluate(()=>screenNow()),enabled?'mine':'home');
     assert.equal(await page.locator('a[href="/account"]').count(),1);
     assert.doesNotMatch(await screen(),/本机记录|使用前知情同意|撤回同意并退出/);
+    if(enabled){
+      await click('home');
+      assert.equal(await page.locator('.campus-model-note').count(),0);
+      assert.equal(await page.locator('[data-action=starterPrompt]').count(),3);
+      assert.match(await page.locator('#campusPrivacy').innerText(),/16 条/);
+    }
     await click('chatHistory');
     assert.match(await screen(),/自动保存新对话到账号/);
     await page.check('#autoSaveChats');
@@ -117,6 +123,7 @@ async function exercise(browser,width,enabled){
     await page.evaluate(()=>config.clear());
     await page.waitForFunction(()=>window.aborted);
     assert.equal(await screen(),'');
+    assert.equal(await page.locator('.dock').count(),0);
     assert.deepEqual(await page.evaluate(()=>reads),[]);
     assert.deepEqual(errors,[]);
     console.log('OK campus student, history, assessment, memo and reset',width,'model',enabled);

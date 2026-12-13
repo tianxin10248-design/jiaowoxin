@@ -1,12 +1,21 @@
-#spaceActions, #spaceStatus, #spaceClock {
+#spaceStatus, #spaceClock {
   display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;
 }
-#spaceActions {font-size:.9rem}
-#spaceActions a {padding-block:8px;text-decoration:none;font-weight:500}
-#spaceActions a:hover {text-decoration:underline}
-#spaceActions button {border-color:var(--line);border-radius:12px}
-#spacePreview {color:var(--notice-text);font-size:.82rem;line-height:1.5}
-#spaceHelp {margin-left:auto}
+#spacePreview {display:block;color:var(--muted);font-size:.75rem;line-height:1.45}
+#spaceGuest {display:flex;align-items:center;gap:3px;color:var(--muted);font-size:.875rem;white-space:nowrap}
+#spaceGuest a {display:inline-flex;align-items:center;justify-content:center;min-width:38px;min-height:28px}
+#spaceGuest a:hover {background:var(--soft);border-radius:6px}
+.guest-intro {margin-bottom:20px}
+.guest-actions {display:flex;flex-wrap:wrap;gap:8px;margin-block:8px 14px}
+.guest-actions a {
+  display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+  padding:7px 18px;border-radius:14px;background:var(--soft);font-weight:500;text-decoration:none
+}
+.guest-actions a:first-child {background:var(--teal);color:var(--on-accent)}
+.guest-actions a:hover {text-decoration:underline}
+#spaceExit {padding-inline:10px;gap:5px;border:0;background:transparent;color:var(--muted)}
+#spaceExit .icon {color:currentColor}
+#spaceExit:hover {color:var(--teal);background:var(--soft)}
 #spaceStatus {justify-content:center;font-size:.92rem;color:var(--notice-text);background:var(--notice-bg)}
 #spaceStatus:not(:has(>[hidden]+[hidden])) {padding:6px 16px}
 #spaceStatus time {font-variant-numeric:tabular-nums;font-weight:600}
@@ -20,23 +29,30 @@
 #spaceSupport {max-width:min(450px,calc(100vw - 28px))}
 #spaceSupport h2 {margin-bottom:14px}
 #spaceSupport .hotline-link {display:block;margin-block:8px}
-.chat-panel:has(.campus-model-note):has(.timeline:empty) {min-height:auto}
-.campus-model-note ~ .timeline:empty {display:none}
+.campus-model-note ~ .timeline:empty {min-height:20px;padding:0}
 body[data-saving] #app .saved-note {visibility:hidden}
-body[data-saving] #spaceActions :is(button,a) {opacity:.62;cursor:wait}
 body #app[hidden],body #app[hidden] * {display:none!important}
-@media(max-width:815px) {
-  body .site-header .bar {gap:3px 12px}
-  #spaceActions {flex:1 0 100%;justify-content:flex-end;font-size:.875rem;gap:3px 12px}
-  #spaceActions :is(button,a) {padding-block:5px;min-height:35px}
-  #spacePreview {margin-right:auto;font-size:.78rem}
+@media(max-width:900px) {
+  .bar-tools {gap:4px}
+  #spaceExit {padding:0;justify-content:center;width:44px;height:44px}
+  #spaceExit span {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #spaceExit .icon {width:20px;height:20px}
 }
-@media(max-width:350px) {
-  #spaceActions {gap:2px 7px}
-  #spaceActions button {padding-inline:9px}
-  #spacePreview {font-size:.72rem}
+@media(max-width:759px) {
+  .site-header .bar {padding-inline:14px;gap:6px}
+}
+@media(max-width:370px) {
+  .site-header .bar {padding-inline:10px}
+  #spaceHelp {gap:4px;padding-inline:9px}
+  .bar:has(#spaceGuest:not([hidden])) #spaceHelp .icon {display:none}
+  #spaceGuest {font-size:.8125rem;gap:1px}
+  #spaceGuest a {min-width:34px}
+  .brand-lockup {gap:5px}
+  .bar-tools {gap:0}
+  .campus-model-note {margin-top:6px}
+  .campus-model-note ~ .timeline:empty {min-height:6px}
 }
 @media print {
-  #spaceStatus,#spaceActions,#spaceCover,#spaceSupport {display:none!important}
+  #spaceStatus,#spaceExit,#spaceCover,#spaceSupport {display:none!important}
   body #app[hidden] * {visibility:hidden!important}
 }

@@ -1,8 +1,9 @@
 /* Campus gateway. No third-party images, scripts or fonts. */
 :root {
   color-scheme:light dark;
-  --paper:#f7f7f5; --surface:#fff; --ink:#1c2b29; --muted:#52635f;
-  --teal:#165e58; --tint:#eaf2ef; --line:#dfe7e2; --edge:#b8c9c3;
+  --paper:#f7f7f5; --surface:#fff; --ink:#171717; --muted:#595956;
+  --teal:#165e58; --tint:#edf3f2; --line:#e5e5e0; --edge:#73736f;
+  --sky:linear-gradient(180deg,var(--paper),#f0f2f0);
   --on:#fff; --notice:#724a1d; --cream:#f9f1df; --danger:#982f28;
 }
 * {box-sizing:border-box}
@@ -12,14 +13,14 @@ body {
   font:1rem/1.65 ui-sans-serif,-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Microsoft YaHei",sans-serif;
   overflow-wrap:anywhere; -webkit-font-smoothing:antialiased;
 }
-#gate {max-width:1200px; min-height:100vh; min-height:100svh; margin:auto; padding:0 clamp(18px,4vw,52px); display:flex; flex-direction:column}
+body:has(.welcome) {background:var(--sky)}
+#gate {max-width:1180px; min-height:100vh; min-height:100svh; margin:auto; padding:0 clamp(18px,4vw,40px); display:flex; flex-direction:column}
 header,footer,.check,.buttons,.brand,.support,#timer {display:flex; align-items:center; gap:12px}
 header,footer {justify-content:space-between; flex-wrap:wrap}
 header {position:sticky; top:0; z-index:2; background:var(--paper); min-height:76px; padding:12px 0}
-.brand {font-size:1.35rem; font-weight:650; line-height:1.4; letter-spacing:-.02em}
-.brand svg {width:42px; flex:none}
+.brand {font-size:1.32rem; font-weight:600; line-height:1.25; letter-spacing:-.02em; gap:10px}
+.brand svg {width:40px; flex:none}
 small,.check small {display:block; font-weight:400; font-size:.875rem; color:var(--muted); letter-spacing:0; line-height:1.55}
-.brand small {font-size:.825rem}
 .icon {width:1.15em; height:1.15em; flex:none; vertical-align:-.22em}
 button,a {color:var(--teal); cursor:pointer; touch-action:manipulation}
 button {
@@ -42,28 +43,45 @@ button.primary:hover:not(:disabled) {background:var(--teal); filter:brightness(.
 :focus-visible {outline:3px solid var(--teal); outline-offset:3px}
 h1:focus {outline:none}
 #content {flex:1; display:flex; flex-direction:column; justify-content:center; padding:clamp(14px,4vh,52px) 0}
-.welcome {display:grid; grid-template-columns:1.15fr 1fr; gap:clamp(28px,8vw,110px); align-items:center}
-.copy h1 {font-size:clamp(2.3rem,4.45vw,3.55rem); font-weight:650; line-height:1.27; letter-spacing:-.035em; text-wrap:balance}
-.copy p {font-size:clamp(1rem,1.5vw,1.12rem); max-width:23em; line-height:1.85; margin:22px 0 0}
+.welcome {display:grid; grid-template-columns:minmax(0,1fr) minmax(440px,48%); gap:clamp(28px,5vw,72px); align-items:center}
+.copy h1 {font-size:clamp(2.5rem,4vw,3.75rem); font-weight:600; line-height:1.18; letter-spacing:-.03em; text-wrap:balance}
+.copy p {font-size:clamp(1rem,1.25vw,1.125rem); margin:16px 0 0}
 .card,dialog {background:var(--surface); border:1px solid var(--line); border-radius:24px; padding:clamp(24px,3.4vw,42px); color:inherit}
-.card {width:100%; min-width:0; box-shadow:0 8px 32px #19372706}
+.card {width:100%; min-width:0; padding:clamp(24px,2.5vw,34px) clamp(24px,2.8vw,36px)}
 .consent,.account {max-width:700px; margin:0 auto}
 h1,h2,h3,p {margin:0}
-h1,.login h2 {font-size:clamp(1.5rem,3vw,1.85rem); line-height:1.36; font-weight:620; letter-spacing:-.025em}
+h1,.login h2 {font-size:1.5rem; line-height:1.36; font-weight:600; letter-spacing:-.025em}
 h2 {font-size:1.18rem; line-height:1.5; font-weight:600}
 h3 {font-size:1.05rem; font-weight:600; margin-top:20px}
 p {font-size:.955rem; color:var(--muted); margin:10px 0 0}
-.login p {margin-bottom:18px}
+.login p {margin-bottom:18px; text-wrap:balance}
 .login > small,.account section > button {margin-top:12px}
 .check {align-items:flex-start; padding:14px 16px; background:var(--tint); border-radius:14px; cursor:pointer; margin-top:16px; font-size:.96rem; font-weight:550}
 .check input {margin:3px 0 0; width:19px; height:19px; accent-color:var(--teal); flex:none; cursor:pointer}
 .check:has(input:disabled) {cursor:default}
 .check small {margin-top:3px}
 .wide {width:100%}
-.login .primary {margin-top:24px; min-height:50px; font-size:1.025rem}
-.login .text {margin:6px 0 -12px}
+.login .wide {margin-top:22px}
 .buttons {flex-wrap:wrap; gap:8px 14px; margin-top:18px}
-.consent h2,.account section {border-top:1px solid var(--line); margin-top:24px; padding-top:20px}
+.login .buttons,.consent .buttons:first-of-type {gap:10px; margin-top:22px}
+.login .buttons > *,.consent .buttons:first-of-type button {flex:1 1 10rem; justify-content:center; min-height:46px}
+.login [data-action=guest],.consent [data-action=account] {color:var(--ink); background:var(--paper)}
+.member [data-action=guest] {color:var(--on); background:var(--teal)}
+.member .check {margin-top:12px}
+.member .check small,.member > small {text-wrap:pretty}
+.member .guest-hint {color:var(--notice)}
+.member-links {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:12px}
+.field {display:block; margin:14px 0 6px; font-size:.96rem; font-weight:550}
+.credential {
+  width:100%; min-width:0; min-height:46px; border:1px solid var(--edge); border-radius:12px;
+  padding:8px 12px; font:inherit; color:var(--ink); background:var(--surface);
+}
+.credential + small {margin-top:6px}
+.member form + .member-links {display:flex; justify-content:space-between; flex-wrap:wrap; gap:0 8px; margin-bottom:-10px}
+.member form + .member-links button {font-size:.875rem}
+.consent h2,.account section {border-top:1px solid var(--line); margin-top:20px; padding-top:16px}
+.consent h2 {font-size:1.05rem}
+.consent p {font-size:.925rem; line-height:1.6; margin-top:6px}
 .consent h2 small {display:inline; color:var(--teal)}
 .consent .buttons+.buttons {margin:6px 0 -12px; gap:20px}
 .account section > small {margin-top:12px}
@@ -79,7 +97,7 @@ dialog .buttons {justify-content:flex-end}
 .status p:not(:empty) {margin:0 auto 18px; background:var(--tint); color:var(--teal); padding:12px; border-radius:14px; max-width:700px}
 .status p:empty {margin:0}
 .status #error:not(:empty) {background:var(--cream); color:var(--notice)}
-.preview {text-wrap:balance;margin-bottom:18px; color:var(--notice)}
+.status .preview {text-wrap:balance; margin-bottom:14px; color:var(--notice)}
 footer {padding:12px 0 max(18px,env(safe-area-inset-bottom)); border-top:1px solid var(--line)}
 footer .buttons {margin:0; gap:22px}
 footer a {text-decoration:none}
@@ -102,12 +120,21 @@ footer small .icon {margin-right:4px}
   .brand small {display:none}
   .help {padding-inline:13px}
   .card {border-radius:20px; padding:22px 19px}
-  .login .primary {margin-top:18px}
+  .login .buttons > * {flex-basis:100%}
   .check {padding:12px; gap:9px}
   .account .buttons button,.consent .buttons:first-of-type button {flex:1 1 100%}
   #content {padding-block:16px 26px}
   #timer {gap:5px; font-size:.86rem}
   .preview {font-size:.81rem}
+  .welcome:has(.member) {gap:16px}
+  .welcome:has(.member) .copy h1 {font-size:clamp(1.5rem,6.6vw,2rem)}
+  .welcome:has(.member) .copy h1 br {display:none}
+  .welcome:has(.member) .copy p {margin-top:7px}
+  .member p {margin:6px 0 12px; text-wrap:pretty}
+  .member .check {padding:10px; margin-top:10px; gap:8px}
+  .member small {line-height:1.48}
+  .member .wide {margin-top:15px}
+  footer:has([data-action=privacy]:only-child) {column-gap:10px}
 }
 @media (max-width:355px) {
   #gate {padding-inline:12px}
@@ -118,6 +145,6 @@ footer small .icon {margin-right:4px}
   .copy p {font-size:.925rem}
 }
 @media(prefers-color-scheme:dark) {
-  :root {--paper:#16191a; --surface:#202324; --teal:#80c9bf; --on:#092b27; --ink:#f0f3f2; --muted:#c2cbc8; --line:#384440; --edge:#647872; --tint:#233834; --danger:#ffac9a; --notice:#f8d89f; --cream:#382e20}
+  :root {--paper:#131314; --surface:#1c1d1e; --teal:#7cd4c8; --on:#111918; --ink:#ececeb; --muted:#a3a3a0; --line:#2d2e30; --edge:#8a8a86; --tint:#212d2c; --danger:#ffac9a; --notice:#f8d89f; --cream:#382e20; --sky:linear-gradient(180deg,var(--paper),#18191b)}
 }
 @media print {#gate,dialog {display:none!important}}

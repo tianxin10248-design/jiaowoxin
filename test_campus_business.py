@@ -141,6 +141,33 @@ class BusinessTests(unittest.TestCase):
             self.assertTrue(self.chat("我现在可能伤害自己").json()["hotline"])
         self.assertEqual(len(self.payloads), 1)
 
+    def test_local_schedule_is_attached_only_for_display_and_not_sent_to_model(self):
+        card = {"period": "2026-12-14 至 2026-12-20", "note": "仅在站内展示", "total": 1,
+                "counselors": [{"name": "示例乙", "description": "私有示例方向",
+                                "source_url": "https://cps.sjtu.edu.cn/#/student/example",
+                                "slot": {"date": "2026-12-17", "start": "11:20", "end": "12:00", "campus": "示例校区"}}]}
+        self.remote.side_effect = None
+        self.remote.return_value = json.dumps({"reply": "请看下方的参考信息。", "action": "slots"})
+        with patch.object(api.school, "chat_matches", return_value=card) as lookup:
+            for stream in (False, True):
+                res = self.chat("示例乙老师下周有号吗？", stream)
+                result = json.loads(list(res.iter_lines())[-1])["result"] if stream else res.json()
+                self.assertEqual(result["tool"]["matches"], card)
+                self.assertEqual(result["reply"], "请看下方的参考信息。")
+                payload = self.remote.call_args.args[1]
+                context = json.loads(payload["messages"][1]["content"])["school_consultation"]
+                self.assertTrue(context["local_lookup"])
+                self.assertNotIn("available", context)
+                self.assertNotIn("counselors", context)
+                wire = json.dumps(payload, ensure_ascii=False)
+                for forbidden in ("示例乙", "示例校区", "私有示例方向", "11:20", "/student/example"):
+                    self.assertNotIn(forbidden, wire)
+            self.assertEqual(lookup.call_count, 2)
+            with patch.dict(os.environ, JWX_CAMPUS_DIRECTORY="off"):
+                self.assertNotIn("matches", self.chat("哪些老师下周有空？").json()["tool"])
+            self.assertIsNone(self.chat("我现在可能伤害自己，哪些老师有空？").json()["tool"])
+            self.assertEqual(lookup.call_count, 2)
+
     def test_contact_tokens_and_mixed_identifiers(self):
         phone, mail = "021-00000001", "desk@example.invalid"
         private = ("021-000000011", "121021-00000001", "021-00000001-1234",

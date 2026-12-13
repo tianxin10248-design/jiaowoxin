@@ -12,6 +12,62 @@ NOW = datetime(2026, 12, 11, 12, tzinfo=ZoneInfo('Asia/Shanghai'))
 
 
 class SchoolConsultationTests(unittest.TestCase):
+    def matches(self, *texts, now=NOW):
+        return school.chat_matches([{"role": "student", "text": t} for t in texts], now)
+
+    def test_chat_next_week_is_bounded_by_real_coverage(self):
+        text = "你看看哪些老师下周有空？推荐几个老师吧"
+        result = self.matches(text, now=NOW.replace(day=13))
+        self.assertEqual(result["period"], "2026-12-14 至 2026-12-20")
+        self.assertEqual(result["total"], 30)
+        self.assertIn("12/19、12/20", result["note"])
+        self.assertEqual(len(result["counselors"]), 3)
+        self.assertEqual(len({p["name"] for p in result["counselors"]}), 3)
+        people = {p["name"]: p for p in school.catalog()["counselors"]}
+        for p in result["counselors"]:
+            self.assertEqual(set(p), {"name", "description", "source_url", "slot"})
+            self.assertNotIn("官网未单列", p["description"])
+            if p["description"].startswith("简介 · "):
+                self.assertIn(p["description"].removeprefix("简介 · ").rstrip("…"), people[p["name"]]["intro"])
+            self.assertEqual(p["slot"]["date"], "2026-12-14")
+            self.assertTrue(any(p["slot"].items() <= s.items() for s in people[p["name"]]["slots"]))
+        # The same query on Monday must not recycle the previous week's slots.
+        future = self.matches(text, now=NOW.replace(day=14))
+        self.assertEqual(future["counselors"], [])
+        self.assertIn("未覆盖", future["note"])
+        self.assertNotIn("没有号", future["note"])
+
+    def test_followup_date_campus_and_topic(self):
+        query = "想找擅长学业压力的老师，推荐几位吧"
+        result = self.matches(query, "那下周四呢？", "闵行校区呢？")
+        self.assertEqual(result["period"], "2026-12-17")
+        self.assertTrue(result["total"])
+        eligible = {p["name"] for p in school.query(query, now=NOW)["counselors"]}
+        for p in result["counselors"]:
+            self.assertIn(p["name"], eligible)
+            self.assertEqual(p["slot"]["campus"], "闵行校区")
+            self.assertEqual(p["slot"]["date"], "2026-12-17")
+        self.assertEqual(self.matches(query, "那下周末呢？")["total"], 0)
+        self.assertEqual(self.matches("任芳旻老师下周有空吗", "那下周二呢")["total"], 1)
+        evening = self.matches("下个星期哪些老师有空？", "晚上呢？")
+        self.assertTrue(evening["total"])
+        self.assertTrue(all(row["slot"]["start"] >= "18:00" for row in evening["counselors"]))
+
+    def test_expired_profile_is_not_a_live_slot(self):
+        expired = NOW.replace(day=22)
+        result = self.matches("想看任芳旻老师的资料", now=expired)
+        self.assertIn("过期", result["note"])
+        self.assertIsNone(result["counselors"][0]["slot"])
+        self.assertEqual(self.matches("周四有号吗", now=expired)["counselors"], [])
+        self.assertIn("核对日期", self.matches("老师2026-13-01有空吗")["note"])
+        self.assertEqual(self.matches("下周线上有哪些老师有空")["total"], 0)
+
+    def test_no_unrequested_directory_or_stale_context(self):
+        for text in ("学校心理咨询怎么预约？", "我不想找老师，先不推荐了", "团辅还有号吗？",
+                     "我最近压力大", "我的导师推荐我换个方向"):
+            self.assertIsNone(self.matches(text))
+        self.assertIsNone(self.matches("哪些老师下周有空", "先不聊这个了", "那周四呢"))
+
     def test_snapshot_is_never_live(self):
         result = school.query(now=NOW)
         self.assertFalse(result['live'])

@@ -1,0 +1,32 @@
+[Unit]
+Description=Jiaowoxin unified student app
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=120
+StartLimitBurst=4
+
+[Service]
+Type=simple
+User=jiaowoxin
+Group=jiaowoxin
+StateDirectory=jiaowoxin
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/jiaowoxin
+Environment=HOME=/var/lib/jiaowoxin
+Environment=JWX_DATA_DIR=/var/lib/jiaowoxin/members
+Environment=PYTHONDONTWRITEBYTECODE=1
+EnvironmentFile=/etc/jiaowoxin.env
+# Add --directory only if approved to display the school directory snapshot.
+ExecStart=/opt/jiaowoxin/.venv/bin/python /opt/jiaowoxin/start_competition.py --proxy --port 8790 --school-model
+UMask=0077
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=100
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target

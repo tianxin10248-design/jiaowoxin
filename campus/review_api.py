@@ -182,6 +182,8 @@ def install(app, service, body):
                 return (current and service.allowed(current, mode == "remote")
                         and service.binding(current) == binding and store.revision(db, current) == revision)
 
+        if mode == "remote":
+            service.reserve_model()
         outcome, parts = await generate(service, request, guard, plan, mode)
         require(guard(), 409, STALE)
         return draft_response(service, binding, revision, plan, outcome, parts)
