@@ -45,7 +45,7 @@ async function exercise(browser,origin,guest){
   page.setDefaultTimeout(4500);
   const now=Math.floor(Date.now()/1000);
   const session={independent:true,guest,preview:false,domain:'student',authenticated:true,core:true,
-    model:true,modelAvailable:true,guides:true,reviewAvailable:!guest,view:'home',
+    model:true,modelAvailable:true,guides:true,reviewAvailable:!guest,view:'home',directoryAvailable:true,
     csrf:'example',binding:'session-one',now,idle:now+600,absolute:now+900,expires:now+600,revision:0};
   let data={},first=true,redirect='/';
   await context.route('**/*',route=>{
@@ -72,8 +72,13 @@ async function exercise(browser,origin,guest){
     if(path==='/api/session')return json(session);
     if(path==='/api/status')return json({configured:session.model,guides:true});
     if(['/api/school-consultation','/api/school-consultation/query'].includes(path)){
+      if(!session.directoryAvailable)issues.push('directory request when disabled');
+      if(post&&request.postDataJSON().filters?.date==='2026-12-19'){
+        return json({counselors:[],filters:{date:'2026-12-19'},directory_total:42,available_modes:[],
+          schedule_note:'参考排班未覆盖所选日期，无法判断是否有号。',booking_notes:[]});
+      }
       return json({counselors:[{name:'测试老师',expertise:'压力',intro:'合成简介',campuses:[],modes:[],slots:[],daily_counts:[]}],
-        filters:{},booking_notes:[],schedule_expired:true});
+        filters:{},booking_notes:[],available_modes:[],schedule_expired:true});
     }
     if(path==='/api/chat/stream'){
       const last=request.postDataJSON().turns.at(-1).text;
@@ -186,8 +191,14 @@ async function exercise(browser,origin,guest){
       await click('toggleConsultPanel');
       assert.match(await page.getAttribute('#schoolConsult .school-consult-link','href'),/^https:\/\/cps\.sjtu\.edu\.cn\//);
       await click('schoolConsult');
+      await page.locator('#schoolFilterForm [name=mode]:disabled').waitFor();
       await click('viewProfile');
       assert.equal(await page.innerText('#teacherName'),'测试老师');
+      await click('closeProfile');
+      await page.fill('#schoolFilterForm [name=date]','2026-12-19');
+      await page.click('#schoolFilterForm [type=submit]');
+      await page.locator('#schoolData').getByText(/参考排班未覆盖/).waitFor();
+      assert.equal(await page.locator('[data-action=viewProfile]').count(),0);
       await click('features');await click('relaxAudio');await click('toggleBreathing');
       await click('features');await click('groupWorkshops');await prompt('join');
       await click('features');await click('wellnessRooms');await prompt('bookRoom');
@@ -211,6 +222,19 @@ async function exercise(browser,origin,guest){
     }
     await click('features');await click('assessment');
     if(guest)assert.match(await page.innerText('#app'),/请先登录或注册/);
+    if(guest)for(const width of [320,375]){
+      await page.setViewportSize({width,height:728});
+      await page.click('[data-action=startQuestionnaire][data-id=phq9]');
+      for(let i=0;i<8;i++)await page.check('input[name=q'+i+'][value="0"]');
+      await page.click('#questionnaireForm [type=submit]');
+      await page.check('input[name=q8][value="1"]');
+      await page.check('input[name=difficulty][value="1"]');
+      await page.click('#questionnaireForm [type=submit]');
+      const bounds=await page.locator('#app [data-action=urgent]').first().boundingBox();
+      assert.ok(bounds&&bounds.y>=0&&bounds.y+bounds.height<=728);
+      assert.equal(await page.evaluate(()=>window.scrollY),0);
+      await click('features');await click('assessment');
+    }
     await page.click('[data-action=startQuestionnaire][data-id=gad7]');
     for(let i=0;i<7;i++)await page.check('input[name=q'+i+'][value="0"]');
     await page.click('#questionnaireForm [type=submit]');
@@ -230,6 +254,12 @@ async function exercise(browser,origin,guest){
       session.guest=false;
       await verifyCleared();
       session.guest=true;
+      session.directoryAvailable=false;
+      await open();await click('features');await click('schoolConsult');
+      await page.locator('.school-directory a[href^="https://cps.sjtu.edu.cn/"]').waitFor();
+      assert.equal(await page.locator('#schoolData').count(),0);
+      assert.doesNotMatch(await page.innerText('.school-directory'),/重试读取资料|参考排班/);
+      session.directoryAvailable=true;
     }else{
       session.model=false;
       await verifyCleared();
