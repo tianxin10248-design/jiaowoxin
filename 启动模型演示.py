@@ -495,7 +495,8 @@ ASSESSMENT_GUIDES = {
     "orvis": "ORVIS 职业兴趣",
 }
 ASSESSMENT_PROMPT = (
-    "为大学生撰写五份量表的通用阅读指南。只输出一个 JSON 对象，依照提供的编号为键，每项约80字。"
+    "为大学生撰写通用量表阅读指南。只输出一个 JSON 对象，逐字保留输入的所有英文小写键，"
+    "禁止改用数字序号或量表全名作为键。将每个值替换为对应量表约80字的指南字符串。"
     "各项说明分数代表什么，给一个如何看结果的具体例子。使用简体中文。"
     "PHQ-9与GAD-7只说明近两周的自评与筛查用途；勿诊断、判断风险、给治疗或用药建议。"
     "人格分反映自述倾向，兴趣分反映活动偏好，不代表能力。"
@@ -503,22 +504,39 @@ ASSESSMENT_PROMPT = (
 )
 
 
-def generate_assessment_guides(*, completion=None):
-    with CONFIG_LOCK:
-        config = MODEL_CONFIG.copy()
-    payload = {"model": config["model"], "messages": [
-        {"role": "system", "content": ASSESSMENT_PROMPT},
-        {"role": "user", "content": json.dumps(ASSESSMENT_GUIDES, ensure_ascii=False)},
-    ]}
-    content = (completion or request_completion)(config, payload, timeout=min(MODEL_TIMEOUT, 35)).strip()
+def _parse_assessment_guides(content):
+    if not isinstance(content, str):
+        raise ValueError("Missing assessment guides")
+    content = content.strip()
     if content.startswith("\x60\x60\x60") and content.endswith("\x60\x60\x60"):
-        content = content.split("\n", 1)[1].rsplit("\x60\x60\x60", 1)[0]
+        content = content.partition("\n")[2].removesuffix("```").strip()
     answer = json.loads(content)
     if not isinstance(answer, dict) or set(answer) != set(ASSESSMENT_GUIDES):
         raise ValueError("Invalid assessment guides")
     if any(not isinstance(text, str) or not text.strip() for text in answer.values()):
         raise ValueError("Empty assessment guide")
     return {key: text.strip()[:500] for key, text in answer.items()}
+
+
+def generate_assessment_guides(*, completion=None):
+    with CONFIG_LOCK:
+        config = MODEL_CONFIG.copy()
+    keys = json.dumps(list(ASSESSMENT_GUIDES))
+    prompt = ASSESSMENT_PROMPT + "必须使用的键为" + keys + "。"
+    # A numbered response is ambiguous. Retry the public titles once, never
+    # guess which scale an entry belongs to or replay the previous response.
+    for attempt in range(2):
+        payload = {"model": config["model"], "temperature": 0.2, "messages": [
+            {"role": "system", "content": prompt},
+            {"role": "user", "content": json.dumps(ASSESSMENT_GUIDES, ensure_ascii=False)},
+        ]}
+        content = (completion or request_completion)(config, payload, timeout=min(MODEL_TIMEOUT, 35))
+        try:
+            return _parse_assessment_guides(content)
+        except ValueError:
+            if attempt:
+                raise
+            prompt += "上次格式不符，请检查每个键，勿使用 1、2 等序号。"
 
 
 class Handler(BaseHTTPRequestHandler):
