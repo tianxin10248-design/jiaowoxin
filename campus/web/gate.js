@@ -95,7 +95,7 @@
     }
     if (publicInfo.independent) {
       if (publicInfo.guestOnly) {
-        modal('游客体验与隐私',`<p>${guestNote} 本入口不开放个人账号登录、注册或记录保存。</p>
+        modal('游客体验与隐私',`<p>${guestNote} 此页面不接收账号密码，也不保存个人记录。登录和注册仅在独立的 HTTPS 入口办理。</p>
           <p>这是校园网/VPN 内的 HTTP 试用入口，请勿填写个人隐私信息。</p>
           <h3>AI 服务需要单独同意</h3><p>${chatNote} 可随时在体验设置中关闭 AI。</p>`);
         return;
@@ -145,7 +145,21 @@
   const chatNote = '聊天时，最近最多 16 条消息和小结会发给交大「致远一号」。AI 可能出错，不能替代咨询或急救。';
   const memberModelNote = () => `<p>${chatNote} 自评指南不发送答卷或分数。成长回顾仅发送你另行确认的材料。</p>
     <p>可在「账号与隐私」关闭 AI，已发出的内容无法撤回。模型服务的留存期限请向维护方核实。${notice}</p>`;
-  const memberLinks = () => session?.guestOnly ? '' : `<div class="member-links">${button('login','登录账号')}${button('register','注册账号')}</div>`;
+  function accountOrigin() {
+    if (!session?.guestOnly || !session.accountOrigin) return '';
+    try {
+      const url = new URL(session.accountOrigin);
+      return url.protocol === 'https:' && url.origin === session.accountOrigin ? esc(url.origin) : '';
+    } catch { return ''; }
+  }
+  function memberLinks() {
+    if (session?.guestOnly) {
+      const origin = accountOrigin();
+      return origin ? `<div class="member-links"><a href="${origin}/account#login" rel="noreferrer">登录账号</a>
+        <a href="${origin}/account#register" rel="noreferrer">注册账号</a></div>` : '';
+    }
+    return `<div class="member-links">${button('login','登录账号')}${button('register','注册账号')}</div>`;
+  }
   function memberEntry(mode) {
     const register = mode === 'register';
     const title = register ? '注册账号' : '登录账号';
@@ -173,7 +187,7 @@
     return `<section class="card login member">
       <h2>${temporary?'游客体验':'使用前知情同意'}</h2>
       <p>${temporary?guestNote:recordNote}</p>
-      ${session.guestOnly?'<p class="guest-hint">校内游客试用，不开放账号登录。此入口使用 HTTP，请勿填写个人隐私信息。</p>':''}
+      ${session.guestOnly?`<p class="guest-hint">此页使用 HTTP，请勿填写个人隐私信息。${accountOrigin()?'登录和注册将跳转到 HTTPS 账号页。':'登录和注册需使用 HTTPS 账号页，暂未开放。'}</p>`:''}
       <label class="check"><input id="core" type="checkbox"><span>我同意核心服务处理心理信息
         <small>${coreNote}</small></span></label>
       <label class="check"><input id="model" type="checkbox" ${available?'':'disabled'}><span>我单独同意使用 AI（可选）
@@ -231,7 +245,8 @@
     const model = session.core ? `<section><h2>远程对话与 AI 指南</h2>
       <p>${session.model?'已同意，可随时关闭。关闭会停止后续外发，已发送的消息无法撤回。':disabled}</p>
       ${toggle}</section>` : '';
-    if (temporary && session.guestOnly) return model+'<section><h2>游客体验</h2><p>本入口提供临时对话、自评和咨询师资料查询，不保存个人记录。</p></section>';
+    if (temporary && session.guestOnly) return model+`<section><h2>游客体验</h2>
+      <p>此页不保存个人记录。${accountOrigin()?'跳转至 HTTPS 账号页后，临时记录不会转入账号。':'登录和注册需使用 HTTPS 账号页，暂未开放。'}</p>${memberLinks()}</section>`;
     if (temporary) return model+`<section><h2>想要保存记录？</h2>
       <p>请先登录或注册。之后就可以将新记录保存到个人空间。</p>${memberLinks()}</section>`;
     return model+deletion()+`<section><h2>管理账号</h2>

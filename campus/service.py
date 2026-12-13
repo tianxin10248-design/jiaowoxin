@@ -94,6 +94,7 @@ class Settings:
     confirmed_slo: bool = False
     independent: bool = False
     guest_only: bool = False
+    account_origin: str = ""
 
     @classmethod
     def local(cls, port=8780):
@@ -125,6 +126,9 @@ class Campus:
         self.preview = store.preview
         self.independent = settings.independent
         self.guest_only = settings.guest_only
+        if settings.account_origin and (not self.guest_only or
+                validate_origin(settings.account_origin).scheme != "https"):
+            raise ValueError("游客页只能跳转至已配置的 HTTPS 账号入口。")
         if self.guest_only and not self.independent:
             raise ValueError("游客试用入口须使用独立服务。")
         self.insecure_local = False
@@ -381,6 +385,8 @@ class Campus:
                               authenticated=bool(ctx), now=now, shared=self.cfg.managed,
                               notice=messages.get(flag, notice[0] if notice else ""), logoutUrl="")
                 if self.independent:
+                    if self.cfg.account_origin:
+                        result["accountOrigin"] = self.cfg.account_origin
                     result.update(independent=True, guest=self.is_guest(ctx), guestOnly=self.guest_only, modelAvailable=self.enabled(),
                                   version=self.cfg.core_version, modelVersion=self.cfg.model_version)
                 if not ctx:
@@ -572,10 +578,12 @@ def create_app(settings, store, provider=None):
     return app
 
 
-def member_app(origin, store, *, guest_only=False):
+def member_app(origin, store, *, guest_only=False, account_origin=None):
     if store.issuer != "urn:jwx:members":
         raise ValueError("请为交我心独立账号使用专用数据库。")
-    settings = Settings({"student": canonical_origin(origin, campus_guest=guest_only)}, "", "交我心独立服务 1.0", "校内模型服务 1.0", independent=True, guest_only=guest_only)
+    settings = Settings({"student": canonical_origin(origin, campus_guest=guest_only)}, "",
+                        "交我心独立服务 1.0", "校内模型服务 1.0", independent=True, guest_only=guest_only,
+                        account_origin=canonical_origin(account_origin.rstrip("/")) if account_origin else "")
     return create_app(settings, store)
 
 

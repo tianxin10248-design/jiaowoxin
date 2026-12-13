@@ -72,6 +72,9 @@ def serve(args):
     development = not args.origin
     guest_only = getattr(args, "campus_guest", False)
     origin = (args.origin or f"http://127.0.0.1:{args.port}").rstrip("/")
+    account_origin = getattr(args, "account_origin", None)
+    if account_origin and not guest_only:
+        raise ValueError("仅校内游客入口可指定单独的 HTTPS 账号地址。")
     if guest_only:
         origin = canonical_origin(origin, campus_guest=True)
         if (not args.origin or urlsplit(origin).scheme != "http"
@@ -118,7 +121,7 @@ def serve(args):
         store = Store(directory, secret, "urn:jwx:members")
     except RuntimeError:
         raise ValueError("数据库与服务端主密钥不匹配，请核对原有密钥及持久化目录。") from None
-    app = member_app(origin, store, guest_only=guest_only)
+    app = member_app(origin, store, guest_only=guest_only, account_origin=account_origin)
     mode = "校内模型已配置，按用户授权调用" if args.school_model else "离线验收"
     access = "校内游客试用" if guest_only else "独立账号与临时体验"
     print(f"交我心 · {origin}/ · {mode} · {access}", flush=True)
@@ -137,6 +140,7 @@ def main():
     parser.add_argument("--school-model", action="store_true", help="允许按单独授权调用致远一号")
     parser.add_argument("--directory", action="store_true", help="启用经确认可展示的校方目录快照，不授权转发给模型")
     parser.add_argument("--campus-guest", action="store_true", help="显式开放内网 IP 的 HTTP 游客试用，不开放账号登录或注册")
+    parser.add_argument("--account-origin", help="已验收的独立 HTTPS 账号入口，仅供游客页跳转")
     parser.add_argument("--proxy", action="store_true", help="由同机 HTTPS 反向代理接收请求")
     parser.add_argument("--cert", help="HTTPS 证书链")
     parser.add_argument("--key", help="HTTPS 私钥文件")

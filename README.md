@@ -26,6 +26,8 @@ python3.12 -m venv .venv
 
 此模式只允许 RFC 1918 内网 IP 的 HTTP 入口，游客可临时聊天、自评和筛选咨询师资料；登录、注册、账号注销和个人记录保存由后端禁止。页面隐藏登录和注册入口，AI 调用仍须单独同意。HTTP 内容未经传输加密，页面会提醒不要填写个人隐私信息。账号服务仍要求 HTTPS；本机开发模式仍只监听回环地址。
 
+如需同时提供正式账号，先在独立服务配置可信 HTTPS，验证证书与账号功能后，给游客进程增加 `--account-origin https://已验收的账号域名`（替换为实际的 ASCII 域名或证书覆盖的 IP）。游客首页与体验设置会显示登录和注册链接，仅跳转到 HTTPS 页，不转发会话或表单。未配置时只显示说明。正式账号服务由单独的进程、密钥和数据目录提供，切勿直接把 HTTP 流量转到账号服务。
+
 回归验证包括 `python -m unittest test_campus_guest test_member_auth test_competition`、`node tests/member-gate.cjs` 和 `node tests/member-space.cjs`；持久化目录权限及完整账号流程在 Linux 环境中验证。
 
 下文的校园认证预览、单机版和公开指南为历史独立入口，不用于此次上线。

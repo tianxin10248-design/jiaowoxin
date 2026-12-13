@@ -52,6 +52,24 @@ class CampusGuestTests(TestCase):
         self.assertEqual(canonical_origin("http://192.168.0.206:80", campus_guest=True),
                          "http://192.168.0.206")
 
+    def test_optional_https_handoff_never_enables_http_credentials(self):
+        self.assertNotIn("accountOrigin", self.session())
+        for origin in ("http://127.0.0.1", ORIGIN, "https://test.local/evil",
+                       "https://user@test.local", "https://test.local#login"):
+            with self.subTest(origin=origin), self.assertRaises(ValueError):
+                member_app(ORIGIN, self.store, guest_only=True, account_origin=origin)
+        with self.assertRaises(ValueError):
+            member_app("https://member.local", self.store, account_origin="https://test.local")
+        app = member_app(ORIGIN, self.store, guest_only=True, account_origin="https://test.local:443/")
+        with TestClient(app, base_url=ORIGIN) as browser:
+            state = browser.get("/api/session").json()
+            self.assertEqual(state["accountOrigin"], "https://test.local")
+            self.assertTrue(state["guestOnly"])
+            for action in ("register", "login"):
+                result = browser.post("/auth/" + action, json={},
+                                      headers={"Origin": ORIGIN, "X-CSRF-Token": state["csrf"]})
+                self.assertEqual(result.status_code, 403)
+
     def test_accounts_refused_even_with_valid_csrf(self):
         self.assertTrue(self.session()["guestOnly"])
         for path in ("/auth/register", "/auth/login", "/auth/close"):
@@ -72,7 +90,9 @@ class CampusGuestTests(TestCase):
         self.enter()
         self.assertTrue(self.session()["guest"] and self.session()["core"])
         with patch.dict(os.environ, JWX_CAMPUS_DIRECTORY="approved"):
-            self.assertEqual(self.post("/api/school-consultation/query", {"text": "", "filters": {}}).status_code, 200)
+            result = self.post("/api/school-consultation/query", {"text": "", "filters": {}})
+            self.assertEqual(result.json()["available_modes"], result.json()["filter_options"]["modes"])
+            self.assertEqual(result.status_code, 200)
         self.assertEqual(self.post("/api/records", {"data": {}, "revision": 0}).status_code, 403)
         self.assertEqual(self.client.get("/space").status_code, 200)
         self.assertEqual(self.post("/auth/logout", {}).json()["redirect"], ORIGIN + "/")

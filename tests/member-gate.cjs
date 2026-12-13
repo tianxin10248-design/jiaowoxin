@@ -91,6 +91,20 @@ async function exercise(browser,width,height,guestOnly=false) {
         await goto('/account'+hash);
         assert.equal(await page.locator('#username,#password,[data-action=login],[data-action=register]').count(),0);
       }
+      assert.match(await page.innerText('body'),/登录和注册需使用 HTTPS 账号页，暂未开放/);
+      for(const accountOrigin of ['http://unsafe.example','https://a@b.example','javascript:alert(1)']){
+        state.accountOrigin=accountOrigin;
+        await goto();
+        assert.equal(await page.locator('.member-links a').count(),0);
+      }
+      state.accountOrigin='https://member.example';
+      await goto('/account#login');
+      for(const mode of ['login','register']){
+        assert.equal(await page.locator('a[href="https://member.example/account#'+mode+'"]').count(),1);
+      }
+      assert.equal(await page.locator('input[type=password]').count(),0);
+      delete state.accountOrigin;
+      await goto();
       await click('privacy');
       assert.match(await dialog.innerText(),/HTTP/);
       await click('cancel');

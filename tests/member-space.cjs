@@ -134,6 +134,14 @@ async function exercise(browser,origin,guest,guestOnly=false){
     if(guest){
       for(const size of [320,360,370,371,390,759,760,900,901,1280,375])await navigation(page,size,guestOnly);
       for(const mode of ['login','register'])assert.equal(await page.isVisible('#spaceGuest a[href="/account#'+mode+'"]'),!guestOnly);
+      if(guestOnly){
+        session.accountOrigin='https://member.example';
+        await open();
+        await page.locator('#spaceGuest a[href="/account"]').waitFor();
+        delete session.accountOrigin;
+        await open();
+        assert.equal(await page.locator('#spaceGuest a').count(),0);
+      }
     }
     await page.fill('#chat',opening);
     await page.press('#chat','Enter');

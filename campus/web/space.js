@@ -95,7 +95,15 @@
     nav.hidden=false;
     exit.hidden=false;
     guestLabel.hidden=!session.guest;
-    if(session.guestOnly)guestLabel.textContent='校内游客试用';
+    if(session.guestOnly){
+      guestLabel.textContent='校内游客试用';
+      if(session.accountOrigin){
+        const link=document.createElement('a');
+        link.href='/account';
+        link.textContent='账号入口';
+        guestLabel.replaceChildren(link);
+      }
+    }
     status.hidden=false;
     app.hidden=false;
     setBusy(saving);
