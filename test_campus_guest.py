@@ -1,0 +1,103 @@
+"""Campus HTTP visitors cannot register, log in or save personal records."""
+from argparse import Namespace
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest import TestCase
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+
+from campus.origins import canonical_origin, validate_origin
+from campus.service import member_app
+from campus.store import Store
+import start_competition as launch
+
+
+ORIGIN = "http://10.116.3.38:8080"
+
+
+class CampusGuestTests(TestCase):
+    def setUp(self):
+        directory = TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.store = Store(directory.name, os.urandom(32), "urn:jwx:members")
+        self.app = member_app(ORIGIN, self.store, guest_only=True)
+        self.client = TestClient(self.app, base_url=ORIGIN, follow_redirects=False)
+        self.addCleanup(self.client.close)
+
+    def session(self):
+        response = self.client.get("/api/session")
+        self.assertEqual(response.status_code, 200)
+        return response.json()
+
+    def post(self, path, data):
+        state = self.session()
+        return self.client.post(path, json=data, headers={"Origin": ORIGIN,
+            "X-CSRF-Token": state["csrf"], "X-Workspace": state.get("binding", "")})
+
+    def enter(self):
+        self.assertEqual(self.post("/auth/guest", {}).status_code, 200)
+        state = self.session()
+        self.assertEqual(self.post("/api/consent", dict(core=True, model=False,
+            version=state["version"], modelVersion=state["modelVersion"])).status_code, 200)
+
+    def test_private_http_requires_explicit_guest_mode(self):
+        with self.assertRaises(ValueError):
+            member_app(ORIGIN, self.store)
+        for origin in ("http://example.org", "http://8.8.8.8:8080", "http://169.254.1.2",
+                       "http://10.116.3.38:0", ORIGIN + "/path", "http://10.116.3.38.evil.test"):
+            with self.subTest(origin=origin), self.assertRaises(ValueError):
+                validate_origin(origin, campus_guest=True)
+        self.assertEqual(canonical_origin("http://192.168.0.206:80", campus_guest=True),
+                         "http://192.168.0.206")
+
+    def test_accounts_refused_even_with_valid_csrf(self):
+        self.assertTrue(self.session()["guestOnly"])
+        for path in ("/auth/register", "/auth/login", "/auth/close"):
+            self.assertEqual(self.post(path, {"username": "Only_test", "password": "test password"}).status_code, 403)
+        self.enter()
+        for path in ("/auth/register", "/auth/login", "/auth/close"):
+            self.assertEqual(self.post(path, {}).status_code, 403)
+        with self.store.tx() as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM member_logins").fetchone()[0], 0)
+
+    def test_guest_cookie_consent_query_and_logout(self):
+        response = self.client.get("/")
+        self.assertIn("jwx-campus-guest-browser=", response.headers["set-cookie"])
+        self.assertIn("HttpOnly", response.headers["set-cookie"])
+        self.assertNotIn("Secure", response.headers["set-cookie"])
+        self.assertEqual(self.client.post("/auth/guest", json={}).status_code, 403)
+        self.assertEqual(self.client.get("/api/session", headers={"Host": "other.test"}).status_code, 400)
+        self.enter()
+        self.assertTrue(self.session()["guest"] and self.session()["core"])
+        with patch.dict(os.environ, JWX_CAMPUS_DIRECTORY="approved"):
+            self.assertEqual(self.post("/api/school-consultation/query", {"text": "", "filters": {}}).status_code, 200)
+        self.assertEqual(self.post("/api/records", {"data": {}, "revision": 0}).status_code, 403)
+        self.assertEqual(self.client.get("/space").status_code, 200)
+        self.assertEqual(self.post("/auth/logout", {}).json()["redirect"], ORIGIN + "/")
+        self.assertFalse(self.session()["authenticated"])
+        with self.store.tx() as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM accounts").fetchone()[0], 0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM vault.personal").fetchone()[0], 0)
+
+    def test_guest_service_refuses_a_member_database(self):
+        with TemporaryDirectory() as directory:
+            store = Store(directory, os.urandom(32), "urn:jwx:members")
+            client = TestClient(member_app("https://test.local", store), base_url="https://test.local")
+            with client:
+                session = client.get("/api/session").json()
+                response = client.post("/auth/register", json={"username": "Test_member", "password": "Only-a-test-password"},
+                    headers={"Origin": "https://test.local", "X-CSRF-Token": session["csrf"]})
+                self.assertEqual(response.status_code, 200)
+            with self.assertRaises(ValueError):
+                member_app(ORIGIN, store, guest_only=True)
+
+    def test_launcher_rejects_public_or_ambiguous_guest_flags(self):
+        for change in ({"origin": "http://example.org"}, {"bind": "0.0.0.0"}, {"proxy": True},
+                       {"origin": None}, {"origin": "https://test.local"}, {"data_dir": "relative"}):
+            values = dict(origin=ORIGIN, bind="192.168.0.206", port=8080, cert=None,
+                          key=None, proxy=False, campus_guest=True, data_dir=str(Path.cwd()/"unused"))
+            values.update(change)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                launch.serve(Namespace(**values))

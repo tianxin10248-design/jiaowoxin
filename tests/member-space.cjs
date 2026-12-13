@@ -7,7 +7,7 @@ const html=fs.readFileSync('心理中心智能体交互原型.html','utf8')
     '<script nonce="test">function boot(localStorage,sessionStorage,fetch,campus){')
   .replace('</script>','}</script><script defer src="/assets/review.js"></script><script defer src="/assets/space.js"></script>');
 
-async function navigation(page,width){
+async function navigation(page,width,guestOnly=false){
   await page.setViewportSize({width,height:820});
   const layout=await page.evaluate(()=>{
     const selectors='.brand,.dock button,#spaceGuest a,#spaceHelp,#spaceExit,#chatForm';
@@ -18,7 +18,7 @@ async function navigation(page,width){
     return {controls,overflow:document.documentElement.scrollWidth-innerWidth};
   });
   assert.equal(layout.overflow,0);
-  assert.equal(layout.controls.length,9);
+  assert.equal(layout.controls.length,guestOnly?7:9);
   for(const [i,box] of layout.controls.entries()){
     assert.ok(box.hit,'unreachable control '+i+' at '+width);
     for(const other of layout.controls.slice(i+1)){
@@ -28,7 +28,7 @@ async function navigation(page,width){
   }
 }
 
-async function exercise(browser,origin,guest){
+async function exercise(browser,origin,guest,guestOnly=false){
   const opening='最近有些睡不好，想聊聊';
   const followUp='我可以怎么调整睡前的状态？';
   const lookup='你看看哪些老师下周有空？推荐几个老师吧';
@@ -44,7 +44,7 @@ async function exercise(browser,origin,guest){
   page.on('pageerror',error=>issues.push(error.message));
   page.setDefaultTimeout(4500);
   const now=Math.floor(Date.now()/1000);
-  const session={independent:true,guest,preview:false,domain:'student',authenticated:true,core:true,
+  const session={independent:true,guest,guestOnly,preview:false,domain:'student',authenticated:true,core:true,
     model:true,modelAvailable:true,guides:true,reviewAvailable:!guest,view:'home',
     csrf:'example',binding:'session-one',now,idle:now+600,absolute:now+900,expires:now+600,revision:0};
   let data={},first=true,redirect='/';
@@ -110,7 +110,7 @@ async function exercise(browser,origin,guest){
   };
   const prompt=async action=>{
     await click(action);
-    for(const mode of ['login','register'])assert.ok(await page.isVisible('#dialog[open] a[href="/account#'+mode+'"]'));
+    for(const mode of ['login','register'])assert.equal(await page.isVisible('#dialog[open] a[href="/account#'+mode+'"]'),!guestOnly);
     assert.match(await page.innerText('#dialogBody'),/不会转入账号/);
     assert.equal(await page.locator('#checkinForm,#summaryForm,#autoSaveChats,#growthReview,#dialog input').count(),0);
     await click('close');
@@ -127,8 +127,8 @@ async function exercise(browser,origin,guest){
   try{
     await open();
     if(guest){
-      for(const size of [320,360,370,371,390,759,760,900,901,1280,375])await navigation(page,size);
-      for(const mode of ['login','register'])assert.ok(await page.isVisible('#spaceGuest a[href="/account#'+mode+'"]'));
+      for(const size of [320,360,370,371,390,759,760,900,901,1280,375])await navigation(page,size,guestOnly);
+      for(const mode of ['login','register'])assert.equal(await page.isVisible('#spaceGuest a[href="/account#'+mode+'"]'),!guestOnly);
     }
     await page.fill('#chat',opening);
     await page.press('#chat','Enter');
@@ -210,7 +210,7 @@ async function exercise(browser,origin,guest){
       assert.ok(await page.isVisible('[data-review=preview]'));
     }
     await click('features');await click('assessment');
-    if(guest)assert.match(await page.innerText('#app'),/请先登录或注册/);
+    if(guest)assert.match(await page.innerText('#app'),guestOnly?/不保存个人记录/:/请先登录或注册/);
     await page.click('[data-action=startQuestionnaire][data-id=gad7]');
     for(let i=0;i<7;i++)await page.check('input[name=q'+i+'][value="0"]');
     await page.click('#questionnaireForm [type=submit]');
@@ -254,5 +254,6 @@ async function exercise(browser,origin,guest){
   try{
     await exercise(browser,'http://127.0.0.1:8790',true);
     await exercise(browser,'http://localhost:8790',false);
+    await exercise(browser,'http://10.116.3.38:8080',true,true);
   }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});

@@ -8,7 +8,8 @@ const origin = 'https://member.example';
 const shell = '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/gate.css"><main id="gate"></main><dialog id="confirm"></dialog><script src="/assets/gate.js"></script>';
 const credentials = {username:'Forest_4-test',password:'sample password'};
 
-async function exercise(browser,width,height) {
+async function exercise(browser,width,height,guestOnly=false) {
+  const origin=guestOnly?'http://10.116.3.38:8080':'https://member.example';
   const context = await browser.newContext({
     viewport:{width,height},serviceWorkers:'block',colorScheme:width===375?'dark':'light'
   });
@@ -17,7 +18,7 @@ async function exercise(browser,width,height) {
   page.on('pageerror',err=>errors.push(err.message));
   const now = Math.floor(Date.now()/1000);
   let changes=0, updateTerms=false;
-  const initial=()=>({independent:true,domain:'student',authenticated:false,guest:false,
+  const initial=()=>({independent:true,guestOnly,domain:'student',authenticated:false,guest:false,
     csrf:'test-'+(++changes),version:'core1',modelVersion:'remote1',modelAvailable:true,
     preview:false,guide:'',hotline:'',now,expires:now+1800,idle:now+1800,absolute:now+3600});
   let state=initial();
@@ -85,6 +86,33 @@ async function exercise(browser,width,height) {
   };
   try {
     await goto();
+    if(guestOnly){
+      for(const hash of ['#login','#register']){
+        await goto('/account'+hash);
+        assert.equal(await page.locator('#username,#password,[data-action=login],[data-action=register]').count(),0);
+      }
+      await click('privacy');
+      assert.match(await dialog.innerText(),/HTTP/);
+      await click('cancel');
+      await click('guest');
+      await page.getByText(/请先确认是否同意/).waitFor();
+      assert.deepEqual(posts,[]);
+      await page.check('#core');
+      await page.check('#model');
+      await click('guest');
+      await space();
+      assert.deepEqual(posts.map(p=>p.api),['/auth/guest','/api/consent']);
+      await goto('/account');
+      assert.equal(await page.locator('[data-action=login],[data-action=register],input[type=password]').count(),0);
+      assert.match(await page.innerText('body'),/体验与隐私/);
+      await check('campus-guest');
+      await click('logout');
+      await action('guest').waitFor();
+      assert.deepEqual(posts.at(-1),{api:'/auth/logout',data:{}});
+      assert.deepEqual(errors,[]);
+      console.log('OK campus guest gate',width);
+      return;
+    }
     await check('welcome');
     for (const id of ['guest','login','register']) {
       const bounds=await action(id).boundingBox();
@@ -209,5 +237,6 @@ async function exercise(browser,width,height) {
   const browser=await chromium.launch({executablePath:process.env.CHROME_PATH});
   try {
     for(const dimensions of [[1360,840],[375,812],[320,700]]) await exercise(browser,...dimensions);
+    for(const dimensions of [[1360,840],[375,812]]) await exercise(browser,...dimensions,true);
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1;});

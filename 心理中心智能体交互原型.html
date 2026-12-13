@@ -913,8 +913,9 @@ const weekdays=['周一','周二','周三','周四','周五','周六','周日'];
 // In the standalone page the original browser adapters remain unchanged.
 const campusMode=typeof campus!=='undefined' && !!campus;
 const guestMode=campusMode&&campus.independent===true&&campus.guest===true;
-const accountEntry=()=>'<a href="/account">'+icon('lock')+'账号与隐私</a>';
-const guestActions='<div class="guest-actions"><a href="/account#register">注册账号</a><a href="/account#login">登录</a></div>';
+const campusGuestOnly=guestMode&&campus.guestOnly===true;
+const accountEntry=()=>'<a href="/account">'+icon('lock')+(campusGuestOnly?'体验与隐私':'账号与隐私')+'</a>';
+const guestActions=campusGuestOnly?'<p class="muted">本入口仅供游客试用，不开放账号功能或个人记录保存。</p>':'<div class="guest-actions"><a href="/account#register">注册账号</a><a href="/account#login">登录</a></div>';
 const guestFeatures={
   chatHistory:'保存和查看历史对话',saveChat:'保存对话',summary:'整理对话小结',
   checkin:'微打卡与成长回顾',myRecords:'个人心理档案',myAssess:'查看已保存的测评',
@@ -922,7 +923,7 @@ const guestFeatures={
   memo:'咨询备忘',archive:'个人心理档案'
 };
 function guestPrompt(feature){
-  modal(feature,'<p>请先登录或注册，再使用这项功能。</p>'+
+  modal(feature,(campusGuestOnly?'<p>这项功能需要个人账号，游客试用入口暂不开放。</p>':'<p>请先登录或注册，再使用这项功能。</p>')+
     '<p class="muted">离开本页会清除游客对话和测评结果，这些内容不会转入账号。</p>'+guestActions);
 }
 const saveChatLabel=campusMode?'保存到账号':'保存到本机';
@@ -1271,13 +1272,19 @@ function schoolProfiles(){
   if(schoolError)return `<p class="notice" role="alert">${esc(schoolError)}</p>${button('重试读取资料','retrySchoolData')}`;
   if(schoolLoading||!schoolData)return `<p role="status">${schoolLoading?'正在读取咨询资料…':'暂无校方资料，请通过官网查看。'}</p>`;
   const p=schoolData.counselors[state.profileIndex];
-  const option=(value,label,current)=>`<option value="${esc(value)}" ${value===current?'selected':''}>${esc(label)}</option>`;
+  const option=(value,label,current,disabled=false)=>`<option value="${esc(value)}" ${value===current?'selected':''} ${disabled?'disabled':''}>${esc(label)}</option>`;
+  const verifiedModes=Array.isArray(schoolData.filter_options?.modes)?schoolData.filter_options.modes:null;
+  const modeUnavailable=verifiedModes!==null&&!verifiedModes.length;
+  const unknownModes=schoolData.unverified_counts?.mode||0;
+  const modeHint=modeUnavailable
+    ?'当前资料尚未核验老师的线上/线下咨询方式，暂不能按此条件筛选；可按姓名、主题或校区查找。'
+    :unknownModes?`全目录有 ${unknownModes} 位老师的咨询方式尚未核验，选择方式时仅显示已核验且匹配的老师。`:'咨询方式与实际预约安排请以学校官网为准。';
   return `<p class="school-data-note">${campusMode&&campus.preview?'本地预览仅展示虚构咨询师，不含学校真实排班。':`已收录 ${esc(schoolData.directory_total||schoolData.counselors.length)} 位咨询师 · <strong>${schoolData.schedule_expired?'排班快照已过期，无法判断当前余号':'参考排班'}</strong><br>实际名额和地点请以学校官网为准。`}</p>
     <details class="school-filter-panel" open><summary>筛选老师与日期</summary><form id="schoolFilterForm" class="school-filters">
       <label>姓名<input name="name" aria-label="咨询师姓名" maxlength="30" value="${esc(schoolFilters.name||'')}" placeholder="输入老师姓名"></label>
       <label>关注主题<select name="topic" aria-label="关注主题">${[['','全部主题'],['压力','学习与工作压力'],['关系','人际与亲密关系'],['情绪','情绪困扰'],['发展','未来与职业发展'],['适应','适应问题']].map(([v,l])=>option(v,l,schoolFilters.topic)).join('')}</select></label>
       <label>校区<select name="campus" aria-label="咨询校区">${[['','全部校区'],['闵行校区','闵行校区'],['徐汇校区','徐汇校区']].map(([v,l])=>option(v,l,schoolFilters.campus)).join('')}</select></label>
-      <label>咨询方式<select name="mode" aria-label="咨询方式">${[['','全部方式'],['线上','线上'],['线下','线下']].map(([v,l])=>option(v,l,schoolFilters.mode)).join('')}</select></label>
+      <label>咨询方式<select name="mode" aria-label="咨询方式" aria-describedby="schoolModeHint" ${modeUnavailable?'disabled':''}>${modeUnavailable?option('','尚未核验咨询方式',''):[['','全部方式'],['线上','线上'],['线下','线下']].map(([v,l])=>option(v,v&&verifiedModes&&!verifiedModes.includes(v)?l+'（暂无核验资料）':l,schoolFilters.mode,!!(v&&verifiedModes&&!verifiedModes.includes(v)))).join('')}</select><small id="schoolModeHint" class="field-hint">${esc(modeHint)}</small></label>
       <label>日期<input type="date" name="date" aria-label="咨询日期" aria-describedby="schoolDateHint" value="${esc(schoolFilters.date||'')}"><small id="schoolDateHint" class="field-hint">按系统日期格式显示，删除日期即可清空。</small></label>
       <div class="row"><button type="submit" ${schoolLoading?'disabled':''}>筛选资料</button>${button('清除筛选','clearSchoolFilters')}</div>
     </form><p class="muted">方式或校区未核验的老师不会列入对应筛选结果。</p></details>
@@ -1738,7 +1745,7 @@ function assessmentLibrary() {
     });
     return `<section class="assessment-group"><h2>${group.title}</h2>${local.join('')}</section>`;
   }).join('');
-  const note=guestMode?'<p>游客可以完成测评并查看结果。想保存结果，请先登录或注册，再开始作答。</p>'+guestActions:
+  const note=guestMode?(campusGuestOnly?'<p>游客可以完成测评并在本页查看结果，不保存个人记录。</p>':'<p>游客可以完成测评并查看结果。想保存结果，请先登录或注册，再开始作答。</p>')+guestActions:
     '<p>选择想了解的主题，可在交我心内完成问卷并查看结果。</p>';
   return note+groups;
 }
@@ -1940,7 +1947,7 @@ async function explainAssessment() {
 }
 
 function assessmentSaveOptions(){
-  if(guestMode)return '<p class="muted">本次测评结果仅在本页显示，离开后无法找回。登录后可保存新测评。</p>'+guestActions;
+  if(guestMode)return '<p class="muted">本次测评结果仅在本页显示，离开后无法找回。'+(campusGuestOnly?'':'登录后可保存新测评。')+'</p>'+guestActions;
   return '<p class="muted">'+(campusMode?'点击保存后，账号中仅保留各维度结果，不上传逐题答案。共用设备用完请退出账号。':'保存后仅在当前浏览器保留测评结果，不保存逐题答案。共用设备请谨慎。')+'</p>'+
     button('保存到我的测评','saveQuestionnaire',{primary:true});
 }

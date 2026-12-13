@@ -22,6 +22,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, File
 from . import business, governance, records, review, review_api, sync
 from .store import Store, random_id
 from .oidc import OIDC
+from .origins import canonical_origin, validate_origin
 
 ROOT = Path(__file__).resolve().parent
 SITE = ROOT / "web"
@@ -92,6 +93,7 @@ class Settings:
     managed: bool = False
     confirmed_slo: bool = False
     independent: bool = False
+    guest_only: bool = False
 
     @classmethod
     def local(cls, port=8780):
@@ -122,6 +124,9 @@ class Campus:
         self.origins = settings.origins
         self.preview = store.preview
         self.independent = settings.independent
+        self.guest_only = settings.guest_only
+        if self.guest_only and not self.independent:
+            raise ValueError("游客试用入口须使用独立服务。")
         self.insecure_local = False
         self.browser_cookie = "__Host-jwx-browser"
         if self.independent:
@@ -131,8 +136,8 @@ class Campus:
             if self.preview or provider or set(self.origins) != {"student"}:
                 raise ValueError("独立账号和校园认证不能混用。")
             self.is_guest = is_guest
-            self.insecure_local = validate_origin(self.origins["student"]).scheme == "http"
-            self.browser_cookie = "jwx-dev-browser" if self.insecure_local else "__Host-jwx-member-browser"
+            self.insecure_local = validate_origin(self.origins["student"], campus_guest=self.guest_only).scheme == "http"
+            self.browser_cookie = ("jwx-campus-guest-browser" if self.guest_only else "jwx-dev-browser") if self.insecure_local else "__Host-jwx-member-browser"
         elif not self.preview:
             login = self.origins["login"]
             if (not provider or provider.redirect_uri != login + "/auth/callback"
@@ -149,6 +154,8 @@ class Campus:
 
     def session_name(self):
         if self.independent:
+            if self.guest_only and self.insecure_local:
+                return "jwx-campus-guest-session"
             return "jwx-dev-session" if self.insecure_local else "__Host-jwx-member"
         return SID["student"]
 
@@ -163,6 +170,8 @@ class Campus:
     def current(self, db, req):
         ctx = self.store.session(db, self.sid(req), req.state.domain)
         if ctx and ctx["browser"] == self.browser(req):
+            if self.guest_only and not self.is_guest(ctx):
+                return None
             return ctx
         return None
 
@@ -372,7 +381,7 @@ class Campus:
                               authenticated=bool(ctx), now=now, shared=self.cfg.managed,
                               notice=messages.get(flag, notice[0] if notice else ""), logoutUrl="")
                 if self.independent:
-                    result.update(independent=True, guest=self.is_guest(ctx), modelAvailable=self.enabled(),
+                    result.update(independent=True, guest=self.is_guest(ctx), guestOnly=self.guest_only, modelAvailable=self.enabled(),
                                   version=self.cfg.core_version, modelVersion=self.cfg.model_version)
                 if not ctx:
                     if not self.independent and flag in ("out", "closed"):
@@ -562,27 +571,10 @@ def create_app(settings, store, provider=None):
     return app
 
 
-def validate_origin(origin):
-    """One exact browser origin. HTTP is a loopback-only development option."""
-    uri = urlsplit(origin)
-    if (not re.fullmatch(r"https?://[a-z0-9.-]+(:[0-9]+)?", origin)
-            or not uri.hostname or uri.port == 0
-            or (uri.scheme == "http" and uri.hostname not in ("127.0.0.1", "localhost"))):
-        raise ValueError("请为云端入口配置 HTTPS。HTTP 仅限回环地址上的本地测试。")
-    return uri
-
-
-def canonical_origin(origin):
-    uri = validate_origin(origin)
-    port = uri.port
-    suffix = "" if port is None or port == (443 if uri.scheme == "https" else 80) else f":{port}"
-    return f"{uri.scheme}://{uri.hostname}{suffix}"
-
-
-def member_app(origin, store):
+def member_app(origin, store, *, guest_only=False):
     if store.issuer != "urn:jwx:members":
         raise ValueError("请为交我心独立账号使用专用数据库。")
-    settings = Settings({"student": canonical_origin(origin)}, "", "交我心独立服务 1.0", "校内模型服务 1.0", independent=True)
+    settings = Settings({"student": canonical_origin(origin, campus_guest=guest_only)}, "", "交我心独立服务 1.0", "校内模型服务 1.0", independent=True, guest_only=guest_only)
     return create_app(settings, store)
 
 

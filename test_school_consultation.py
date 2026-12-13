@@ -104,9 +104,30 @@ class SchoolConsultationTests(unittest.TestCase):
         result = school.query('线上心理咨询', now=NOW)
         self.assertEqual(result['counselors'], [])
         self.assertIn('不代表', result['reply'])
+        self.assertEqual(result['filter_options']['modes'], [])
+        self.assertEqual(result['unverified_counts']['mode'], 42)
+        self.assertIn('尚未核验线上或线下', result['notice'])
         result = school.query(filters={'campus':'闵行校区'}, now=NOW)
         self.assertIn('任芳旻', [p['name'] for p in result['counselors']])
         self.assertTrue(all(s['campus']=='闵行校区' for p in result['counselors'] for s in p['slots']))
+
+    def test_mode_capabilities_describe_the_whole_directory_after_filtering(self):
+        data = school.catalog()
+        people = [{**person, 'name': '合成' + str(index), 'modes': mode}
+                  for index, (person, mode) in enumerate(zip(data['counselors'], [['线上'], ['线下'], []]))]
+        with patch.object(school, 'catalog', return_value={**data, 'counselors': people}):
+            result = school.query(filters={'name': '合成0', 'mode': '线上'}, now=NOW)
+            self.assertEqual([p['name'] for p in result['counselors']], ['合成0'])
+            self.assertEqual(result['directory_total'], 3)
+            self.assertEqual(set(result['filter_options']['modes']), {'线上', '线下'})
+            self.assertEqual(result['unverified_counts']['mode'], 1)
+
+    def test_default_and_invalid_date_keep_filter_capabilities(self):
+        self.assertEqual(len(school.query(now=NOW)['counselors']), 42)
+        result = school.query(filters={'date': '2026-13-01'}, now=NOW)
+        self.assertTrue(result['invalid_date'])
+        self.assertEqual(result['directory_total'], 42)
+        self.assertEqual(result['filter_options']['modes'], [])
 
     def test_topic_filter(self):
         result = school.query('哪些咨询师擅长考试压力', now=NOW)

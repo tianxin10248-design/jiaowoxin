@@ -95,6 +95,7 @@
     nav.hidden=false;
     exit.hidden=false;
     guestLabel.hidden=!session.guest;
+    if(session.guestOnly)guestLabel.textContent='校内游客试用';
     status.hidden=false;
     app.hidden=false;
     setBusy(saving);
@@ -334,7 +335,7 @@
       const target=new URL(redirect,session.independent?location.origin:undefined);
       if(target.username||target.password)throw Error();
       if(session.independent){
-        const local=target.protocol==='http:'&&['localhost','127.0.0.1'].includes(target.hostname);
+        const local=target.protocol==='http:'&&(['localhost','127.0.0.1'].includes(target.hostname)||session.guestOnly);
         if(target.href!==location.origin+'/'||(!local&&target.protocol!=='https:'))throw Error();
       }else{
         const local=session.preview&&target.hostname==='127.0.0.1'&&target.port===location.port&&target.protocol==='http:';
@@ -396,9 +397,13 @@
       revision=snapshot.revision;
       records=session.guest?Object.freeze(memory({})):memory(snapshot.data,scheduleSave);
       transient=memory({'jiaowoxin-informed-consent-v6':'accepted'});
-      const {model,modelAvailable,reviewAvailable,guides,preview,view,independent,guest}=session;
-      campus={model,modelAvailable,reviewAvailable,guides,preview,view,independent,guest,
+      const {model,modelAvailable,reviewAvailable,guides,preview,view,independent,guest,guestOnly}=session;
+      campus={model,modelAvailable,reviewAvailable,guides,preview,view,independent,guest,guestOnly,
         reviews:snapshot.reviews||[],reviewRequest:guest?null:reviewRequest};
+      if(guestOnly){
+        cover.querySelector('a[href="/"]').textContent='返回体验入口';
+        cover.querySelector('a[href="/account"]').textContent='体验设置';
+      }
       if(guest)exit.title='退出游客模式';
       previewLabel.hidden=!preview;
       boot(records,transient,request,campus);
