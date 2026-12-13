@@ -68,6 +68,16 @@ async function exercise(browser,width,height) {
     await page.keyboard.press('Escape');
     await goto('/?view=https://other.example');
     await check('welcome');
+    assert.equal(await page.locator('.copy h1').innerText(),'心里的话，\n可以慢慢说。');
+    assert.equal(await page.locator('.preview').count(),1);
+    assert.match(await page.locator('.login .preview').innerText(),/虚构身份.*远程模型/);
+    const copy = await page.locator('.copy').boundingBox();
+    const login = await page.locator('.login').boundingBox();
+    assert.ok(width>800 ? copy.x+copy.width<=login.x : copy.y+copy.height<=login.y);
+    const enter = await action('login').boundingBox();
+    const skip = await action('guest').boundingBox();
+    assert.equal(enter.width,skip.width);
+    assert.ok(enter.x+enter.width<=skip.x || enter.y+enter.height<=skip.y);
     await action('help').focus();await page.keyboard.press('Enter');
     await dialog.locator('a[href="https://support.example/"]').waitFor();
     await page.keyboard.press('Escape');
@@ -101,6 +111,8 @@ async function exercise(browser,width,height) {
     assert.equal(await page.locator('#core').isChecked(),false);
     assert.equal(await page.locator('#model').isChecked(),false);
     await check('consent');
+    assert.ok(await page.locator('.status .preview').isVisible());
+    assert.equal((await action('consent').boundingBox()).width,(await action('account').boundingBox()).width);
     await click('consent');
     await page.getByRole('alert').filter({hasText:'请先确认'}).waitFor();
     await page.locator('#core').check();

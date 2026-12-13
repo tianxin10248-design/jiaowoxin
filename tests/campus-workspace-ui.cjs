@@ -12,6 +12,44 @@ const deferred=()=>{
   return {pending,unlock};
 };
 const now=Math.floor(Date.now()/1000);
+
+// Fixed or overlaid buttons can cover one another without causing any document overflow.
+async function checkNavigation(page,width){
+  await page.setViewportSize({width,height:820});
+  const layout=await page.evaluate(()=>{
+    const boxes=Array.from(document.querySelectorAll('.brand-lockup,.dock button,#spaceHelp,#spaceExit'),el=>{
+      const {left,right,top,bottom}=el.getBoundingClientRect();
+      const hit=document.elementFromPoint((left+right)/2,(top+bottom)/2);
+      return {left,right,top,bottom,reachable:el.contains(hit)};
+    });
+    return {boxes,overflow:document.documentElement.scrollWidth-innerWidth};
+  });
+  assert.equal(layout.overflow,0,'page overflow at '+width);
+  assert.equal(layout.boxes.length,6);
+  for(const [index,box] of layout.boxes.entries()){
+    assert.ok(box.reachable,'covered control '+index+' at '+width);
+    for(const other of layout.boxes.slice(index+1)){
+      assert.ok(box.right<=other.left||other.right<=box.left||box.bottom<=other.top||other.bottom<=box.top,
+        'header / navigation overlap at '+width);
+    }
+  }
+  if(width<760){
+    const composer=await page.locator('#chatForm').boundingBox();
+    assert.ok(composer.y+composer.height<=layout.boxes[1].top,'composer behind bottom tabs at '+width);
+    const longChat=await page.locator('#timeline').evaluate(log=>{
+      const filler=document.createElement('div');
+      filler.textContent='多轮对话的内容。'.repeat(500);
+      log.append(filler);
+      const scrollable=log.scrollHeight>log.clientHeight;
+      const bottom=document.querySelector('#chatForm').getBoundingClientRect().bottom;
+      const tabs=document.querySelector('#navSlot').getBoundingClientRect().top;
+      filler.remove();
+      return {scrollable,bottom,tabs};
+    });
+    assert.ok(longChat.scrollable&&longChat.bottom<=longChat.tabs,'long chat pushes composer under tabs at '+width);
+  }
+}
+
 async function exercise(browser,width) {
   const context=await browser.newContext({viewport:{width,height:820},serviceWorkers:'block',reducedMotion:'reduce'});
   const page=await context.newPage();
@@ -80,6 +118,7 @@ async function exercise(browser,width) {
   const verifyCleared=async()=>{
     await page.locator('#spaceCover button:visible').waitFor();
     assert.equal(await page.locator('#app').textContent(),'');
+    assert.equal(await page.locator('.dock:visible,#spaceExit:visible').count(),0);
     await page.click('#spaceHelp');
     await page.locator('#spaceSupport[open]').waitFor();
     await page.click('#spaceSupport button');
@@ -87,6 +126,22 @@ async function exercise(browser,width) {
   };
   try{
     await open();
+    if(width===1280){
+      for(const size of [320,375,390,759,760,816,900,901,1024,1156,1360,width]){
+        await checkNavigation(page,size);
+      }
+    }
+    assert.equal(await page.locator('.campus-model-note a,[data-action=starterPrompt]').count(),0);
+    assert.equal(await page.locator('.starter-prompts button').count(),3);
+    await click('mine');
+    assert.ok(await page.locator('.personal-page a[href="/account"]').isVisible());
+    await click('features');
+    assert.ok(await page.locator('.feature-primary').isVisible());
+    await click('home');
+    await page.click('#consultToggle');
+    assert.ok(await page.locator('#schoolConsult').isVisible());
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#schoolConsult').isVisible(),false);
     await page.fill('#chat','合成的原稿');
     await page.press('#chat','Enter');
     await page.locator('#chatForm + .notice').waitFor();
@@ -98,6 +153,8 @@ async function exercise(browser,width) {
     await fill();
     await page.locator('#spaceSaving').waitFor();
     assert.equal(await page.evaluate(()=>document.querySelector('#app').inert),true);
+    assert.equal(await page.locator('#navSlot').evaluate(el=>el.inert),true);
+    assert.ok(await page.locator('#spaceExit').isDisabled());
     save.unlock();
     await page.locator('#spaceSaving').waitFor({state:'hidden'});
     assert.equal(session.revision,1);
@@ -113,6 +170,7 @@ async function exercise(browser,width) {
     });
     await page.locator('#spaceCover').waitFor();
     assert.equal(await page.locator('#app').isVisible(),false);
+    assert.equal(await page.locator('.dock').isVisible(),false);
     visible.unlock();
     await page.locator('#app:not([hidden])').waitFor();
     await page.locator('#profileTimeline details[data-kind=checkin]').waitFor();
