@@ -1,7 +1,8 @@
-"""One campus instance, three exact origins. The independent guide is never mounted here."""
+"""Shared student APIs for isolated school and independent deployments."""
 from __future__ import annotations
 
 import asyncio
+from collections import deque
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from html import escape
@@ -11,6 +12,8 @@ import os
 from pathlib import Path
 import re
 import secrets
+import threading
+import time
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Request, HTTPException
@@ -88,6 +91,7 @@ class Settings:
     model_version: str = "远程模型 1.0"
     managed: bool = False
     confirmed_slo: bool = False
+    independent: bool = False
 
     @classmethod
     def local(cls, port=8780):
@@ -117,7 +121,19 @@ class Campus:
         self.cfg, self.store, self.provider = settings, store, provider
         self.origins = settings.origins
         self.preview = store.preview
-        if not self.preview:
+        self.independent = settings.independent
+        self.insecure_local = False
+        self.browser_cookie = "__Host-jwx-browser"
+        if self.independent:
+            from .member_auth import is_guest
+            self._model_calls = deque()
+            self._model_lock = threading.Lock()
+            if self.preview or provider or set(self.origins) != {"student"}:
+                raise ValueError("独立账号和校园认证不能混用。")
+            self.is_guest = is_guest
+            self.insecure_local = validate_origin(self.origins["student"]).scheme == "http"
+            self.browser_cookie = "jwx-dev-browser" if self.insecure_local else "__Host-jwx-member-browser"
+        elif not self.preview:
             login = self.origins["login"]
             if (not provider or provider.redirect_uri != login + "/auth/callback"
                     or (provider.end_session_endpoint and provider.post_logout_redirect_uri != login + "/auth/signed-out")
@@ -128,7 +144,21 @@ class Campus:
         return self.store.mac("browser-" + req.state.domain, req.state.browser)
 
     def sid(self, req):
-        return self.store.mac("session", req.cookies.get(SID[req.state.domain], ""))
+        name = self.session_name() if self.independent else SID[req.state.domain]
+        return self.store.mac("session", req.cookies.get(name, ""))
+
+    def session_name(self):
+        if self.independent:
+            return "jwx-dev-session" if self.insecure_local else "__Host-jwx-member"
+        return SID["student"]
+
+    def write_session(self, response, token):
+        response.set_cookie(self.session_name(), token, path="/", secure=not self.insecure_local,
+                            httponly=True, samesite="lax")
+
+    def clear_session(self, response):
+        response.delete_cookie(self.session_name(), path="/", secure=not self.insecure_local,
+                               httponly=True, samesite="lax")
 
     def current(self, db, req):
         ctx = self.store.session(db, self.sid(req), req.state.domain)
@@ -154,6 +184,17 @@ class Campus:
     def enabled(self):
         return not self.preview and business.model_enabled()
 
+    def reserve_model(self):
+        """One serving process shares the school's 20 requests/minute across all accounts."""
+        if not self.independent:
+            return
+        with self._model_lock:
+            now = time.monotonic()
+            while self._model_calls and self._model_calls[0] <= now - 60:
+                self._model_calls.popleft()
+            require(len(self._model_calls) < 20, 429, "校内模型请求较多，请稍后重试。")
+            self._model_calls.append(now)
+
     def limit(self, req, ctx, bucket="api", count=120):
         if getattr(req.state, "limited", False):
             return
@@ -170,10 +211,16 @@ class Campus:
         if req.method != "GET":
             require(self.signed(req, ctx))
         require(self.allowed(ctx))
+        if self.independent and self.is_guest(ctx):
+            require(not req.url.path.startswith("/api/review/") and
+                    not (req.url.path == "/api/records" and req.method != "GET"),
+                    403, "登录交我心账号后才可以保存记录或生成成长回顾。")
         if model:
             require(self.allowed(ctx, True), 403, "远程对话已关闭，可在账号与隐私中重新开启。")
         chat = req.url.path.startswith("/api/chat") or req.url.path == "/api/review/generate"
         self.limit(req, ctx, "chat" if chat else "api", 20 if chat else 120)
+        if model and self.independent and self.enabled():
+            self.reserve_model()
         def guard():
             with self.store.tx() as db:
                 fresh = self.store.session(db, ctx["sid"], "student")
@@ -185,8 +232,12 @@ class Campus:
         store = self.store
         app.state.preview = self.preview
         app.state.store = store
-        sync.install(app, store)
-        install_auth(app, self)
+        if self.independent:
+            from . import member_auth
+            member_auth.install(app, self)
+        else:
+            sync.install(app, store)
+            install_auth(app, self)
         business.install(app, self.access)
         review_api.install(app, self, body)
 
@@ -202,9 +253,10 @@ class Campus:
             req.state.domain = domain
             req.state.nonce = random_id()
             common = path in {"/", "/account", "/api/session", "/api/status", "/api/renew"}
-            entry = path in {"/auth/start", "/auth/logout", "/auth/finish", "/auth/close"}
+            entry = (path in {"/auth/register", "/auth/login", "/auth/guest", "/auth/logout", "/auth/close"}
+                     if self.independent else path in {"/auth/start", "/auth/logout", "/auth/finish", "/auth/close"})
             assets = path.startswith("/assets/")
-            req.state.browser = req.cookies.get("__Host-jwx-browser", "")
+            req.state.browser = req.cookies.get(self.browser_cookie, "")
             missing = not re.fullmatch(r"[A-Za-z0-9_-]{43}", req.state.browser)
             if missing:
                 req.state.browser = random_id()
@@ -221,7 +273,8 @@ class Campus:
                 else:
                     response = await call_next(req)
                     if missing and domain != "login" and path in ("/", "/account", "/api/session"):
-                        cookie(response, "__Host-jwx-browser", req.state.browser, 31536000)
+                        response.set_cookie(self.browser_cookie, req.state.browser, max_age=31536000,
+                                            path="/", secure=not self.insecure_local, httponly=True, samesite="lax")
                 if (domain in SID and response.status_code in (401,403,429)
                         and not path.startswith("/assets/")):
                     with store.tx() as db:
@@ -230,7 +283,7 @@ class Campus:
             except Exception:
                 # Never forward callback URLs, model payloads or raw database exceptions to an error sink.
                 response = fail(503, RETRY)
-            if (domain and path.startswith("/auth/") and response.status_code >= 400
+            if (not self.independent and domain and path.startswith("/auth/") and response.status_code >= 400
                     and "text/html" in req.headers.get("accept","")):
                 home = self.origins["admin" if domain == "admin" else "student"]
                 reason = {503:RETRY,429:"操作过于频繁，请稍后再试。"}.get(
@@ -286,6 +339,7 @@ class Campus:
 
         @app.get("/assets/{name}")
         def asset(name: str):
+            require(not self.independent or not name.startswith("console."), 404, "文件不存在。")
             require(name in {n + suffix for n in ("console", "gate", "space", "review") for suffix in (".js", ".css")},
                     404, "文件不存在。")
             return FileResponse(SITE / name)
@@ -313,11 +367,15 @@ class Campus:
                 if ctx and flag != "not_closed":
                     flag = ""
                 result = dict(domain=request.state.domain, preview=self.preview, csrf=self.csrf(request, ctx),
-                              loginOrigin=self.origins["login"], guide=self.cfg.guide, hotline=business.hotline_url(),
+                              loginOrigin=self.origins["student" if self.independent else "login"],
+                              guide=self.cfg.guide, hotline=business.hotline_url(),
                               authenticated=bool(ctx), now=now, shared=self.cfg.managed,
                               notice=messages.get(flag, notice[0] if notice else ""), logoutUrl="")
+                if self.independent:
+                    result.update(independent=True, guest=self.is_guest(ctx), modelAvailable=self.enabled(),
+                                  version=self.cfg.core_version, modelVersion=self.cfg.model_version)
                 if not ctx:
-                    if flag in ("out", "closed"):
+                    if not self.independent and flag in ("out", "closed"):
                         result["logoutUrl"] = self.origins["login"] + "/auth/school-logout"
                     return result
                 core = self.allowed(ctx)
@@ -325,7 +383,7 @@ class Campus:
                 result.update(shared=bool(ctx["shared"]), binding=self.binding(ctx), core=core, model=model,
                               hasCoreConsent=bool(ctx["core"]),
                               modelAvailable=self.enabled(),
-                              reviewAvailable=model and review_api.enabled(self),
+                              reviewAvailable=model and not result.get("guest") and review_api.enabled(self),
                               guides=model and self.enabled() and os.getenv("JWX_CAMPUS_AI_GUIDES")=="1",
                               version=self.cfg.core_version, modelVersion=self.cfg.model_version,
                               role=ctx["role"], expires=min(ctx["idle"],ctx["absolute"]), idle=ctx["idle"],
@@ -418,11 +476,12 @@ class Campus:
                     if path == "/api/consent" or enabled:
                         token = random_id()
                         db.execute("UPDATE sessions SET id=? WHERE id=?", (store.mac("session",token),ctx["sid"]))
-                        cookie(response,SID["student"],token)
+                        self.write_session(response,token)
                 store.audit(db, account, path.split("/")[-1], "ok")
             return response
 
-        self.admin_routes(app)
+        if not self.independent:
+            self.admin_routes(app)
 
     def admin_routes(self, app):
         store = self.store
@@ -486,7 +545,10 @@ def create_app(settings, store, provider=None):
 
     @asynccontextmanager
     async def lifespan(app):
-        tasks = [asyncio.create_task(periodic(task)) for task in (store.sweep, lambda:sync.tick(store))]
+        jobs = [store.sweep]
+        if not service.independent:
+            jobs.append(lambda:sync.tick(store))
+        tasks = [asyncio.create_task(periodic(task)) for task in jobs]
         try:
             yield
         finally:
@@ -498,6 +560,30 @@ def create_app(settings, store, provider=None):
                   redirect_slashes=False)
     service.install(app)
     return app
+
+
+def validate_origin(origin):
+    """One exact browser origin. HTTP is a loopback-only development option."""
+    uri = urlsplit(origin)
+    if (not re.fullmatch(r"https?://[a-z0-9.-]+(:[0-9]+)?", origin)
+            or not uri.hostname or uri.port == 0
+            or (uri.scheme == "http" and uri.hostname not in ("127.0.0.1", "localhost"))):
+        raise ValueError("请为云端入口配置 HTTPS。HTTP 仅限回环地址上的本地测试。")
+    return uri
+
+
+def canonical_origin(origin):
+    uri = validate_origin(origin)
+    port = uri.port
+    suffix = "" if port is None or port == (443 if uri.scheme == "https" else 80) else f":{port}"
+    return f"{uri.scheme}://{uri.hostname}{suffix}"
+
+
+def member_app(origin, store):
+    if store.issuer != "urn:jwx:members":
+        raise ValueError("请为交我心独立账号使用专用数据库。")
+    settings = Settings({"student": canonical_origin(origin)}, "", "交我心独立服务 1.0", "校内模型服务 1.0", independent=True)
+    return create_app(settings, store)
 
 
 def production():
