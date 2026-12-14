@@ -6,7 +6,7 @@ import secrets
 import sys
 from urllib.parse import urlsplit
 
-from model_settings import DEFAULT_BASE_URL, DEFAULT_MODEL, load_model_config
+from model_settings import DEFAULT_BASE_URL, DEFAULT_MODEL, FLASH_BASE_URL, FLASH_MODEL, load_model_config
 from campus.origins import campus_address, canonical_origin
 
 ROOT = Path(__file__).resolve().parent
@@ -34,7 +34,7 @@ def master_key(directory, *, development):
 
 
 def configure_model(live, *, development):
-    """The school endpoint is pinned. A preview or test process cannot send anything."""
+    """Pin each provider to its own endpoint and credentials. Preview stays offline."""
     os.environ["JWX_CAMPUS_MODEL"] = "0"
     os.environ["JWX_CAMPUS_AI_GUIDES"] = "0"
     os.environ["JWX_CAMPUS_REVIEW"] = "0"
@@ -43,17 +43,26 @@ def configure_model(live, *, development):
         return
     if os.environ.get("JWX_PREVIEW_ONLY") == "1":
         raise ValueError("当前进程限定为离线模式，请使用独立环境。")
-    if not development and not os.environ.get("LLM_API_KEY", "").strip():
-        raise ValueError("云端须通过服务端环境注入 LLM_API_KEY。")
-    try:
-        config = load_model_config()
-    except (OSError, ValueError):
-        raise ValueError("请核对服务端模型配置文件与权限。") from None
-    if (not config["key"] or config["base_url"] != DEFAULT_BASE_URL
-            or os.environ.get("LLM_ALLOWED_BASE_URL", DEFAULT_BASE_URL).rstrip("/") != DEFAULT_BASE_URL
-            or config["model"] not in {DEFAULT_MODEL, "deepseek-reasoner", "qwen"}):
-        raise ValueError("请使用学校模型地址、有效的调用名及服务端密钥。")
-    os.environ.update(LLM_ALLOWED_BASE_URL=DEFAULT_BASE_URL, LLM_BASE_URL=DEFAULT_BASE_URL,
+    provider = os.environ.get("JWX_MODEL_PROVIDER", "school").strip()
+    if provider == "deepseek":
+        key = os.environ.get("DEEPSEEK_API_KEY", "").strip()
+        if not key or not key.isascii() or any(not 33 <= ord(c) <= 126 for c in key):
+            raise ValueError("请为 DeepSeek 官方服务单独配置 DEEPSEEK_API_KEY。")
+        config = dict(base_url=FLASH_BASE_URL, model=FLASH_MODEL, key=key)
+    elif provider == "school":
+        if not development and not os.environ.get("LLM_API_KEY", "").strip():
+            raise ValueError("云端须通过服务端环境注入 LLM_API_KEY。")
+        try:
+            config = load_model_config()
+        except (OSError, ValueError):
+            raise ValueError("请核对服务端模型配置文件与权限。") from None
+        if (not config["key"] or config["base_url"] != DEFAULT_BASE_URL
+                or os.environ.get("LLM_ALLOWED_BASE_URL", DEFAULT_BASE_URL).rstrip("/") != DEFAULT_BASE_URL
+                or config["model"] not in {DEFAULT_MODEL, "deepseek-reasoner", "qwen"}):
+            raise ValueError("请使用学校模型地址、有效的调用名及服务端密钥。")
+    else:
+        raise ValueError("不支持的 JWX_MODEL_PROVIDER。")
+    os.environ.update(LLM_ALLOWED_BASE_URL=config["base_url"], LLM_BASE_URL=config["base_url"],
                       LLM_MODEL=config["model"], LLM_API_KEY=config["key"], JWX_CAMPUS_MODEL="1",
                       JWX_CAMPUS_AI_GUIDES="1", JWX_CAMPUS_REVIEW="1")
 
@@ -122,7 +131,7 @@ def serve(args):
     except RuntimeError:
         raise ValueError("数据库与服务端主密钥不匹配，请核对原有密钥及持久化目录。") from None
     app = member_app(origin, store, guest_only=guest_only, account_origin=account_origin)
-    mode = "校内模型已配置，按用户授权调用" if args.school_model else "离线验收"
+    mode = "模型已配置，按用户授权调用" if args.school_model else "离线验收"
     access = "校内游客试用" if guest_only else "独立账号与临时体验"
     print(f"交我心 · {origin}/ · {mode} · {access}", flush=True)
     uvicorn.run(app, host=args.bind, port=args.port, proxy_headers=args.proxy,
@@ -137,7 +146,7 @@ def main():
     parser.add_argument("--bind", default="127.0.0.1")
     parser.add_argument("--origin", default=os.getenv("JWX_ORIGIN"), help="正式应用的 HTTPS 地址（含非标准端口）")
     parser.add_argument("--data-dir", default=os.getenv("JWX_DATA_DIR"))
-    parser.add_argument("--school-model", action="store_true", help="允许按单独授权调用致远一号")
+    parser.add_argument("--school-model", "--live-model", action="store_true", help="允许按单独授权调用配置的模型服务")
     parser.add_argument("--directory", action="store_true", help="启用经确认可展示的校方目录快照，不授权转发给模型")
     parser.add_argument("--campus-guest", action="store_true", help="显式开放内网 IP 的 HTTP 游客试用，不开放账号登录或注册")
     parser.add_argument("--account-origin", help="已验收的独立 HTTPS 账号入口，仅供游客页跳转")

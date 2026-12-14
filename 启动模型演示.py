@@ -732,7 +732,7 @@ class Handler(BaseHTTPRequestHandler):
             send_result({"error": detail}, error=True)
         except (TimeoutError, URLError) as error:
             if isinstance(error, TimeoutError) or isinstance(getattr(error, "reason", None), TimeoutError):
-                detail = f"学校模型接口在 {MODEL_TIMEOUT} 秒内没有返回完整回复。请查看启动窗口中的耗时，并核对接口地址与模型服务状态。"
+                detail = f"模型接口在 {MODEL_TIMEOUT} 秒内没有返回完整回复。请查看启动窗口中的耗时，并核对接口地址与模型服务状态。"
             else:
                 detail = "本地服务无法连接模型接口。请检查网络和 API 地址。"
             send_result({"error": detail}, error=True)

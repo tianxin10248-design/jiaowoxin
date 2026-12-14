@@ -20,6 +20,24 @@ from test_campus_review import choose, piece
 
 
 class CompetitionBoot(TestCase):
+    def test_flash_uses_separate_credentials_and_pinned_route(self):
+        env = dict(JWX_MODEL_PROVIDER="deepseek", LLM_API_KEY="school-test",
+                   LLM_BASE_URL=launch.DEFAULT_BASE_URL, LLM_ALLOWED_BASE_URL=launch.DEFAULT_BASE_URL)
+        with patch.dict(os.environ, env, clear=True):
+            with self.assertRaises(ValueError):
+                launch.configure_model(True, development=False)
+            self.assertEqual(os.environ["JWX_CAMPUS_MODEL"], "0")
+            os.environ["DEEPSEEK_API_KEY"] = "flash-test"
+            launch.configure_model(True, development=False)
+            self.assertEqual(os.environ["LLM_API_KEY"], "flash-test")
+            self.assertEqual(os.environ["LLM_BASE_URL"], "https://api.deepseek.com")
+            self.assertEqual(os.environ["LLM_ALLOWED_BASE_URL"], "https://api.deepseek.com")
+            self.assertEqual(os.environ["LLM_MODEL"], "deepseek-flash")
+            self.assertEqual(os.environ["JWX_CAMPUS_MODEL"], "1")
+        with patch.dict(os.environ, dict(JWX_MODEL_PROVIDER="other", LLM_API_KEY="test"), clear=True):
+            with self.assertRaises(ValueError):
+                launch.configure_model(True, development=False)
+
     def test_setup_does_not_overwrite_secrets_or_accept_env_injection(self):
         with TemporaryDirectory() as tmp:
             path = Path(tmp) / "service.env"

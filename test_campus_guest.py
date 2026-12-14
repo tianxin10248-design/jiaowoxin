@@ -71,6 +71,32 @@ class CampusGuestTests(TestCase):
                          {"aid", "housing", "career", "study", "counseling", "rights"})
         self.assertFalse(self.session()["model"])
 
+    def test_official_flash_needs_new_consent(self):
+        self.enter()
+        old = self.session()
+        with patch("campus.business.model_enabled", return_value=True):
+            self.assertEqual(self.post("/api/model", {"enabled":True,"version":old["modelVersion"]}).status_code, 200)
+            old = self.session()
+            self.assertTrue(old["model"])
+            with patch.dict("campus.business.model.MODEL_CONFIG", base_url=launch.FLASH_BASE_URL,
+                            model=launch.FLASH_MODEL, key="test-only"):
+                app = member_app(ORIGIN, self.store, guest_only=True)
+                with TestClient(app, base_url=ORIGIN, cookies=self.client.cookies) as client:
+                    current = client.get("/api/session").json()
+                    self.assertTrue(current["authenticated"] and current["core"])
+                    self.assertFalse(current["model"])
+                    self.assertIn("DeepSeek", current["modelRecipient"])
+                    self.assertNotEqual(old["modelVersion"], current["modelVersion"])
+                    self.assertNotEqual(old["binding"], current["binding"])
+                    headers = {"Origin":ORIGIN,"X-CSRF-Token":current["csrf"],"X-Workspace":current["binding"]}
+                    denied = client.post("/api/chat", headers=headers, json={
+                        "turns":[{"id":1,"role":"student","text":"你好"}]})
+                    self.assertEqual(denied.status_code, 403)
+                    result = client.post("/api/model", headers=headers,
+                                         json={"enabled":True,"version":current["modelVersion"]})
+                    self.assertEqual(result.status_code, 200)
+                    self.assertTrue(client.get("/api/session").json()["model"])
+
     def test_private_http_requires_explicit_guest_mode(self):
         with self.assertRaises(ValueError):
             member_app(ORIGIN, self.store)

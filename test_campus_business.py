@@ -281,6 +281,31 @@ class BusinessTests(unittest.TestCase):
             self.assertEqual(self.chat().status_code, 401)
         self.assertEqual(self.remote.call_count, 2)
 
+    def test_flash_stream_is_non_thinking_and_stays_on_the_official_endpoint(self):
+        self.transport.stop()
+        base = "https://api.deepseek.com"
+        seen = []
+
+        async def sink(req):
+            seen.append((str(req.url), json.loads(req.content)))
+            chunk = json.dumps({"choices": [{"delta": {"content": '{"reply":"你好"}'}}]})
+            return httpx.Response(200, text="data: " + chunk + "\n\ndata: [DONE]\n",
+                                  headers={"content-type": "text/event-stream"})
+
+        client = httpx.AsyncClient
+        with patch.dict(os.environ, LLM_BASE_URL=base, LLM_ALLOWED_BASE_URL=base), \
+             patch.dict(api.model.MODEL_CONFIG, base_url=base, model="deepseek-flash"), \
+             patch.object(api.httpx, "AsyncClient",
+                          side_effect=lambda **kw: client(transport=httpx.MockTransport(sink), **kw)):
+            frames = [json.loads(line) for line in self.chat(stream=True).iter_lines()]
+            self.assertEqual(frames[-1]["result"]["reply"], "你好")
+        self.assertEqual(len(seen), 1)
+        endpoint, payload = seen[0]
+        self.assertEqual(endpoint, base + "/chat/completions")
+        self.assertTrue(payload["stream"])
+        self.assertEqual(payload["model"], "deepseek-flash")
+        self.assertEqual(payload["thinking"], {"type":"disabled"})
+
     def test_transport_cancels_before_first_byte_and_closes_stream(self):
         self.transport.stop()
         cancelled, seen = [], []

@@ -104,9 +104,13 @@ async function exercise(browser,width,height,guestOnly=false) {
       }
       assert.equal(await page.locator('input[type=password]').count(),0);
       delete state.accountOrigin;
+      state.modelRecipient='DeepSeek 官方服务（Flash）';
       await goto();
+      assert.match(await page.innerText('body'),/DeepSeek 官方服务/);
       await click('privacy');
       assert.match(await dialog.innerText(),/HTTP/);
+      assert.match(await dialog.innerText(),/DeepSeek 官方服务/);
+      assert.doesNotMatch(await dialog.innerText(),/致远一号/);
       await click('cancel');
       await click('guest');
       await page.getByText(/请先确认是否同意/).waitFor();

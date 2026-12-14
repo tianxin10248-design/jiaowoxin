@@ -97,7 +97,7 @@
       if (publicInfo.guestOnly) {
         modal('游客体验与隐私',`<p>${guestNote} 此页面不接收账号密码，不会将游客档案写入账号库。登录和注册仅在独立的 HTTPS 入口办理。</p>
           <p>这是校园网/VPN 内的 HTTP 试用入口，请勿填写个人隐私信息。</p>
-          <h3>AI 服务需要单独同意</h3><p>${chatNote} 成长回顾仅在你确认后发送所选文字，测评结果不发给模型。可随时在体验设置中关闭 AI。</p>`);
+          <h3>AI 服务需要单独同意</h3><p>${chatNote()} 成长回顾仅在你确认后发送所选文字，测评结果不发给模型。可随时在体验设置中关闭 AI。</p>`);
         return;
       }
       modal('隐私说明',`<h3>游客与个人账号</h3>
@@ -142,8 +142,8 @@
   const guestNote = '可体验微打卡、成长回顾和测评。记录只在本页暂存，刷新、离开或退出后清空，不会转入账号。';
   const coreNote = '心理信息敏感，泄露可能影响隐私。答卷只在本页计分。';
   const recordNote = '登录后，主动保存的对话、小结、打卡、测评结果等按账号保存在服务器上。退出登录会保留已存记录。';
-  const chatNote = '聊天时，最近最多 16 条消息和小结会发给交大「致远一号」。AI 可能出错，不能替代咨询或急救。';
-  const memberModelNote = () => `<p>${chatNote} 自评指南不发送答卷或分数。成长回顾仅发送你另行确认的材料。</p>
+  const chatNote = () => `聊天时，最近最多 16 条消息和小结会发给${esc(session?.modelRecipient||publicInfo.modelRecipient||'交大「致远一号」')}。AI 可能出错，不能替代咨询或急救。`;
+  const memberModelNote = () => `<p>${chatNote()} 自评指南不发送答卷或分数。成长回顾仅发送你另行确认的材料。</p>
     <p>可在「账号与隐私」关闭 AI，已发出的内容无法撤回。模型服务的留存期限请向维护方核实。${notice}</p>`;
   function accountOrigin() {
     if (!session?.guestOnly || !session.accountOrigin) return '';
@@ -191,7 +191,7 @@
       <label class="check"><input id="core" type="checkbox"><span>我同意核心服务处理心理信息
         <small>${coreNote}</small></span></label>
       <label class="check"><input id="model" type="checkbox" ${available?'':'disabled'}><span>我单独同意使用 AI（可选）
-        <small>${available?chatNote:'AI 服务暂未开放，仍可进行心理自评或查找咨询师。'}</small></span></label>
+        <small>${available?chatNote():'AI 服务暂未开放，仍可进行心理自评或查找咨询师。'}</small></span></label>
       <small>${available?'不启用 AI 也能自评和查找咨询师。':''}请勿填写真实姓名或联系方式。</small>
       ${temporary&&!session.authenticated
         ?button('guest','开始体验'+icon('arrow'),'wide primary')+memberLinks()
@@ -434,7 +434,7 @@
       resultTicket = '';
       if (!data.csrf || typeof data.authenticated !== 'boolean') throw Error();
       session = data;
-      publicInfo = {guide:data.guide,hotline:data.hotline,preview:data.preview,independent:!!data.independent,guestOnly:!!data.guestOnly};
+      publicInfo = {guide:data.guide,hotline:data.hotline,preview:data.preview,independent:!!data.independent,guestOnly:!!data.guestOnly,modelRecipient:data.modelRecipient};
       subtitle.textContent = data.independent?'校园心理支持':'上海交通大学校园心理服务';
       if (!here() && !openHelp && !memberForm() && data.authenticated && (data.core || admin())) {
         navigate(admin()?'/console':'/space',true);

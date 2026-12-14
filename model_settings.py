@@ -6,6 +6,9 @@ from urllib.parse import urlsplit
 
 DEFAULT_BASE_URL = "https://models.sjtu.edu.cn/api/v1"
 DEFAULT_MODEL = "deepseek-chat"
+FLASH_BASE_URL = "https://api.deepseek.com"
+FLASH_MODEL = "deepseek-flash"
+FLASH_RECIPIENT = "DeepSeek 官方服务（Flash）"
 PRIVATE_CONFIG = Path(__file__).with_name("交我心数据") / "model_config.json"
 
 

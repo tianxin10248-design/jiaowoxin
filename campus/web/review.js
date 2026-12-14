@@ -304,7 +304,7 @@ function createGrowthReview({app,campus,esc,icon,modal,localDay,profileTime,summ
       throw Error('所选文字超过 8000 字，请减少一些内容。');
     const draft={...range(),mode:'local',parts};
     if(!campus.reviewAvailable||!materials.length)return {draft};
-    return {...range(),ticket:'in-page',recipient:'交大「致远一号」',mode:'remote',
+    return {...range(),ticket:'in-page',recipient:campus.modelRecipient||'交大「致远一号」',mode:'remote',
       materials,localParts:parts,suggest:pick.suggest};
   }
   async function guestRequest(operation,body,signal){

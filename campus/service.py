@@ -20,6 +20,7 @@ from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, FileResponse
 
 import campus_resources
+from model_settings import FLASH_BASE_URL, FLASH_RECIPIENT
 from . import business, governance, records, review, review_api, sync
 from .store import Store, random_id
 from .oidc import OIDC
@@ -206,7 +207,7 @@ class Campus:
             now = time.monotonic()
             while self._model_calls and self._model_calls[0] <= now - 60:
                 self._model_calls.popleft()
-            require(len(self._model_calls) < 20, 429, "校内模型请求较多，请稍后重试。")
+            require(len(self._model_calls) < 20, 429, "模型请求较多，请稍后重试。")
             self._model_calls.append(now)
 
     def limit(self, req, ctx, bucket="api", count=120):
@@ -390,6 +391,7 @@ class Campus:
                     if self.cfg.account_origin:
                         result["accountOrigin"] = self.cfg.account_origin
                     result.update(independent=True, guest=self.is_guest(ctx), guestOnly=self.guest_only, modelAvailable=self.enabled(),
+                                  modelRecipient=FLASH_RECIPIENT if business.model.MODEL_CONFIG["base_url"] == FLASH_BASE_URL else "交大「致远一号」",
                                   version=self.cfg.core_version, modelVersion=self.cfg.model_version)
                 if not ctx:
                     if not self.independent and flag in ("out", "closed"):
@@ -583,8 +585,11 @@ def create_app(settings, store, provider=None):
 def member_app(origin, store, *, guest_only=False, account_origin=None):
     if store.issuer != "urn:jwx:members":
         raise ValueError("请为交我心独立账号使用专用数据库。")
+    # Consent and workspace bindings for the school model must not authorize a new recipient.
+    model_version = ("DeepSeek Flash 1.0" if business.model.MODEL_CONFIG["base_url"] == FLASH_BASE_URL
+                     else "校内模型服务 1.0")
     settings = Settings({"student": canonical_origin(origin, campus_guest=guest_only)}, "",
-                        "交我心独立服务 1.0", "校内模型服务 1.0", independent=True, guest_only=guest_only,
+                        "交我心独立服务 1.0", model_version, independent=True, guest_only=guest_only,
                         account_origin=canonical_origin(account_origin.rstrip("/")) if account_origin else "")
     return create_app(settings, store)
 
