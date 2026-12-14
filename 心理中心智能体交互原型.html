@@ -518,6 +518,7 @@ progress::-moz-progress-bar {background:var(--teal);border-radius:999px}
 .page-top > button,[data-action=closeProfile] {display:inline-flex;align-items:center;gap:6px}
 .category,.category-title {display:inline-flex;align-items:center;gap:6px}
 .category .icon,.category-title .icon,.personal-grid .service-heading .icon {color:var(--teal)}
+.school-filters .mode-filter {min-width:0;display:grid;align-content:start;gap:6px}
 .school-filters label:has(select) {position:relative;align-self:start}
 .school-filters label:has(select)::after {content:"";position:absolute;right:16px;bottom:calc(1.375rem - 4px);width:7px;height:7px;border:solid var(--icon-secondary);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);pointer-events:none}
 .school-filters select {appearance:none;-webkit-appearance:none;padding-right:44px}
@@ -1464,7 +1465,7 @@ function schoolProfiles(){
       <label>姓名<input name="name" aria-label="咨询师姓名" maxlength="30" value="${esc(schoolFilters.name||'')}" placeholder="输入老师姓名"></label>
       <label>关注主题<select name="topic" aria-label="关注主题">${[['','全部主题'],['压力','学习与工作压力'],['关系','人际与亲密关系'],['情绪','情绪困扰'],['发展','未来与职业发展'],['适应','适应问题']].map(([v,l])=>option(v,l,schoolFilters.topic)).join('')}</select></label>
       <label>校区<select name="campus" aria-label="咨询校区">${[['','全部校区'],['闵行校区','闵行校区'],['徐汇校区','徐汇校区']].map(([v,l])=>option(v,l,schoolFilters.campus)).join('')}</select></label>
-      <label>咨询方式<select name="mode" aria-label="咨询方式" aria-describedby="schoolModeHint" ${modeUnavailable?'disabled':''}>${modeUnavailable?option('','尚未核验咨询方式',''):[['','全部方式'],['线上','线上'],['线下','线下']].map(([v,l])=>option(v,v&&verifiedModes&&!verifiedModes.includes(v)?l+'（暂无核验资料）':l,schoolFilters.mode,!!(v&&verifiedModes&&!verifiedModes.includes(v)))).join('')}</select><small id="schoolModeHint" class="field-hint">${esc(modeHint)}</small></label>
+      <div class="mode-filter"><label>咨询方式<select name="mode" aria-label="咨询方式" aria-describedby="schoolModeHint" ${modeUnavailable?'disabled':''}>${modeUnavailable?option('','尚未核验咨询方式',''):[['','全部方式'],['线上','线上'],['线下','线下']].map(([v,l])=>option(v,v&&verifiedModes&&!verifiedModes.includes(v)?l+'（暂无核验资料）':l,schoolFilters.mode,!!(v&&verifiedModes&&!verifiedModes.includes(v)))).join('')}</select></label><small id="schoolModeHint" class="field-hint">${esc(modeHint)}</small></div>
       <label>日期<input type="date" name="date" aria-label="咨询日期" aria-describedby="schoolDateHint" value="${esc(schoolFilters.date||'')}"><small id="schoolDateHint" class="field-hint">按系统日期格式显示，删除日期即可清空。</small></label>
       <div class="row"><button type="submit" ${schoolLoading?'disabled':''}>筛选资料</button>${button('清除筛选','clearSchoolFilters')}</div>
     </form><p class="muted">方式或校区未核验的老师不会列入对应筛选结果。</p></details>
