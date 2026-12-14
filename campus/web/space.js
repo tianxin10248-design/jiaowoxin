@@ -79,6 +79,7 @@
   const timer=setInterval(tick,1000);
 
   function shield(message,finished=false){
+    document.querySelector('#chatDrawer[open]')?.close();
     app.hidden=true;
     app.inert=true;
     if(document.querySelector('#dialog')?.open)document.querySelector('#dialog').close();

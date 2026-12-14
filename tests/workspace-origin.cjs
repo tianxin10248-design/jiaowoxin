@@ -45,14 +45,25 @@ const server=http.createServer((req,res)=>{
         session.model=true;
         selection=['housing','housing','https://example.org'];
         await page.goto(origin+'/space?private=test');
+        await page.waitForSelector('#chatMenu');
+        assert.ok((await page.locator('#chatForm').boundingBox()).height<=60);
+        assert.equal(await page.locator('#campusPrivacy,.dock').count(),0);
+        assert.ok(await page.locator('#timeline').evaluate(el=>el.clientHeight>innerHeight*.65));
+        await page.click('#chatMenu');
+        await page.locator('#chatDrawer[open]').waitFor();
+        await page.mouse.click(375,250);
+        await page.locator('#chatDrawer').waitFor({state:'detached'});
         await page.fill('#chat','我和室友关系不好');
         await page.click('#chatForm [type=submit]');
         await page.locator('#timeline').getByText('测试回复').waitFor();
         const cards=page.locator('#timeline .help-topic');
         assert.equal(await cards.count(),1);
         assert.match(await cards.innerText(),/辅导员/);
+        assert.equal(await cards.getAttribute('open'),null);
+        await cards.locator('summary').click();
         assert.ok(await cards.locator('a[href="mailto:sjtuyq@sjtu.edu.cn"]').isVisible());
-        await page.click('.chat-actions [data-action=campusHelp]');
+        await page.click('#chatMenu');
+        await page.click('#chatDrawer [data-action=campusHelp]');
         await page.waitForSelector('.help-list .help-topic');
         assert.equal(await page.locator('.help-topic').count(),6);
         assert.equal(await page.locator('.help-topic[open]').first().getAttribute('data-resource'),'housing');
@@ -67,7 +78,7 @@ const server=http.createServer((req,res)=>{
         await page.waitForSelector('a[href="tel:021-54742584"]');
         session.model=false;
         await page.reload();
-        await page.click('[data-action=features]');
+        await require('./chat-controls.cjs')(page,'features');
         await page.click('.help-launch');
         assert.equal(await page.locator('[data-action=helpChat]').count(),0);
         for(const size of [320,390,1280]){

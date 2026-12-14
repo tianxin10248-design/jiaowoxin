@@ -9,8 +9,9 @@ const html=fs.readFileSync('心理中心智能体交互原型.html','utf8')
 
 async function navigation(page,width,guestOnly=false){
   await page.setViewportSize({width,height:820});
+  await page.waitForSelector(width<=900?'#chatMenu':'.history-rail');
   const layout=await page.evaluate(()=>{
-    const selectors='.brand,.dock button,#spaceGuest a,#spaceHelp,#spaceExit,#chatForm';
+    const selectors=document.querySelector('#chatMenu')?'.brand,#chatMenu,#spaceHelp,#chatForm':'.brand,.dock button,#spaceGuest a,#spaceHelp,#spaceExit,#chatForm';
     const controls=[...document.querySelectorAll(selectors)].map(el=>{
       const {left,right,top,bottom}=el.getBoundingClientRect();
       return {left,right,top,bottom,hit:el.contains(document.elementFromPoint((left+right)/2,(top+bottom)/2))};
@@ -18,7 +19,7 @@ async function navigation(page,width,guestOnly=false){
     return {controls,overflow:document.documentElement.scrollWidth-innerWidth};
   });
   assert.equal(layout.overflow,0);
-  assert.equal(layout.controls.length,guestOnly?7:9);
+  assert.equal(layout.controls.length,width<=900?4:guestOnly?7:9);
   for(const [i,box] of layout.controls.entries()){
     assert.ok(box.hit,'unreachable control '+i+' at '+width);
     for(const other of layout.controls.slice(i+1)){
@@ -116,13 +117,13 @@ async function exercise(browser,origin,guest,guestOnly=false){
     issues.push(path);
     return route.abort();
   });
-  const click=action=>page.locator('[data-action="'+action+'"]:visible').first().click();
+  const click=action=>require('./chat-controls.cjs')(page,action);
   const send=async text=>{await page.fill('#chat',text);await page.press('#chat','Enter')};
   const open=async()=>{
     await page.goto(origin+'/space');
     await page.waitForSelector('#chat');
     assert.doesNotMatch(await page.innerText('body'),/虚构数据|学校认证|学校登录|模拟登录/);
-    assert.equal(await page.isVisible('#spaceGuest'),session.guest);
+    assert.equal(await page.isVisible('#spaceGuest'),session.guest&&page.viewportSize().width>900);
   };
   const verifyCleared=async()=>{
     await page.evaluate(()=>new BroadcastChannel('jwx-campus').postMessage('reset'));
@@ -137,11 +138,15 @@ async function exercise(browser,origin,guest,guestOnly=false){
     await open();
     if(guest){
       for(const size of [320,360,370,371,390,759,760,900,901,1280,375])await navigation(page,size,guestOnly);
-      for(const mode of ['login','register'])assert.equal(await page.isVisible('#spaceGuest a[href="/account#'+mode+'"]'),!guestOnly);
+      await page.click('#chatMenu');
+      for(const mode of ['login','register'])assert.equal(await page.isVisible('#chatDrawer a[href="/account#'+mode+'"]'),!guestOnly);
+      await page.keyboard.press('Escape');
+      await page.locator('#chatDrawer').waitFor({state:'detached'});
       if(guestOnly){
         session.accountOrigin='https://member.example';
         await open();
-        await page.locator('#spaceGuest a[href="/account"]').waitFor();
+        await page.click('#chatMenu');
+        await page.locator('#chatDrawer a[href="/account"]').waitFor();
         delete session.accountOrigin;
         await open();
         assert.equal(await page.locator('#spaceGuest a').count(),0);
@@ -213,9 +218,10 @@ async function exercise(browser,origin,guest,guestOnly=false){
     await page.locator('#timeline').getByText('合成的对话回复',{exact:false}).waitFor();
     assert.equal(posts.at(-1)[0],'/api/chat/stream');
     assert.equal(posts.at(-1)[1].turns.at(-1).text,opening);
-    const chip=page.locator('.chat-bottom .quick-replies').getByRole('button',{name:followUp,exact:true});
-    await chip.waitFor();
+    const chip=page.locator('.quick-replies').getByRole('button',{name:followUp,exact:true});
     assert.ok(!(await page.innerText('#timeline')).includes(followUp));
+    await page.click('.chat-ideas summary');
+    await chip.waitFor();
     await chip.click();
     await page.locator('#timeline').getByText('合成的后续回复',{exact:false}).waitFor();
     const question=posts.filter(([path])=>path==='/api/chat/stream').at(-1)[1].turns.at(-1);
@@ -268,9 +274,11 @@ async function exercise(browser,origin,guest,guestOnly=false){
       assert.equal(await page.locator('.school-consult-reply').count(),0);
       await click('newChat');
       await page.click('#confirmButton');
-      await click('toggleConsultPanel');
+      await page.setViewportSize({width:1280,height:820});
+      await page.click('#consultToggle');
       assert.match(await page.getAttribute('#schoolConsult .school-consult-link','href'),/^https:\/\/cps\.sjtu\.edu\.cn\//);
       await click('schoolConsult');
+      await page.setViewportSize({width:375,height:820});
       await page.locator('#schoolFilterForm [name=mode]:disabled').waitFor();
       await click('viewProfile');
       assert.equal(await page.innerText('#teacherName'),'测试老师');
@@ -396,10 +404,10 @@ async function exercise(browser,origin,guest,guestOnly=false){
     await open();
     await noStorage();
     redirect='https://other.invalid/';
-    await page.click('#spaceExit');await page.waitForSelector('#spaceCover button');
+    await click('drawerLogout');await page.waitForSelector('#spaceCover button');
     assert.match(await page.innerText('#spaceCover'),/未能确认退出/);
     await open();redirect=guest?'/':origin+'/';
-    await page.click('#spaceExit');
+    await click('drawerLogout');
     await page.waitForURL(origin+'/');
     assert.deepEqual(posts.at(-1),['/auth/logout',{}]);
     assert.deepEqual(issues,[]);

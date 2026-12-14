@@ -544,8 +544,6 @@ progress::-moz-progress-bar {background:var(--teal);border-radius:999px}
 .campus-model-note p {margin-bottom:6px}
 .campus-model-note .model-state {color:var(--muted);font-size:.875rem}
 .campus-model-note a {margin-left:8px}
-.campus-privacy {color:var(--muted);font-size:.82rem;margin:8px 0 0;line-height:1.55}
-.campus-privacy .icon {margin-right:6px;vertical-align:-.19em;width:1.1em;height:1.1em}
 .chat-caption {overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:.875rem}
 #chatKeyboardHint {flex-shrink:0}
 .service.history-page {max-width:780px;margin-inline:auto}
@@ -901,7 +899,7 @@ progress::-moz-progress-bar {background:var(--teal);border-radius:999px}
   #app>.history-rail {display:flex;flex-direction:column;position:sticky;top:var(--header-height,64px);height:calc(100dvh - var(--header-height,64px));min-height:320px;gap:12px;background:var(--white);border-right:1px solid var(--line);padding:24px 16px 16px;overflow:auto}
   #app>.history-rail+.home {width:100%;max-width:868px;padding:22px clamp(24px,3vw,44px) 16px;min-width:0}
   #app>.history-rail+.home.has-consult {max-width:1180px}
-  .history-rail+.home .home-tools [data-action=chatHistory],.history-rail+.home .chat-actions [data-action=newChat],.history-rail+.home #campusPrivacy {display:none}
+  .history-rail+.home .home-tools [data-action=chatHistory],.history-rail+.home .chat-actions [data-action=newChat] {display:none}
   .history-rail>.primary {border-radius:14px;width:100%;justify-content:center;min-height:46px}
   .history-rail>small {display:block;color:var(--muted);line-height:1.6;padding:0 8px;font-size:.8rem}
   .history-rail h2 {font-size:.95rem;display:flex;align-items:center;gap:8px;margin:12px 8px 0}
@@ -917,11 +915,66 @@ progress::-moz-progress-bar {background:var(--teal);border-radius:999px}
 .recent-chat strong {display:block;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;font-size:.94rem;font-weight:500}
 .recent-chat small,.history-scroll .empty {font-size:.82rem;color:var(--muted);line-height:1.6}
 .history-scroll .empty {padding:12px 8px;margin:0}
+#chatDrawer {
+  inset:0 auto 0 0;margin:0;width:min(83vw,330px);max-width:none;max-height:none;height:100dvh;
+  border:0;border-radius:0;background:var(--paper);padding:0;color:var(--ink);overscroll-behavior:contain;
+}
+#chatDrawer::backdrop {background:rgb(12 35 32 / 32%);backdrop-filter:none;-webkit-backdrop-filter:none}
+#chatDrawer .drawer-body {min-height:100%;display:flex;flex-direction:column;gap:6px;padding:12px 15px max(15px,env(safe-area-inset-bottom))}
+#chatDrawer .drawer-head,#chatDrawer .drawer-foot {display:flex;align-items:center;justify-content:space-between;gap:6px}
+#chatDrawer .drawer-head {padding-left:10px}
+#chatDrawer h2 {margin:0;font-size:1.2rem}
+#chatDrawer h3 {font-size:.875rem;color:var(--muted);margin:14px 10px 0}
+#chatDrawer button:not(.primary,.recent-chat) {display:flex;align-items:center;justify-content:flex-start;gap:12px;background:transparent;border:0;padding:9px 10px;border-radius:10px;color:var(--ink);font-size:.95rem;font-weight:500}
+#chatDrawer .drawer-head button {justify-content:center;width:44px}
+#chatDrawer .icon {color:var(--teal)}
+#chatDrawer .primary .icon {color:inherit}
+#chatDrawer .history-scroll {max-height:31dvh;overflow:auto}
+#chatDrawer .recent-chat {padding:10px}
+#chatDrawer .recent-chat small {display:none}
+#chatDrawer .drawer-actions {display:grid;grid-template-columns:minmax(0,1fr);border-top:1px solid var(--line);padding:8px 0 14px}
+#chatDrawer .drawer-foot {margin-top:auto;border-top:1px solid var(--line);padding-top:5px}
+#chatDrawer .drawer-body>small {padding-inline:10px;line-height:1.5;color:var(--muted)}
+#chatDrawer .guest-actions {display:flex;gap:8px;flex-wrap:wrap;padding-inline:10px}
+#chatDrawer .guest-actions a {padding:6px 12px}
+body:has(#chatDrawer[open]) {overflow:hidden}
+@media(max-width:900px){
+  body:has(#chatMenu) .site-header .bar {display:grid;grid-template-columns:1fr auto 1fr;gap:0;min-height:54px;padding:5px 12px}
+  body:has(#chatMenu) .site-header {background:var(--white)}
+  .bar:has(#chatMenu) #navSlot {position:static;grid-column:1;grid-row:1;padding:0;justify-self:start;inset:auto;background:transparent}
+  .bar:has(#chatMenu) .brand-lockup {grid-column:2;grid-row:1;justify-self:center}
+  .bar:has(#chatMenu) .bar-tools {grid-column:3;grid-row:1;justify-self:end}
+  .bar:has(#chatMenu) :is(.brand-mark,.brand-lockup small,#spaceGuest,#spaceExit,.bar-tools .icon,.help-suffix) {display:none}
+  .bar:has(#chatMenu) [data-action=urgent],#chatMenu {display:flex;align-items:center;justify-content:center;padding:0 5px;border:0;background:none;font-size:.9rem;color:var(--teal);min-height:44px}
+  #chatMenu {width:44px;justify-content:flex-start}
+  #chatMenu .icon {width:24px;height:24px}
+  #app:has(.compact-chat) {padding:0;background:var(--white);max-width:none}
+  .compact-chat .home-header,.compact-chat .chat-actions,.compact-chat .composer-meta,.compact-chat .msg>small:first-child {display:none}
+  .compact-chat .chat-panel {height:calc(var(--chat-height,100dvh) - var(--header-height,55px));min-height:0;min-width:0}
+  .compact-chat .timeline {min-height:0;max-height:none;flex:1 1 auto;padding:16px 18px;scroll-padding:12px}
+  .compact-chat .msg {padding:0;line-height:1.75;margin-bottom:20px}
+  .compact-chat .msg.student {max-width:84%;padding:10px 15px;background:var(--soft);border:0;border-radius:17px 17px 4px 17px}
+  .compact-chat .help-topic summary {background:var(--soft);padding:12px;gap:10px}
+  .compact-chat .help-topic strong {font-size:.96rem}
+  .compact-chat .help-label {margin-top:5px}
+  .compact-chat .chat-bottom {padding:8px 14px max(12px,env(safe-area-inset-bottom));background:var(--white)}
+  .compact-chat .composer {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;padding:5px 6px 5px 16px;border-radius:27px;gap:6px}
+  .compact-chat .composer textarea {min-height:44px;max-height:min(25dvh,136px);line-height:24px;padding:10px 0;font-size:16px}
+  .compact-chat .composer-bar {padding:0}
+  .compact-chat .composer .composer-send {width:44px;height:44px;border-radius:50%;padding:0;color:var(--on-accent);background:var(--teal);border:0}
+  .compact-chat .composer .composer-send:disabled {font-size:0}
+  .compact-chat .composer .composer-send:disabled:before {content:'…';font-size:1rem}
+  .compact-chat .campus-model-note {margin:10px 14px 0;max-height:35dvh;overflow:auto}
+  .compact-chat .chat-bottom .notice {max-height:27dvh;overflow:auto}
+  .chat-ideas summary {color:var(--teal);cursor:pointer;font-size:.9rem;padding-block:8px}
+  .chat-ideas .quick-replies,.chat-ideas .starter-prompts {margin:0;gap:6px}
+  .chat-ideas button {white-space:normal;text-align:left}
+}
 </style>
 
 <header class="site-header"><div class="bar"><div class="brand-lockup"><svg class="brand-mark" aria-hidden="true" viewBox="0 0 48 48"><rect width="48" height="48" rx="15" fill="#165e58"/><path d="M24 38C19 34 7 26 8 17C9 9 19 8 24 15C29 8 39 9 40 17C41 26 29 34 24 38Z" fill="#f7f7f5"/><path d="M9 23h9l3-5 5 11 3-6h10" stroke="#165e58" stroke-width="2.6" stroke-linejoin="round" fill="none"/></svg><div><div class="brand">交我心</div><small>上海交通大学心理健康教育与咨询中心</small></div></div>
   <div id="navSlot"></div>
-  <div class="bar-tools"><button type="button" data-action="urgent"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" fill="none" stroke-linejoin="round"><path d="M6 3h3l2 5-2 2c1 2 3 4 5 5l2-2 5 2v3a3 3 0 0 1-3 3C10 20 4 14 3 6a3 3 0 0 1 3-3Z"/></svg>人工求助方式</button></div>
+  <div class="bar-tools"><button type="button" data-action="urgent"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" fill="none" stroke-linejoin="round"><path d="M6 3h3l2 5-2 2c1 2 3 4 5 5l2-2 5 2v3a3 3 0 0 1-3 3C10 20 4 14 3 6a3 3 0 0 1 3-3Z"/></svg>人工求助<span class="help-suffix">方式</span></button></div>
 </div></header>
 <main id="app"></main>
 <dialog id="dialog" aria-labelledby="dialogTitle"><h2 id="dialogTitle"></h2><form id="confirmForm"><div id="dialogBody"></div><div class="row"><button type="button" data-action="close">返回</button><button type="submit" class="primary" id="confirmButton">确认</button></div></form></dialog>
@@ -1199,11 +1252,46 @@ function recentChats(){
   }).join(''):'<p class="empty">完成第一轮对话后，就可以在这里回看了。</p>')+'</div>';
 }
 const wideChat=window.matchMedia?.('(min-width:901px)');
+const compactChat=()=>wideChat?.matches===false;
 wideChat?.addEventListener('change',()=>{
   if(!hasConsent||state.screen!=='home'||!app.querySelector('.home'))return;
-  app.querySelector('.history-rail')?.remove();
-  if(wideChat.matches)app.insertAdjacentHTML('afterbegin',historyRail());
+  if(!dialog.open)render();
 });
+function updateChatHeight(){
+  const viewport=window.visualViewport;
+  if(!viewport||viewport.scale!==1)return;
+  document.documentElement.style.setProperty('--chat-height',Math.round(viewport.height)+'px');
+}
+window.visualViewport?.addEventListener('resize',updateChatHeight);
+updateChatHeight();
+function openChatDrawer(){
+  if(!compactChat()||state.screen!=='home'||app.hidden||app.inert||document.getElementById('chatDrawer'))return;
+  const drawer=document.createElement('dialog');
+  drawer.id='chatDrawer';
+  drawer.setAttribute('aria-label','交我心侧边栏');
+  const link=(symbol,label,action)=>button(icon(symbol)+label,action);
+  const guestLinks=guestMode?Array.from(document.querySelectorAll('#spaceGuest a')).map(a=>a.outerHTML).join(''):'';
+  drawer.innerHTML=`<div class="drawer-body">
+    <div class="drawer-head"><h2>交我心</h2><button type="button" aria-label="收起侧边栏" data-action="closeDrawer">${icon('close')}</button></div>
+    ${button(icon('plus')+'新对话','newChat',{primary:true})}
+    <h3>最近对话</h3>${recentChats()}${link('history','管理历史对话','chatHistory')}
+    <div class="drawer-actions">
+      ${localApp?link('compass','校园求助导航','campusHelp'):''}
+      ${link('heart','学校心理咨询预约','schoolConsult')}
+      ${link('clipboard','30 秒微打卡','checkin')}
+      ${link('book','对话小结','summary')}
+      ${link('features','全部功能','features')}
+      ${link('chat','新手教程','tutorial')}
+    </div>
+    <div class="drawer-foot">${link('mine','我的','mine')}${campusMode?link('exit','退出','drawerLogout'):''}</div>
+    ${guestLinks?'<div class="guest-actions">'+guestLinks+'</div>':''}
+    <small>${guestMode?'游客体验 · 刷新或退出后清空临时记录。':'临时对话刷新后会清空。'}</small>
+  </div>`;
+  app.append(drawer);
+  drawer.addEventListener('close',()=>drawer.remove(),{once:true});
+  drawer.addEventListener('click',event=>{if(event.target===drawer)drawer.close()});
+  drawer.showModal();
+}
 function historyRail(){
   return `<aside class="history-rail" aria-label="历史对话">
     ${button(icon('plus')+'新对话','newChat',{primary:true})}
@@ -1238,6 +1326,7 @@ const localOnly=guestMode?'意向已暂存到本页，未向学校提交。':cam
 const activitySavedHint=guestMode?'仅在本页暂存，不会向学校提交。可在「我的活动」撤销。':campusMode?'仅在你的账号中保存，不会向学校提交。可在「我的活动」撤销。':'仅在当前浏览器保存，不会向学校提交。可在「我的活动」撤销。';
 const status=record=>({booked:'时段已保存',waiting:'候补已保存',pending:'仅本页保存',accepted:'已接单',done:'已处理',cancelled:'已取消'})[record.status];
 const paths={
+  menu:'M3 5h18M3 12h13M3 19h18',
   compass:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM16.5 7.5l-3 6-6 3 3-6Z',
   eye:'M2 12Q12 -3 22 12Q12 27 2 12Z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
   eyeOff:'M3 3l18 18 M6.5 6.5Q4 8 2 12q6 9 14 6 M10 5q7-1 12 7l-3 4 M10 10a3 3 0 0 0 4 4',
@@ -1320,8 +1409,9 @@ function render(focusId){
   if(timeline){
     timeline.scrollTop=timeline.scrollHeight;
     // Keep the assistant's introduction in view even when the matches fill the chat.
-    if((state.schoolMatches||helpMatches.has(state.messages.at(-1)))&&timeline.lastElementChild){
-      timeline.scrollTop+=Math.min(0,timeline.lastElementChild.getBoundingClientRect().top-timeline.getBoundingClientRect().top-8);
+    if(state.schoolMatches||helpMatches.has(state.messages.at(-1))){
+      const reply=timeline.querySelectorAll('.msg');
+      if(reply.length)timeline.scrollTop+=Math.min(0,reply[reply.length-1].getBoundingClientRect().top-timeline.getBoundingClientRect().top-8);
     }
   }
   if(focusId)document.getElementById(focusId)?.focus();
@@ -1510,10 +1600,6 @@ function campusModelNotice(){
     <p class="model-state">${status}本站仅检查本条消息是否需要紧急求助提示，不会自动联系他人。${canEnable?'<a href="/account">重新开启</a>':''}</p>
   </aside>`;
 }
-function campusPrivacy(){
-  const context=modelReady?'发送时会向模型提供含本轮在内的最近最多 16 条消息。':'';
-  return `<p id="campusPrivacy" class="campus-privacy">${icon('lock')}${context}请勿填写本人或他人的真实姓名、联系方式等可识别信息。自动识别可能有遗漏。</p>`;
-}
 function chatSuggestions(){
   if(state.pending||state.hotlineNotice||state.suppressSuggestions)return '';
   if(!campusMode||modelReady)return toolSuggestion()+quickReplies()+starterChips();
@@ -1524,24 +1610,26 @@ function chatSuggestions(){
 }
 function student(){
   const current=chatHistory.get(state.chatId);
+  const compact=compactChat();
+  const suggestions=chatSuggestions();
+  const ideas=compact&&suggestions?`<details class="chat-ideas"><summary>${modelReady?'查看建议问题':'查看常用服务'}</summary>${suggestions}</details>`:'';
   const visibleMessages=campusMode&&!modelReady?state.messages.slice(1):state.messages;
   const saveLabel=guestMode?'游客对话 · 刷新后清除':(current?.saved??autoSaveChats)?'自动'+saveChatLabel:'临时对话 · 刷新后清除';
-  return `<div class="home${state.consultPanelOpen?' has-consult':''}"><div class="home-header"><div class="home-intro"><h1>有话想说，<span><span class="word">可以</span>从这里开始</span></h1></div><div class="home-tools">
+  return `<div class="home${compact?' compact-chat':''}${state.consultPanelOpen?' has-consult':''}"><div class="home-header"><div class="home-intro"><h1>有话想说，<span><span class="word">可以</span>从这里开始</span></h1></div><div class="home-tools">
     <button class="consult-toggle" type="button" data-action="chatHistory" title="历史对话">${icon('history')}<span>历史对话</span></button>
     <button type="button" id="consultToggle" class="consult-toggle" data-action="toggleConsultPanel" aria-expanded="${state.consultPanelOpen}" aria-controls="schoolConsult">${icon('heart')}<span>学校预约</span></button></div></div><div class="home-layout">
   <section class="panel chat-panel"><div class="chat-title sr-only"><h2>和交我心聊聊</h2></div>
   ${campusModelNotice()}
   ${state.historyError?'<p class="notice" role="alert">'+esc(state.historyError)+'</p>':''}
-  <div class="timeline" id="timeline" role="log" aria-label="对话记录">${visibleMessages.map(item=>`<div class="msg ${item.who==='学生'?'student':''}"><small>${item.who==='学生'?'学生':'AI 助手'}</small>${esc(item.text)}${item.schoolConsult&&!state.hotlineNotice?schoolReply(item===visibleMessages.at(-1)?state.schoolMatches:null):matchedHelp(item)}</div>`).join('')}${state.pending?'<div class="msg" aria-live="off"><small>AI 助手</small><span id="streamReply">'+esc(state.streamText||'正在回复…')+'</span></div>':''}</div>
+  <div class="timeline" id="timeline" role="log" aria-label="对话记录">${visibleMessages.map(item=>`<div class="msg ${item.who==='学生'?'student':''}"><small>${item.who==='学生'?'学生':'AI 助手'}</small>${esc(item.text)}${item.schoolConsult&&!state.hotlineNotice?schoolReply(item===visibleMessages.at(-1)?state.schoolMatches:null):matchedHelp(item)}</div>`).join('')}${state.pending?'<div class="msg" aria-live="off"><small>AI 助手</small><span id="streamReply">'+esc(state.streamText||'正在回复…')+'</span></div>':''}${ideas}</div>
   <div class="chat-bottom">
   ${summaryPrompt()}
   ${state.hotlineNotice?'<div class="notice" role="status"><p><strong>人工求助</strong><br>你可以尽快联系人工支持，或请身边可信任的人陪你。</p>'+button('人工求助方式','urgent')+button('收起提示','dismissNotice')+'</div>':''}
-  ${chatSuggestions()}
-  <form id="chatForm" class="composer${state.draft.trim()?' has-draft':''}"><textarea id="chat" rows="2" maxlength="600" aria-label="输入想说的话" aria-describedby="chatKeyboardHint${campusMode?' campusPrivacy':''}" ${campusMode?'autocomplete="off" spellcheck="false"':''} placeholder="${campusMode&&!modelReady?'如需紧急支持，请说明当前情况':'输入想说的话'}" required>${esc(state.draft)}</textarea>
+  ${compact?'':suggestions}
+  <form id="chatForm" class="composer${state.draft.trim()?' has-draft':''}"><textarea id="chat" rows="${compactChat()?1:2}" maxlength="600" aria-label="输入想说的话" aria-describedby="chatKeyboardHint" ${campusMode?'autocomplete="off" spellcheck="false"':''} placeholder="${campusMode&&!modelReady?'如需紧急支持，请说明当前情况':'输入想说的话'}" required>${esc(state.draft)}</textarea>
     <div class="composer-bar"><div class="chat-actions">${button(icon('plus')+'新对话','newChat')}${button('对话小结','summary')}${!state.suppressSuggestions&&helpMatches.has(state.messages.at(-1))?button('求助导航','campusHelp'):button('新手教程','tutorial')}</div>
       <button type="submit" class="primary composer-send" aria-label="${state.pending?'回复中…':'发送'}" title="${state.pending?'回复中…':'发送'}" ${state.pending?'disabled':''}>${state.pending?'回复中…':icon('up')}</button></div></form>
   ${state.error?`<p class="notice" role="alert">${esc(state.error)}</p>`:''}
-  ${campusMode?campusPrivacy():''}
   <div class="composer-meta"><small class="chat-caption">${current?esc(current.title)+' · ':''}${saveLabel}</small>${button(icon('heart')+'30 秒微打卡','checkin')}<small id="chatKeyboardHint">回车发送 · Shift + 回车换行</small></div></div></section>
   ${schoolConsultCard()}</div>
   </div>`;
@@ -2072,6 +2160,7 @@ const supportCards={
   mood:{title:'抑郁症状自评',screen:'assessment',questionnaire:'phq9'}
 };
 function navigation(){
+ if(state.screen==='home'&&compactChat())return '<button id="chatMenu" type="button" aria-label="打开侧边栏" aria-haspopup="dialog" data-action="chatMenu">'+icon('menu')+'</button>';
  const group=state.screen==='chatHistory'?state.historyFrom:['mine','privacyConsent','myRecords','checkin','recordEdit','memo','myAssess','myBookings','myActivities'].includes(state.screen)?'mine':['features','schoolDirectory','assessment','questionnaire','assessmentResult',...resourcePages].includes(state.screen)?'features':'home';
  return '<nav class="dock" aria-label="主导航">'+[['首页','home'],['功能','features'],['我的','mine']].map(([name,id])=>button(icon(id==='home'?'chat':id)+name,id,{active:id===group})).join('')+'</nav>';
 }
@@ -2213,7 +2302,7 @@ function helpCard(item,matched=false,open=false){
   const {id,topic,office,example,first,steps,opening,phone,email,contact,url,entry,source,extra}=item;
   return `<details class="help-topic" data-resource="${esc(id)}" ${open?'open':''}>
     <summary><span class="help-symbol">${icon(helpIcons[id])}</span>
-      <span><strong>${esc(matched?office:topic)}</strong><span class="help-note">${esc(matched?first:example)}</span></span>
+      <span><strong>${esc(matched?office:topic)}</strong><span class="help-note">${esc(matched?(compactChat()?topic+' · 联系方式与办理步骤':first):example)}</span></span>
     </summary>
     <div class="help-info">
       ${matched?'':'<p><b>'+esc(office)+'</b></p><p>'+esc(first)+'</p>'}
@@ -2234,7 +2323,7 @@ function matchedHelp(item){
   if(!ids||state.hotlineNotice||state.suppressSuggestions)return '';
   const cards=ids.map(id=>helpCatalog.find(row=>row.id===id)).filter(Boolean);
   if(!cards.length)return '';
-  return `<div class="help-label">校内求助渠道${button('全部渠道'+icon('arrow'),'campusHelp')}</div><div class="help-list">${cards.map(row=>helpCard(row,true,cards.length===1)).join('')}</div>`;
+  return `<div class="help-label">校内求助渠道${button('全部渠道'+icon('arrow'),'campusHelp')}</div><div class="help-list">${cards.map(row=>helpCard(row,true,!compactChat()&&cards.length===1)).join('')}</div>`;
 }
 function helpPage(){
   const selected=state.supportBack==='campusHelp'&&!state.suppressSuggestions?helpMatches.get(state.messages.at(-1))||[]:[];
@@ -3942,6 +4031,13 @@ document.addEventListener('click',event=>{
   const control=event.target.closest('[data-action]');
   if(!control)return;
   const {action,id}=control.dataset;
+  if(action==='chatMenu'){openChatDrawer();return;}
+  const drawer=control.closest?.('#chatDrawer');
+  if(drawer){
+    drawer.close();
+    if(action==='closeDrawer')return;
+    if(action==='drawerLogout'){document.getElementById('spaceExit')?.click();return;}
+  }
   if(campusMode&&['acceptConsent','reviewConsent','declineConsent','privacyConsent'].includes(action))return;
   if(!hasConsent&&!['acceptConsent','declineConsent','reviewConsent','urgent','close'].includes(action))return;
   if(guestMode&&action==='guestGrowth'&&!state.profileMasked){

@@ -54,7 +54,7 @@ async function exercise(browser,width,known){
   try{
     await page.goto(origin+'/space');
     await page.locator('#chat').waitFor();
-    await page.locator('[data-action=features]').click();
+    await require('./chat-controls.cjs')(page,'features');
     await page.locator('[data-action=schoolConsult]').click();
     await page.locator('#schoolFilterForm').waitFor();
     assert.equal(await page.locator('[data-action=viewProfile]').count(),3);
