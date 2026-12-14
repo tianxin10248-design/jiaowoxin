@@ -145,6 +145,19 @@ async function exercise(browser,origin,guest,guestOnly=false){
         delete session.accountOrigin;
         await open();
         assert.equal(await page.locator('#spaceGuest a').count(),0);
+        await page.setViewportSize({width:1360,height:880});
+        await page.waitForSelector('.history-rail');
+        assert.equal(await page.isVisible('#campusPrivacy'),false);
+        assert.equal(await page.locator('.history-rail .recent-chat').count(),0);
+        await send('桌面端对话测试');
+        await page.waitForSelector('.history-rail .recent-chat[aria-current=true]');
+        await page.click('.history-rail [data-action=newChat]');
+        await page.click('#confirmButton');
+        assert.doesNotMatch(await page.innerText('#timeline'),/桌面端对话测试/);
+        await page.click('.history-rail .recent-chat');
+        assert.match(await page.innerText('#timeline'),/桌面端对话测试/);
+        await page.setViewportSize({width:375,height:820});
+        await open();
         // A failed send is not evidence of a lost session. Never replay it automatically.
         await send(opening);
         await page.getByText('合成的对话回复',{exact:false}).first().waitFor();

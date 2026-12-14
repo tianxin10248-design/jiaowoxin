@@ -895,6 +895,28 @@ progress::-moz-progress-bar {background:var(--teal);border-radius:999px}
   .help-symbol {width:32px;height:32px}
   .help-launch small,.help-topic .help-note {font-size:.875rem}
 }
+.history-rail {display:none}
+@media(min-width:901px){
+  #app:has(>.history-rail) {display:grid;grid-template-columns:clamp(238px,20vw,294px) minmax(0,1fr);max-width:none;padding:0;align-items:start}
+  #app>.history-rail {display:flex;flex-direction:column;position:sticky;top:var(--header-height,64px);height:calc(100dvh - var(--header-height,64px));min-height:320px;gap:12px;background:var(--white);border-right:1px solid var(--line);padding:24px 16px 16px;overflow:auto}
+  #app>.history-rail+.home {width:100%;max-width:868px;padding:22px clamp(24px,3vw,44px) 16px;min-width:0}
+  #app>.history-rail+.home.has-consult {max-width:1180px}
+  .history-rail+.home .home-tools [data-action=chatHistory],.history-rail+.home .chat-actions [data-action=newChat],.history-rail+.home #campusPrivacy {display:none}
+  .history-rail>.primary {border-radius:14px;width:100%;justify-content:center;min-height:46px}
+  .history-rail>small {display:block;color:var(--muted);line-height:1.6;padding:0 8px;font-size:.8rem}
+  .history-rail h2 {font-size:.95rem;display:flex;align-items:center;gap:8px;margin:12px 8px 0}
+  .history-rail h2 .icon {color:var(--teal)}
+  .history-rail .history-scroll {flex:1;min-height:100px;overflow-y:auto;overscroll-behavior:contain}
+  .history-rail [data-action=chatHistory] {border:0;border-top:1px solid var(--line);border-radius:0;justify-content:space-between;color:var(--teal);padding:14px 8px;background:transparent}
+}
+@media(min-width:901px) and (max-width:1120px){
+  .history-rail+.home.has-consult .home-layout {grid-template-columns:minmax(0,1fr)}
+}
+.history-scroll .recent-chat {display:block;max-width:100%;width:100%;padding:12px;text-align:left;white-space:normal;border:0;background:transparent;border-radius:12px;color:var(--ink);margin-bottom:4px}
+.history-scroll .recent-chat[aria-current=true],.history-scroll .recent-chat:hover {background:var(--soft);color:var(--teal)}
+.recent-chat strong {display:block;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;font-size:.94rem;font-weight:500}
+.recent-chat small,.history-scroll .empty {font-size:.82rem;color:var(--muted);line-height:1.6}
+.history-scroll .empty {padding:12px 8px;margin:0}
 </style>
 
 <header class="site-header"><div class="bar"><div class="brand-lockup"><svg class="brand-mark" aria-hidden="true" viewBox="0 0 48 48"><rect width="48" height="48" rx="15" fill="#165e58"/><path d="M24 38C19 34 7 26 8 17C9 9 19 8 24 15C29 8 39 9 40 17C41 26 29 34 24 38Z" fill="#f7f7f5"/><path d="M9 23h9l3-5 5 11 3-6h10" stroke="#165e58" stroke-width="2.6" stroke-linejoin="round" fill="none"/></svg><div><div class="brand">交我心</div><small>上海交通大学心理健康教育与咨询中心</small></div></div>
@@ -1161,8 +1183,37 @@ function historyChoice(){
     (autoSaveChats?'checked':'')+'>自动保存新对话到本机</label>'+
     '<small>仅对这个标签页中新开的对话生效。保存后，完整聊天及后续回复会留在当前浏览器，共用设备请谨慎开启。</small></div>';
 }
+function orderedChats(){
+  return [...chatHistory.values()].sort((a,b)=>(guestMode ? Number(b.saved)-Number(a.saved) : 0)||b.updated-a.updated);
+}
+function recentChats(){
+  const entries=orderedChats();
+  return '<div class="history-scroll">'+(entries.length?entries.map(({id,title,messages,saved,updated})=>{
+    const matched=helpMatches.get(messages.at(-1));
+    const topic=matched&&helpCatalog.find(item=>item.id===matched[0])?.topic;
+    const automatic=/^\d{2}\/\d{2} .* 的对话/.test(title);
+    const display=automatic&&topic?topic+' · '+chatDate.format(updated):title;
+    return `<button type="button" class="recent-chat" data-action="openChat" data-id="${id}" aria-current="${state.chatId===id}">
+      <strong>${esc(display)}</strong><small>${messages.length/2} 轮 · ${saved?'已'+saveChatLabel:'临时对话'}</small>
+    </button>`;
+  }).join(''):'<p class="empty">完成第一轮对话后，就可以在这里回看了。</p>')+'</div>';
+}
+const wideChat=window.matchMedia?.('(min-width:901px)');
+wideChat?.addEventListener('change',()=>{
+  if(!hasConsent||state.screen!=='home'||!app.querySelector('.home'))return;
+  app.querySelector('.history-rail')?.remove();
+  if(wideChat.matches)app.insertAdjacentHTML('afterbegin',historyRail());
+});
+function historyRail(){
+  return `<aside class="history-rail" aria-label="历史对话">
+    ${button(icon('plus')+'新对话','newChat',{primary:true})}
+    <h2>${icon('history')}历史对话</h2>${recentChats()}
+    ${button('管理历史对话'+icon('arrow'),'chatHistory')}
+    <small>${guestMode?'游客记录仅在本页暂存，刷新或退出后清空。':'临时对话刷新后会清空。需要保留的对话可在管理页保存。'}</small>
+  </aside>`;
+}
 function historyPage(){
-  const entries=[...chatHistory.values()].sort((a,b)=>(guestMode ? Number(b.saved)-Number(a.saved) : 0)||b.updated-a.updated);
+  const entries=orderedChats();
   const note=guestMode?guestLifetime:campusMode?'点击名称回看对话。回看不会请求模型。临时对话在刷新、退出或会话失效后清除。':'点击名称继续聊天。临时对话会在刷新、关闭页面或撤回同意时消失。已保存的对话会持续更新，直至删除。';
   return historyChoice()+'<p class="footer">'+note+'</p>'+
     (state.historyError?'<p class="notice" role="status">'+esc(state.historyError)+'</p>':'')+
@@ -1255,7 +1306,10 @@ function render(focusId){
   if(state.careReturn!==state.screen)state.careReturn='';
   stopBreathing();
   document.querySelector('#relaxPlayer')?.pause?.();
-  app.innerHTML=!hasConsent?consentPage():state.screen==='home'?student():servicePage();
+  const previousTop=app.querySelector('.history-scroll')?.scrollTop||0;
+  app.innerHTML=!hasConsent?consentPage():state.screen==='home'?(wideChat?.matches?historyRail():'')+student():servicePage();
+  const rail=app.querySelector('.history-rail .history-scroll');
+  if(rail)rail.scrollTop=previousTop;
   if(!state.profileMasked&&state.coveredDraft){
     if(state.coveredDraft.element)app.querySelector('.service > .panel')?.replaceWith(state.coveredDraft.element);
     state.coveredDraft=null;
