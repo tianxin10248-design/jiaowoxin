@@ -175,8 +175,10 @@
     const signals=[lifetime.signal,options.signal,AbortSignal.timeout(
       ['/api/chat/stream','/api/assessment/explain','/api/review/generate','/api/guest-review/generate'].includes(url)?130000:15000
     )].filter(Boolean);
+    // WebKit sends Origin: null on same-origin POSTs under the page's no-referrer policy.
+    // Limit the override to this same-origin wrapper and never include the page path or query.
     const response=await fetch(endpoint.href,{...options,headers,credentials:'same-origin',cache:'no-store',
-      mode:'same-origin',redirect:'error',signal:AbortSignal.any(signals)});
+      mode:'same-origin',referrerPolicy:'origin',redirect:'error',signal:AbortSignal.any(signals)});
     if(ended)throw Error(closed);
     if((response.status===401||response.status===403)&&url==='/api/chat/stream'){
       // A rejected send alone does not establish that the session was revoked.
