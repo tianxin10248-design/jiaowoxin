@@ -47,7 +47,7 @@ async function exercise(browser,origin,guest,guestOnly=false){
   const session={independent:true,guest,guestOnly,preview:false,domain:'student',authenticated:true,core:true,
     model:true,modelAvailable:true,guides:true,reviewAvailable:true,view:'home',directoryAvailable:true,
     csrf:'example',binding:'session-one',now,idle:now+600,absolute:now+900,expires:now+600,revision:0};
-  let data={},first=true,redirect='/';
+  let data={},first=true,redirect='/',rejectChat=0;
   await context.route('**/*',route=>{
     const request=route.request(),url=new URL(request.url()),path=url.pathname;
     const json=value=>route.fulfill({json:value});
@@ -70,6 +70,10 @@ async function exercise(browser,origin,guest,guestOnly=false){
       posts.push([path,request.postDataJSON()]);
     }
     if(path==='/api/session')return json(session);
+    if(path==='/api/renew'){
+      session.idle=session.expires=now+600;
+      return json({ok:true});
+    }
     if(path==='/api/status')return json({configured:session.model,guides:true});
     if(['/api/school-consultation','/api/school-consultation/query'].includes(path)){
       if(!session.directoryAvailable)issues.push('directory request when disabled');
@@ -83,6 +87,11 @@ async function exercise(browser,origin,guest,guestOnly=false){
     if(path==='/api/guest-review/generate'&&guest)
       return json({mode:'remote',parts:[{kind:'observation',text:'合成的回顾',refs:[0]}]});
     if(path==='/api/chat/stream'){
+      if(rejectChat){
+        const status=rejectChat;
+        rejectChat=0;
+        return route.fulfill({status,json:{detail:'拒绝本次请求'}});
+      }
       const last=request.postDataJSON().turns.at(-1).text;
       const firstTurn=last===opening;
       const result={reply:firstTurn?'合成的对话回复':'合成的后续回复',tool:null,hotline:false,
@@ -136,6 +145,54 @@ async function exercise(browser,origin,guest,guestOnly=false){
         delete session.accountOrigin;
         await open();
         assert.equal(await page.locator('#spaceGuest a').count(),0);
+        // A failed send is not evidence of a lost session. Never replay it automatically.
+        await send(opening);
+        await page.getByText('合成的对话回复',{exact:false}).first().waitFor();
+        for(const status of [403,401]){
+          const before=posts.length;
+          rejectChat=status;
+          await send(followUp);
+          await page.locator('.chat-bottom [role=alert]').waitFor();
+          assert.equal(await page.inputValue('#chat'),followUp);
+          assert.match(await page.innerText('#timeline'),/合成的对话回复/);
+          assert.equal(posts.length,before+1);
+        }
+        await send(followUp);
+        await page.locator('#timeline').getByText('合成的后续回复',{exact:false}).waitFor();
+        session.idle=session.expires=now+120;
+        const before=posts.length;
+        await open();
+        await page.waitForSelector('#spaceClock button');
+        assert.equal(posts.length,before);
+        await send(opening);
+        await page.locator('#timeline').getByText('合成的对话回复',{exact:false}).waitFor();
+        assert.deepEqual(posts.slice(before).map(([path])=>path),['/api/renew','/api/chat/stream']);
+        assert.equal(await page.isVisible('#spaceClock'),false);
+        // The local idle timer may be stale after a different tab renewed.
+        const check=page.waitForResponse(origin+'/api/session');
+        await page.evaluate(()=>{const now=Date.now;Date.now=()=>now()+601000});
+        await check;
+        await page.waitForSelector('#chat');
+        assert.match(await page.innerText('#timeline'),/合成的对话回复/);
+        assert.equal(posts.length,before+2);
+        // No activity may postpone the hard deadline.
+        session.absolute=session.idle=session.expires=now+120;
+        await open();
+        assert.equal(await page.isVisible('#spaceClock button'),false);
+        await send(opening);
+        await page.locator('#timeline').getByText('合成的对话回复',{exact:false}).waitFor();
+        assert.deepEqual(posts.slice(before+2).map(([path])=>path),['/api/chat/stream']);
+        session.absolute=now+900;
+        session.idle=session.expires=now+600;
+        rejectChat=401;
+        session.authenticated=false;
+        await send(followUp);
+        await page.waitForSelector('#spaceCover button');
+        assert.equal(await page.textContent('#app'),'');
+        await page.click('#spaceCover a[href="/"]');
+        await page.waitForURL(origin+'/');
+        session.authenticated=true;
+        await open();
       }
     }
     await page.fill('#chat',opening);

@@ -70,7 +70,9 @@
   let session=null, campus=null, records=null, transient=null;
   let ended=false, ready=false, exiting=false, hidden=document.hidden;
   let revision=0, dirty=false, saving=false, deadline=0, nextCheck=0, checkId=0;
+  let renewal=null, expiryCheck=null, nextRenewal=0;
   const closed='当前会话或授权已失效，原页面已清空。请重新登录或确认授权。';
+  const expired='会话已到期，临时内容已清空。请重新登录。';
   const changed='记录已在其他页面更新。请重新核实以读取最新内容，本页未保存的修改不会覆盖它。';
   const offline='无法确认当前会话，已清空个人内容。恢复网络后请重新核实。人工求助仍可使用。';
   const saveFailed='未能确认保存结果，已停止继续写入。请重新核实账号里的记录，不会自动重发。';
@@ -90,7 +92,7 @@
   }
   function reveal(){
     if(ended||hidden||exiting||!ready||document.hidden)return;
-    if(Date.now()>=deadline)return stop(closed);
+    if(Date.now()>=deadline)return checkExpiry();
     cover.hidden=true;
     nav.hidden=false;
     exit.hidden=false;
@@ -110,6 +112,10 @@
   }
   function stop(message){
     if(ended)return;
+    if(session?.guest&&(message===closed||message===expired)){
+      message='游客体验已结束或授权已更改，本页临时内容已清空。请重新进入游客体验。';
+      cover.querySelector('a[href="/"]').textContent='重新进入游客体验';
+    }
     ended=true;
     ++checkId;
     shield(message,true);
@@ -149,7 +155,15 @@
 
   async function request(url,options={}){
     if(ended||exiting&&url!=='/auth/logout')throw Error(closed);
-    if(deadline&&Date.now()>=deadline){stop(closed);throw Error(closed);}
+    // Another tab may have extended this session. Check before trusting a stale timer.
+    if(url!=='/api/session'&&deadline&&Date.now()>=deadline){
+      await checkExpiry();
+      if(ended||Date.now()>=deadline)throw Error(closed);
+    }
+    if(url==='/api/chat/stream'&&session?.guest&&(renewal||canRenewGuest())){
+      await extendSession();
+      if(ended||exiting)throw Error(closed);
+    }
     const endpoint=new URL(url,location.origin);
     if(endpoint.origin!==location.origin||endpoint.username||endpoint.password)throw Error('不允许跨站请求。');
     const headers=new Headers(options.headers);
@@ -164,12 +178,13 @@
     const response=await fetch(endpoint.href,{...options,headers,credentials:'same-origin',cache:'no-store',
       mode:'same-origin',redirect:'error',signal:AbortSignal.any(signals)});
     if(ended)throw Error(closed);
-    if(response.status===403&&!session?.model&&url==='/api/chat/stream'){
-      // A local urgent check can reject an ordinary message when model consent is off.
-      // Preserve the student's draft only for a still-valid, unchanged account.
+    if((response.status===401||response.status===403)&&url==='/api/chat/stream'){
+      // A rejected send alone does not establish that the session was revoked.
+      // Recheck identity and consent under the cover. Never replay the message.
       await verify(true);
-      if(ended)throw Error(closed);
-    }else if(response.status===401||response.status===403){
+      if(ended||exiting)throw Error(closed);
+      if(session.model)throw Error('这条消息未能发送，草稿已保留。请再试一次。');
+    }else if((response.status===401||response.status===403)&&!(url==='/api/renew'&&session?.guest)){
       stop(closed);
       throw Error(closed);
     }
@@ -289,6 +304,7 @@
     }
     session=info;
     deadline=since+1000*(Math.min(info.absolute,info.idle,info.expires)-info.now);
+    if(deadline<=Date.now()){stop(expired);return false;}
     nextCheck=Date.now()+20000;
     tick();
     return !ended;
@@ -310,10 +326,16 @@
     }
   }
 
+  function checkExpiry(){
+    if(!session?.guest||!ready||exiting)return stop(expired);
+    if(!expiryCheck)expiryCheck=verify(true).finally(()=>{expiryCheck=null;});
+    return expiryCheck;
+  }
+
   function tick(){
     if(!session||ended||exiting)return;
     const left=Math.ceil((deadline-Date.now())/1000);
-    if(left<=0)return stop('会话已到期，临时内容已清空。请重新登录。');
+    if(left<=0)return checkExpiry();
     if(!hidden&&Date.now()>=nextCheck)void verify();
     // Renewal cannot postpone an absolute cutoff or an imminent eligibility cutoff.
     const warning=!session.independent&&session.warning;
@@ -331,14 +353,34 @@
     renew.hidden=!near||absolute;
   }
 
-  renew.onclick=async()=>{
-    if(ended||exiting||renew.hidden||renew.disabled)return;
+  function canRenewGuest(){
+    const left=(deadline-Date.now())/1000;
+    return session?.guest&&Date.now()>=nextRenewal&&left>0&&left<=300&&session.expires===session.idle&&
+      session.absolute-session.expires+left>300;
+  }
+  // Only real composition or sending counts as activity. Polling cannot keep a guest alive.
+  app.addEventListener('input',event=>{
+    if(event.isTrusted&&event.target.id==='chat'&&!hidden&&!exiting&&canRenewGuest())void extendSession();
+  });
+  function extendSession(){
+    if(!renewal)renewal=renewSession().finally(()=>{renewal=null;});
+    return renewal;
+  }
+  async function renewSession(){
     renew.disabled=true;
+    nextRenewal=Date.now()+30000;
     try{
       await json('/api/renew',{});
       await verify();
-    }catch{stop('未能确认续期，请重新核实登录状态。');}
+    }catch{
+      // A hard cutoff can move inside the five-minute window during the round trip.
+      if(session?.guest)await verify(true);
+      else stop('未能确认续期，请重新核实登录状态。');
+    }
     finally{renew.disabled=false;}
+  }
+  renew.onclick=()=>{
+    if(!ended&&!exiting&&!renew.hidden&&!renew.disabled)void extendSession();
   };
   exit.onclick=async event=>{
     event.stopPropagation();

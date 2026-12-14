@@ -43,6 +43,26 @@ class CampusGuestTests(TestCase):
         self.assertEqual(self.post("/api/consent", dict(core=True, model=False,
             version=state["version"], modelVersion=state["modelVersion"])).status_code, 200)
 
+    def test_guest_renewal_preserves_binding_and_has_a_hard_deadline(self):
+        now = self.store.now()
+        self.store.clock = lambda: now
+        self.enter()
+        initial = self.session()
+        now = initial["idle"] - 60
+        self.assertEqual(self.session()["idle"], initial["idle"])
+        while initial["absolute"] - now > 300:
+            self.assertEqual(self.post("/api/renew", {}).status_code, 200)
+            current = self.session()
+            self.assertEqual(current["binding"], initial["binding"])
+            self.assertEqual(current["absolute"], initial["absolute"])
+            self.assertFalse(current["model"])
+            self.assertGreater(current["expires"], now + 60)
+            now = current["expires"] - 60
+        self.assertEqual(self.post("/api/renew", {}).status_code, 403)
+        now = initial["absolute"]
+        self.assertFalse(self.session()["authenticated"])
+        self.assertEqual(self.post("/api/renew", {}).status_code, 401)
+
     def test_private_http_requires_explicit_guest_mode(self):
         with self.assertRaises(ValueError):
             member_app(ORIGIN, self.store)
