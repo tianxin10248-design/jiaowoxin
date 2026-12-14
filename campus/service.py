@@ -19,6 +19,7 @@ from urllib.parse import urlsplit
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, FileResponse
 
+import campus_resources
 from . import business, governance, records, review, review_api, sync
 from .store import Store, random_id
 from .oidc import OIDC
@@ -362,7 +363,8 @@ class Campus:
             with store.tx() as db:
                 ctx = self.current(db, request)
             ready = bool(ctx and self.allowed(ctx, True) and self.enabled())
-            return {"configured": ready, "offline": not ready, "hotline_url": business.hotline_url()}
+            return {"configured": ready, "offline": not ready, "hotline_url": business.hotline_url(),
+                    "resources": campus_resources.CATALOG}
 
         @app.get("/api/session")
         def session(request: Request):

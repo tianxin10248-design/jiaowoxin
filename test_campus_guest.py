@@ -63,6 +63,14 @@ class CampusGuestTests(TestCase):
         self.assertFalse(self.session()["authenticated"])
         self.assertEqual(self.post("/api/renew", {}).status_code, 401)
 
+    def test_resource_catalog_available_without_model_consent(self):
+        self.enter()
+        status = self.client.get("/api/status").json()
+        self.assertFalse(status["configured"])
+        self.assertEqual({row["id"] for row in status["resources"]},
+                         {"aid", "housing", "career", "study", "counseling", "rights"})
+        self.assertFalse(self.session()["model"])
+
     def test_private_http_requires_explicit_guest_mode(self):
         with self.assertRaises(ValueError):
             member_app(ORIGIN, self.store)
