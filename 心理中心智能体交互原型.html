@@ -901,8 +901,20 @@ progress::-moz-progress-bar {background:var(--teal);border-radius:999px}
   #app>.history-rail+.home {width:100%;max-width:868px;padding:22px clamp(24px,3vw,44px) 16px;min-width:0}
   #app>.history-rail+.home.has-consult {max-width:1180px}
   .history-rail+.home .home-tools [data-action=chatHistory],.history-rail+.home .chat-actions [data-action=newChat] {display:none}
-  .history-rail>.primary {border-radius:14px;width:100%;justify-content:center;min-height:46px}
-  .history-rail>small {display:block;color:var(--muted);line-height:1.6;padding:0 8px;font-size:.8rem}
+  .rail-actions {display:flex;align-items:center;gap:10px}
+  .rail-actions button {display:flex;align-items:center;justify-content:center;min-height:44px;padding:0}
+  .rail-actions .primary {flex:1;gap:5px}
+  .rail-toggle {width:44px;border-color:transparent;color:var(--teal)}
+  .rail-toggle .icon {width:22px;height:22px}
+  .rail-toggle[aria-expanded=false] .icon {transform:scaleX(-1)}
+  #historyPanel {display:flex;flex-direction:column;flex:1;min-height:210px;gap:12px}
+  #historyPanel>small {display:block;color:var(--muted);line-height:1.6;padding:0 8px;font-size:.8rem}
+  #app:has(>.history-rail #historyPanel[hidden]) {grid-template-columns:68px minmax(0,1fr)}
+  #app>.history-rail:has(#historyPanel[hidden]) {padding-inline:10px}
+  .history-rail:has(#historyPanel[hidden]) .rail-actions {flex-direction:column}
+  .history-rail:has(#historyPanel[hidden]) .primary {width:44px}
+  .history-rail:has(#historyPanel[hidden]) .primary span {display:none}
+  #app>.history-rail:has(#historyPanel[hidden])+.home:not(.has-consult) {max-width:980px}
   .history-rail h2 {font-size:.95rem;display:flex;align-items:center;gap:8px;margin:12px 8px 0}
   .history-rail h2 .icon {color:var(--teal)}
   .history-rail .history-scroll {flex:1;min-height:100px;overflow-y:auto;overscroll-behavior:contain}
@@ -1293,13 +1305,32 @@ function openChatDrawer(){
   drawer.addEventListener('click',event=>{if(event.target===drawer)drawer.close()});
   drawer.showModal();
 }
+let historyCollapsed=false;
+const railToggleLabel=()=>historyCollapsed?'展开历史对话':'收起历史对话';
 function historyRail(){
   return `<aside class="history-rail" aria-label="历史对话">
-    ${button(icon('plus')+'新对话','newChat',{primary:true})}
-    <h2>${icon('history')}历史对话</h2>${recentChats()}
-    ${button('管理历史对话'+icon('arrow'),'chatHistory')}
-    <small>${guestMode?'游客记录仅在本页暂存，刷新或退出后清空。':'临时对话刷新后会清空。需要保留的对话可在管理页保存。'}</small>
+    <div class="rail-actions">
+      <button type="button" class="rail-toggle" data-action="toggleHistoryRail" aria-controls="historyPanel" aria-expanded="${!historyCollapsed}" aria-label="${railToggleLabel()}" title="${railToggleLabel()}">${icon('sidebar')}</button>
+      <button type="button" class="primary" data-action="newChat" aria-label="新对话" title="新对话">${icon('plus')}<span>新对话</span></button>
+    </div>
+    <div id="historyPanel" ${historyCollapsed?'hidden':''}>
+      <h2>${icon('history')}历史对话</h2>${recentChats()}
+      ${button('管理历史对话'+icon('arrow'),'chatHistory')}
+      <small>${guestMode?'游客记录仅在本页暂存，刷新或退出后清空。':'临时对话刷新后会清空。需要保留的对话可在管理页保存。'}</small>
+    </div>
   </aside>`;
+}
+function toggleHistoryRail(control){
+  const panel=document.getElementById('historyPanel');
+  const timeline=document.getElementById('timeline');
+  const atEnd=timeline.scrollHeight-timeline.clientHeight-timeline.scrollTop<36;
+  historyCollapsed=!historyCollapsed;
+  panel.hidden=historyCollapsed;
+  control.setAttribute('aria-expanded',String(!historyCollapsed));
+  control.title=railToggleLabel();
+  control.setAttribute('aria-label',control.title);
+  fitInput(document.getElementById('chat'));
+  if(atEnd)timeline.scrollTop=timeline.scrollHeight;
 }
 function historyPage(){
   const entries=orderedChats();
@@ -1328,6 +1359,7 @@ const activitySavedHint=guestMode?'仅在本页暂存，不会向学校提交。
 const status=record=>({booked:'时段已保存',waiting:'候补已保存',pending:'仅本页保存',accepted:'已接单',done:'已处理',cancelled:'已取消'})[record.status];
 const paths={
   menu:'M3 5h18M3 12h13M3 19h18',
+  sidebar:'M5 3.5h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2ZM9 4v16M16.5 9l-3 3 3 3',
   compass:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM16.5 7.5l-3 6-6 3 3-6Z',
   eye:'M2 12Q12 -3 22 12Q12 27 2 12Z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
   eyeOff:'M3 3l18 18 M6.5 6.5Q4 8 2 12q6 9 14 6 M10 5q7-1 12 7l-3 4 M10 10a3 3 0 0 0 4 4',
@@ -4033,6 +4065,7 @@ document.addEventListener('click',event=>{
   if(!control)return;
   const {action,id}=control.dataset;
   if(action==='chatMenu'){openChatDrawer();return;}
+  if(action==='toggleHistoryRail'){toggleHistoryRail(control);return;}
   const drawer=control.closest?.('#chatDrawer');
   if(drawer){
     drawer.close();
