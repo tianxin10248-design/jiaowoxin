@@ -7,6 +7,7 @@ import sys
 from urllib.parse import urlsplit
 
 from model_settings import DEFAULT_BASE_URL, DEFAULT_MODEL, FLASH_BASE_URL, FLASH_MODEL, load_model_config
+from model_settings import MINIMAX_BASE_URL, MINIMAX_MODEL
 from campus.origins import campus_address, canonical_origin
 
 ROOT = Path(__file__).resolve().parent
@@ -49,6 +50,11 @@ def configure_model(live, *, development):
         if not key or not key.isascii() or any(not 33 <= ord(c) <= 126 for c in key):
             raise ValueError("请为 DeepSeek 官方服务单独配置 DEEPSEEK_API_KEY。")
         config = dict(base_url=FLASH_BASE_URL, model=FLASH_MODEL, key=key)
+    elif provider == "minimax":
+        key = os.environ.get("MINIMAX_API_KEY", "").strip()
+        if not key or not key.isascii() or any(not 33 <= ord(c) <= 126 for c in key):
+            raise ValueError("请为 MiniMax 国内官方服务单独配置 MINIMAX_API_KEY。")
+        config = dict(base_url=MINIMAX_BASE_URL, model=MINIMAX_MODEL, key=key)
     elif provider == "school":
         if not development and not os.environ.get("LLM_API_KEY", "").strip():
             raise ValueError("云端须通过服务端环境注入 LLM_API_KEY。")

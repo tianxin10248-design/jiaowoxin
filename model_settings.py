@@ -9,7 +9,27 @@ DEFAULT_MODEL = "deepseek-chat"
 FLASH_BASE_URL = "https://api.deepseek.com"
 FLASH_MODEL = "deepseek-flash"
 FLASH_RECIPIENT = "DeepSeek 官方服务（Flash）"
+MINIMAX_BASE_URL = "https://api.minimax.cn/v1"
+MINIMAX_MODEL = "MiniMax-M4"
 PRIVATE_CONFIG = Path(__file__).with_name("交我心数据") / "model_config.json"
+
+
+def model_disclosure(base_url):
+    """Return the display name and consent version for the pinned recipient."""
+    if base_url == MINIMAX_BASE_URL:
+        return "MiniMax 国内官方服务（MiniMax-M4）", "MiniMax-M4 国内版 1.0"
+    if base_url == FLASH_BASE_URL:
+        return FLASH_RECIPIENT, "DeepSeek Flash 1.0"
+    return "交大「致远一号」", "校内模型服务 1.0"
+
+
+def completion_options(base_url, payload):
+    if base_url == MINIMAX_BASE_URL:
+        # M4 fixes temperature and always reasons. Keep reasoning separate from the JSON reply.
+        payload.pop("temperature", None)
+        payload["reasoning_effort"] = "low"
+    elif urlsplit(base_url).hostname == "api.deepseek.com":
+        payload["thinking"] = {"type": "disabled"}
 
 
 def allowed_endpoint(value, environ=None):

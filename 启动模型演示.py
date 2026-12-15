@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 
 from jiaowoxin_workflow import OPENJIUWEN_AVAILABLE, BookingWorkflowError, run_support_workflow
-from model_settings import allowed_endpoint, load_model_config
+from model_settings import allowed_endpoint, completion_options, load_model_config
 from psychology_knowledge import model_context as psychology_context
 from school_consultation import query as query_consultation, model_context as consultation_context
 import campus_resources
@@ -492,8 +492,7 @@ def request_completion(config, payload, emit=None, timeout=MODEL_TIMEOUT):
         raise ValueError("未确认的模型接收方")
     if emit:
         payload["stream"] = True
-    if urlsplit(config["base_url"]).hostname == "api.deepseek.com":
-        payload["thinking"] = {"type": "disabled"}
+    completion_options(config["base_url"], payload)
     headers = {"Content-Type": "application/json"}
     if config["key"]:
         headers["Authorization"] = f"Bearer {config['key']}"

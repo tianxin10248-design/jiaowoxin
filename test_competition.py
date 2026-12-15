@@ -9,6 +9,7 @@ from unittest.mock import Mock, patch
 
 from fastapi import HTTPException
 import start_competition as launch
+from model_settings import model_disclosure, completion_options
 from campus import business
 from campus.service import Campus, Settings, canonical_origin, member_app, validate_origin
 from campus.store import Store
@@ -20,6 +21,36 @@ from test_campus_review import choose, piece
 
 
 class CompetitionBoot(TestCase):
+    def test_minimax_m4_independent_key_endpoint_consent_and_stream(self):
+        env = dict(JWX_MODEL_PROVIDER="minimax", LLM_API_KEY="old-school-key",
+                   DEEPSEEK_API_KEY="old-flash-key", LLM_BASE_URL=launch.FLASH_BASE_URL)
+        with patch.dict(os.environ, env, clear=True):
+            for bad in ("", "foo bar", "foo\nbar"):
+                os.environ["MINIMAX_API_KEY"] = bad
+                with self.assertRaises(ValueError):
+                    launch.configure_model(True, development=False)
+                self.assertEqual(os.environ["JWX_CAMPUS_MODEL"], "0")
+            os.environ["MINIMAX_API_KEY"] = "m4-test"
+            launch.configure_model(True, development=False)
+            base = os.environ["LLM_BASE_URL"]
+            self.assertEqual(base, "https://api.minimax.cn/v1")
+            self.assertEqual(os.environ["LLM_ALLOWED_BASE_URL"], base)
+            self.assertEqual(os.environ["LLM_MODEL"], "MiniMax-M4")
+            self.assertEqual(os.environ["LLM_API_KEY"], "m4-test")
+            recipient, version = model_disclosure(base)
+            self.assertIn("MiniMax-M4", recipient)
+            for other in (launch.DEFAULT_BASE_URL, launch.FLASH_BASE_URL):
+                self.assertNotEqual(version, model_disclosure(other)[1])
+            payload = {"temperature": 0.2, "stream": True}
+            completion_options(base, payload)
+            self.assertEqual(payload, {"stream": True, "reasoning_effort": "low"})
+            received = []
+            lines = [b"data: " + json.dumps({"choices": [{"delta": d}]}).encode()
+                     for d in ({"reasoning_content": "private"}, {"content": '{"reply":"ok"}'})]
+            result = business.model.model_stream(lines, received.append)
+            self.assertEqual(json.loads(result)["reply"], "ok")
+            self.assertEqual(received, [{"type": "delta", "text": "ok"}])
+
     def test_flash_uses_separate_credentials_and_pinned_route(self):
         env = dict(JWX_MODEL_PROVIDER="deepseek", LLM_API_KEY="school-test",
                    LLM_BASE_URL=launch.DEFAULT_BASE_URL, LLM_ALLOWED_BASE_URL=launch.DEFAULT_BASE_URL)

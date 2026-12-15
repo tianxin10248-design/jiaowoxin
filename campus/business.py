@@ -9,13 +9,13 @@ import re
 import threading
 import time
 import unicodedata
-from urllib.parse import urlsplit
 
 import httpx
 from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
 import school_consultation as school
+from model_settings import completion_options
 import 启动模型演示 as model
 
 PRIVATE_ERROR = "隐私检查暂不可用，草稿已保留，请稍后重试"
@@ -252,8 +252,7 @@ async def _receive(config, payload, lines, guard, stream):
         raise ValueError()
     if stream:
         payload["stream"] = True
-    if urlsplit(config["base_url"]).hostname == "api.deepseek.com":
-        payload["thinking"] = {"type": "disabled"}
+    completion_options(config["base_url"], payload)
     headers = {"Authorization": "Bearer " + config["key"]}
     async with httpx.AsyncClient(follow_redirects=False, trust_env=False, timeout=model.MODEL_TIMEOUT) as client:
         if not _valid(guard):
