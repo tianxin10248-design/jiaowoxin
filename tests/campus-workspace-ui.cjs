@@ -16,8 +16,10 @@ const now=Math.floor(Date.now()/1000);
 // Fixed or overlaid buttons can cover one another without causing any document overflow.
 async function checkNavigation(page,width){
   await page.setViewportSize({width,height:820});
+  await page.waitForSelector(width<=900?'#chatMenu':'.history-rail');
   const layout=await page.evaluate(()=>{
-    const boxes=Array.from(document.querySelectorAll('.brand-lockup,.dock button,#spaceHelp,#spaceExit'),el=>{
+    const controls=document.querySelector('#chatMenu')?'.brand-lockup,#chatMenu,#spaceHelp':'.brand-lockup,.dock button,#spaceHelp,#spaceExit';
+    const boxes=Array.from(document.querySelectorAll(controls),el=>{
       const {left,right,top,bottom}=el.getBoundingClientRect();
       const hit=document.elementFromPoint((left+right)/2,(top+bottom)/2);
       return {left,right,top,bottom,reachable:el.contains(hit)};
@@ -25,7 +27,7 @@ async function checkNavigation(page,width){
     return {boxes,overflow:document.documentElement.scrollWidth-innerWidth};
   });
   assert.equal(layout.overflow,0,'page overflow at '+width);
-  assert.equal(layout.boxes.length,6);
+  assert.equal(layout.boxes.length,width<=900?3:6);
   for(const [index,box] of layout.boxes.entries()){
     assert.ok(box.reachable,'covered control '+index+' at '+width);
     for(const other of layout.boxes.slice(index+1)){
@@ -35,18 +37,17 @@ async function checkNavigation(page,width){
   }
   if(width<760){
     const composer=await page.locator('#chatForm').boundingBox();
-    assert.ok(composer.y+composer.height<=layout.boxes[1].top,'composer behind bottom tabs at '+width);
+    assert.ok(composer.y+composer.height<=820,'composer below viewport at '+width);
     const longChat=await page.locator('#timeline').evaluate(log=>{
       const filler=document.createElement('div');
       filler.textContent='多轮对话的内容。'.repeat(500);
       log.append(filler);
       const scrollable=log.scrollHeight>log.clientHeight;
       const bottom=document.querySelector('#chatForm').getBoundingClientRect().bottom;
-      const tabs=document.querySelector('#navSlot').getBoundingClientRect().top;
       filler.remove();
-      return {scrollable,bottom,tabs};
+      return {scrollable,bottom};
     });
-    assert.ok(longChat.scrollable&&longChat.bottom<=longChat.tabs,'long chat pushes composer under tabs at '+width);
+    assert.ok(longChat.scrollable&&longChat.bottom<=820,'long chat pushes composer out of view at '+width);
   }
 }
 
@@ -103,7 +104,7 @@ async function exercise(browser,width) {
     if(url.pathname==='/auth/logout')return route.fulfill({json:{redirect:'https://login.invalid/transfer'}});
     errors.push(url.pathname);return route.abort();
   });
-  const click=action=>page.locator('[data-action="'+action+'"]:visible').first().click();
+  const click=action=>require('./chat-controls.cjs')(page,action);
   const open=async()=>{
     await page.goto(origin+'/space');
     await page.locator('#app:not([hidden])').waitFor();
@@ -138,8 +139,8 @@ async function exercise(browser,width) {
     await click('features');
     assert.ok(await page.locator('.feature-primary').isVisible());
     await click('home');
-    await page.click('#consultToggle');
-    assert.ok(await page.locator('#schoolConsult').isVisible());
+    await page.click(width>900?'#consultToggle':'#chatMenu');
+    assert.ok(await page.locator(width>900?'#schoolConsult':'#chatDrawer [data-action=schoolConsult]').isVisible());
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('#schoolConsult').isVisible(),false);
     await page.fill('#chat','合成的原稿');
@@ -205,7 +206,8 @@ async function exercise(browser,width) {
     await page.clock.fastForward(271000);
     await verifyCleared();
     await open();
-    await page.click('#spaceExit');
+    if(width>900)await page.click('#spaceExit');
+    else await click('drawerLogout');
     await page.waitForURL('https://login.invalid/transfer');
     assert.deepEqual(posts.at(-1),['/auth/logout',{}]);
     assert.deepEqual(errors,[]);

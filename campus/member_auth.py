@@ -79,6 +79,10 @@ def install(app, service):
     store = service.store
     if not service.independent or store.issuer != "urn:jwx:members" or store.preview:
         raise ValueError("请为独立账号使用专用数据库。")
+    if service.guest_only:
+        with store.tx() as db:
+            if db.execute("SELECT 1 FROM accounts WHERE subject NOT GLOB 'guest:*' LIMIT 1").fetchone():
+                raise ValueError("游客入口须使用独立数据目录，不能连接已有个人账号库。")
     _schema(store)
 
     def checked(db, req, action):
@@ -126,6 +130,7 @@ def install(app, service):
     @app.post("/auth/close")
     async def authenticate(request: Request):
         action = request.url.path.rsplit("/", 1)[1]
+        require(not service.guest_only or action == "guest", 403, "本入口仅提供游客体验，不开放账号登录或注册。")
         data = await body(request)
         fields = {"guest": set(), "close": {"password"}}.get(action, {"username", "password"})
         require(set(data) == fields, 400, BAD)

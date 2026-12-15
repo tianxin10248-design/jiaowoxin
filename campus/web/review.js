@@ -149,12 +149,13 @@ function createGrowthReview({app,campus,esc,icon,modal,localDay,profileTime,summ
     const m=view.manifest,index=records(),example=m.mode==='example';
     return `<p class="gr-hint">${m.start} 至 ${m.end}</p>
       <p><b>${example?'演示方式':'模型接收方'}</b>　${esc(m.recipient)}</p>
+      ${campus.guest?'<p class="gr-hint">仅发送下方所选文字。统计和测评结果留在本页。请勿填写真实隐私信息。</p>':''}
       <h3>${example?'本次示例材料':'本次将发送的全部个人内容'}</h3>
       ${m.materials.map(item=>`<div class="gr-material"><small>${esc(item.label)} · ${esc(item.ref)}</small>
         <div class="gr-text">${esc(item.text??statsText(item))}</div></div>`).join('')}
-      ${m.localParts.filter(p=>p.kind==='assessment').map(p=>`<div class="gr-material">${compare(p,index)}</div>`).join('')}
+      ${campus.guest?'':m.localParts.filter(p=>p.kind==='assessment').map(p=>`<div class="gr-material">${compare(p,index)}</div>`).join('')}
       <p class="gr-hint">${m.suggest?'已选择提供一个可选建议。':''}${example?'正式使用时请核对脱敏结果，确认后才会发送。':privacy}</p>
-      <div class="row gr-bottom">${btn('back','返回修改')}${btn('generate','确认并生成','','primary')}</div>`;
+      <div class="row gr-bottom">${btn('back','返回修改')}${campus.guest?btn('local','只在本页整理'):''}${btn('generate',campus.guest?'确认发送并生成':'确认并生成','','primary')}</div>`;
   }
 
   function selectedQuote(ref,index){
@@ -210,19 +211,19 @@ function createGrowthReview({app,campus,esc,icon,modal,localDay,profileTime,summ
     const notice=draft.mode==='fallback'?'本次未能得到可核对的归纳，已保留统计或你选中的原文。没有自动重试。':
       draft.mode==='example'?'本机示例，使用固定示例归纳，不连接远程模型。':
       draft.mode==='remote'?'归纳可能有遗漏，请展开依据核对，按你的感受修改。':
-      draft.parts.some(p=>p.kind==='quote')?'仅整理原文，远程回顾未开启。':'本次没有调用模型。';
+      draft.parts.some(p=>p.kind==='quote')?'本次只整理所选原文，没有调用模型。':'本次没有调用模型。';
     return `<p class="gr-hint">${draft.start} 至 ${draft.end}　${view.saved?'已保存 · '+profileTime(draft.savedAt):'草稿 · 尚未保存'}</p>
       <p class="gr-hint">${notice}</p>
       ${parts||'<p>已删去所有段落，你可以重新选择材料。</p>'}
       ${Object.values(view.edits).includes(null)?btn('undo','恢复删去的段落','','gr-link'):''}
       <p class="gr-hint">选一段聊聊只会填入新对话的输入框。${view.saved?'':'离开前请保存想保留的回顾。'}</p>
       <div class="row gr-bottom">${view.saved?btn('delete','删除回顾',draft.uid)+btn('close','返回档案'):
-        view.editing==null?btn('back','重新选择')+(parts?btn('save','保存回顾','','primary'):''):''}</div>`;
+        view.editing==null?btn('back','重新选择')+(parts?btn('save',campus.guest?'暂存回顾':'保存回顾','','primary'):''):''}</div>`;
   }
   function history(){
     const saved=campus.reviews;
     if(!saved.length)return '';
-    return `<details class="gr-history" ${view.history?'open':''}><summary>已保存的回顾 · ${saved.length}</summary>
+    return `<details class="gr-history" ${view.history?'open':''}><summary>${campus.guest?'本页暂存的回顾':'已保存的回顾'} · ${saved.length}</summary>
       ${saved.map(r=>`<div class="gr-past row between"><div><b>${r.start} 至 ${r.end}</b>
         <small>${r.invalid?'来源已更改或删除，回顾已隐藏':modes[r.mode]+' · '+profileTime(r.savedAt)+' 保存'}</small></div>
         <div class="row">${r.invalid?btn('open','重新生成',r.uid):btn('read','查看回顾',r.uid)}
@@ -271,13 +272,70 @@ function createGrowthReview({app,campus,esc,icon,modal,localDay,profileTime,summ
     back(remote?'已停止生成，选择已保留。已发出的材料无法撤回。':'已取消，选择已保留。');
   }
 
+  // Guest reviews use references to in-memory records. Only confirmed text
+  // excerpts enter the network adapter, never the profile or assessment results.
+  function guestDraft(pick){
+    const index=records(),parts=[];
+    const checks=choices().checks;
+    if(pick.stats&&checks.length){
+      const counts=values=>{
+        const result=Object.create(null);
+        for(const key of values)result[key]=(result[key]||0)+1;
+        return result;
+      };
+      const stats={count:checks.length,days:new Set(checks.map(r=>localDay(r.savedAt))).size,
+        moods:counts(checks.map(r=>moodOptions[r.mood])),tags:counts(checks.flatMap(r=>r.tags))};
+      parts.push({kind:'stats',stats,refs:[{kind:'stats',uids:checks.map(r=>r.uid)}]});
+    }
+    const groups=new Map();
+    for(const uid of [...pick.assessments].sort((a,b)=>index.get(a).savedAt-index.get(b).savedAt)){
+      const scale=index.get(uid).id;
+      if(!groups.has(scale))groups.set(scale,[]);
+      groups.get(scale).push(uid);
+    }
+    for(const uids of groups.values())parts.push({kind:'assessment',refs:[{kind:'assessment',uids}]});
+    const materials=pick.pieces.map(({kind,uid,field,keep},i)=>{
+      const source=index.get(uid)[field];
+      const ref={kind,field,uids:[uid],keep:keep||[[0,Array.from(source).length]]};
+      parts.push({kind:'quote',refs:[ref]});
+      return {kind,ref:String(i+1),label:titles[kind],text:selectedQuote(ref,index)};
+    });
+    if(materials.reduce((n,item)=>n+Array.from(item.text).length,0)>8000)
+      throw Error('所选文字超过 8000 字，请减少一些内容。');
+    const draft={...range(),mode:'local',parts};
+    if(!campus.reviewAvailable||!materials.length)return {draft};
+    return {...range(),ticket:'in-page',recipient:campus.modelRecipient||'交大「致远一号」',mode:'remote',
+      materials,localParts:parts,suggest:pick.suggest};
+  }
+  async function guestRequest(operation,body,signal){
+    if(operation==='preview')return guestDraft(body.selection);
+    const selected=view.manifest;
+    if(!selected||operation!=='generate')throw Error('请重新选择材料。');
+    const result=await campus.reviewRequest('generate',{confirmed:true,suggest:selected.suggest,
+      pieces:selected.materials.map(({kind,text})=>({kind,text}))},signal);
+    const quotes=selected.localParts.filter(p=>p.kind==='quote');
+    const generated=result.parts.map(p=>({...p,refs:p.refs.map(i=>quotes[i].refs[0])}));
+    return {draft:{mode:result.mode,start:selected.start,end:selected.end,parts:[...selected.localParts,...generated]}};
+  }
+  function sourcesChanged(decoded,clear){
+    if(clear){campus.reviews=[];return;}
+    const before=records(),after=new Map([...decoded.checkins,...decoded.archive,...decoded.assessmentHistory]
+      .map(item=>[item.uid,item]));
+    campus.reviews=campus.reviews.map(r=>{
+      if(r.invalid)return r;
+      const changed=r.parts.some(p=>p.refs.some(ref=>ref.uids.some(uid=>
+        JSON.stringify(before.get(uid))!==JSON.stringify(after.get(uid)))));
+      return changed?{uid:r.uid,start:r.start,end:r.end,invalid:true}:r;
+    });
+  }
+
   async function request(operation,body){
     if(view.busy)return;
     const controller=view.busy=new AbortController();
     view.message='';
     draw();
     try{
-      const data=await campus.reviewRequest(operation,body,controller.signal);
+      const data=await (campus.guest?guestRequest:campus.reviewRequest)(operation,body,controller.signal);
       if(controller.signal.aborted||controller!==view.busy||!visible())return;
       view.busy=null;
       if(data.ticket){
@@ -297,6 +355,14 @@ function createGrowthReview({app,campus,esc,icon,modal,localDay,profileTime,summ
   }
   async function save(){
     if(view.saved||view.busy||view.editing!=null)return;
+    if(campus.guest){
+      const uid=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+      const parts=view.draft.parts.flatMap((part,i)=>view.edits[i]===null?[]:
+        [Object.hasOwn(view.edits,i)?{...part,text:view.edits[i],edited:true}:part]);
+      if(!parts.length)return;
+      campus.reviews.unshift({...view.draft,uid,parts,savedAt:Date.now()});
+      return read(uid,'回顾已暂存到本页。刷新、离开或退出后清空。');
+    }
     const body={draft:view.draft,proof:view.proof,changes:view.edits};
     const data=await campus.reviewRequest('save',body);
     if(!visible())return;
@@ -311,7 +377,8 @@ function createGrowthReview({app,campus,esc,icon,modal,localDay,profileTime,summ
   }
   function remove(uid){
     modal('删除这份回顾','<p>删除后无法恢复。原打卡、小结和测评记录都会保留。</p>','确认删除',async()=>{
-      await campus.reviewRequest('delete',{uid});
+      if(campus.guest)campus.reviews=campus.reviews.filter(item=>item.uid!==uid);
+      else await campus.reviewRequest('delete',{uid});
       reset();
       view.message='回顾已删除。';
       view.history=true;
@@ -350,6 +417,12 @@ function createGrowthReview({app,campus,esc,icon,modal,localDay,profileTime,summ
       case 'preview':case 'stats':
         view.selection=selection(action==='stats');
         return request('preview',{selection:view.selection});
+      case 'local':
+        if(!campus.guest||view.step!=='preview'||!view.manifest)return;
+        view.draft={mode:'local',start:view.manifest.start,end:view.manifest.end,parts:view.manifest.localParts};
+        view.step='draft';
+        view.manifest=null;
+        return draw();
       case 'generate':
         if(view.step!=='preview'||!view.manifest)return;
         return request('generate',{ticket:view.manifest.ticket,selection:view.selection});
@@ -420,5 +493,5 @@ function createGrowthReview({app,campus,esc,icon,modal,localDay,profileTime,summ
     announce('');
   });
   campus.refreshReviews=()=>draw(false);
-  return {entry,reset,conceal};
+  return {entry,reset,conceal,sourcesChanged};
 }

@@ -14,7 +14,7 @@ const origin = 'http://127.0.0.1:' + port;
 const note = '今天在图书馆复习完了课程，准备给自己放个假';
 const moment = '在湖边看见了小鸭子';
 const synthetic = 'Only-a-test-password-499';
-const click = (page,action) => page.locator('[data-action="'+action+'"]:visible').first().click();
+const click = require('./chat-controls.cjs');
 
 async function run(){
   const dir = await mkdtemp(join(tmpdir(),'jwx-integration-'));
@@ -66,7 +66,7 @@ async function run(){
     await page.waitForURL(origin+'/space');
     await page.locator('#chat').waitFor();
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
-    assert.equal(await page.isVisible('#spaceGuest'),mode==='guest');
+    assert.equal(await page.isVisible('#spaceGuest'),mode==='guest'&&width>900);
     return page;
   }
   async function ask(page){
@@ -93,9 +93,9 @@ async function run(){
     const guest=await open(375,'guest');
     if(live) await ask(guest);
     await click(guest,'checkin');
-    await guest.locator('#dialog[open] .guest-actions').waitFor();
-    await click(guest,'close');
-    await guest.click('#spaceExit');await guest.waitForURL(origin+'/');
+    await guest.locator('#checkinForm').waitFor();
+    await click(guest,'home');
+    await click(guest,'drawerLogout');await guest.waitForURL(origin+'/');
     await guest.context().close();
 
     const a=await open(1360,'register','First_A');

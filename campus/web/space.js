@@ -70,13 +70,16 @@
   let session=null, campus=null, records=null, transient=null;
   let ended=false, ready=false, exiting=false, hidden=document.hidden;
   let revision=0, dirty=false, saving=false, deadline=0, nextCheck=0, checkId=0;
+  let renewal=null, expiryCheck=null, nextRenewal=0;
   const closed='当前会话或授权已失效，原页面已清空。请重新登录或确认授权。';
+  const expired='会话已到期，临时内容已清空。请重新登录。';
   const changed='记录已在其他页面更新。请重新核实以读取最新内容，本页未保存的修改不会覆盖它。';
   const offline='无法确认当前会话，已清空个人内容。恢复网络后请重新核实。人工求助仍可使用。';
   const saveFailed='未能确认保存结果，已停止继续写入。请重新核实账号里的记录，不会自动重发。';
   const timer=setInterval(tick,1000);
 
   function shield(message,finished=false){
+    document.querySelector('#chatDrawer[open]')?.close();
     app.hidden=true;
     app.inert=true;
     if(document.querySelector('#dialog')?.open)document.querySelector('#dialog').close();
@@ -90,17 +93,30 @@
   }
   function reveal(){
     if(ended||hidden||exiting||!ready||document.hidden)return;
-    if(Date.now()>=deadline)return stop(closed);
+    if(Date.now()>=deadline)return checkExpiry();
     cover.hidden=true;
     nav.hidden=false;
     exit.hidden=false;
     guestLabel.hidden=!session.guest;
+    if(session.guestOnly){
+      guestLabel.textContent='校内游客试用';
+      if(session.accountOrigin){
+        const link=document.createElement('a');
+        link.href='/account';
+        link.textContent='账号入口';
+        guestLabel.replaceChildren(link);
+      }
+    }
     status.hidden=false;
     app.hidden=false;
     setBusy(saving);
   }
   function stop(message){
     if(ended)return;
+    if(session?.guest&&(message===closed||message===expired)){
+      message='游客体验已结束或授权已更改，本页临时内容已清空。请重新进入游客体验。';
+      cover.querySelector('a[href="/"]').textContent='重新进入游客体验';
+    }
     ended=true;
     ++checkId;
     shield(message,true);
@@ -140,7 +156,15 @@
 
   async function request(url,options={}){
     if(ended||exiting&&url!=='/auth/logout')throw Error(closed);
-    if(deadline&&Date.now()>=deadline){stop(closed);throw Error(closed);}
+    // Another tab may have extended this session. Check before trusting a stale timer.
+    if(url!=='/api/session'&&deadline&&Date.now()>=deadline){
+      await checkExpiry();
+      if(ended||Date.now()>=deadline)throw Error(closed);
+    }
+    if(url==='/api/chat/stream'&&session?.guest&&(renewal||canRenewGuest())){
+      await extendSession();
+      if(ended||exiting)throw Error(closed);
+    }
     const endpoint=new URL(url,location.origin);
     if(endpoint.origin!==location.origin||endpoint.username||endpoint.password)throw Error('不允许跨站请求。');
     const headers=new Headers(options.headers);
@@ -150,17 +174,20 @@
       headers.set('X-CSRF-Token',session.csrf);
     }
     const signals=[lifetime.signal,options.signal,AbortSignal.timeout(
-      ['/api/chat/stream','/api/assessment/explain','/api/review/generate'].includes(url)?130000:15000
+      ['/api/chat/stream','/api/assessment/explain','/api/review/generate','/api/guest-review/generate'].includes(url)?130000:15000
     )].filter(Boolean);
+    // WebKit sends Origin: null on same-origin POSTs under the page's no-referrer policy.
+    // Limit the override to this same-origin wrapper and never include the page path or query.
     const response=await fetch(endpoint.href,{...options,headers,credentials:'same-origin',cache:'no-store',
-      mode:'same-origin',redirect:'error',signal:AbortSignal.any(signals)});
+      mode:'same-origin',referrerPolicy:'origin',redirect:'error',signal:AbortSignal.any(signals)});
     if(ended)throw Error(closed);
-    if(response.status===403&&!session?.model&&url==='/api/chat/stream'){
-      // A local urgent check can reject an ordinary message when model consent is off.
-      // Preserve the student's draft only for a still-valid, unchanged account.
+    if((response.status===401||response.status===403)&&url==='/api/chat/stream'){
+      // A rejected send alone does not establish that the session was revoked.
+      // Recheck identity and consent under the cover. Never replay the message.
       await verify(true);
-      if(ended)throw Error(closed);
-    }else if(response.status===401||response.status===403){
+      if(ended||exiting)throw Error(closed);
+      if(session.model)throw Error('这条消息未能发送，草稿已保留。请再试一次。');
+    }else if((response.status===401||response.status===403)&&!(url==='/api/renew'&&session?.guest)){
       stop(closed);
       throw Error(closed);
     }
@@ -217,8 +244,15 @@
     }
   }
 
-  // Review writes use the same revision fence as profile and chat saves. Only the
-  // dedicated endpoints may produce or delete a signed review in the account vault.
+  async function guestReview(operation,body,signal){
+    if(operation!=='generate'||!session?.guest||!session.reviewAvailable)throw Error('请先开启 AI 服务。');
+    const response=await request('/api/guest-review/generate',{
+      method:'POST',signal,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
+    });
+    if(!response.ok)throw Error('暂时无法生成 AI 回顾，请检查所选内容或改用本页回顾。');
+    return response.json();
+  }
+  // Only signed-in users can save or delete a review in the vault.
   async function reviewRequest(operation,body,signal){
     if(ended||exiting||saving)throw Error('请等待账号同步完成。');
     const write=operation==='save'||operation==='delete';
@@ -273,6 +307,7 @@
     }
     session=info;
     deadline=since+1000*(Math.min(info.absolute,info.idle,info.expires)-info.now);
+    if(deadline<=Date.now()){stop(expired);return false;}
     nextCheck=Date.now()+20000;
     tick();
     return !ended;
@@ -294,10 +329,16 @@
     }
   }
 
+  function checkExpiry(){
+    if(!session?.guest||!ready||exiting)return stop(expired);
+    if(!expiryCheck)expiryCheck=verify(true).finally(()=>{expiryCheck=null;});
+    return expiryCheck;
+  }
+
   function tick(){
     if(!session||ended||exiting)return;
     const left=Math.ceil((deadline-Date.now())/1000);
-    if(left<=0)return stop('会话已到期，临时内容已清空。请重新登录。');
+    if(left<=0)return checkExpiry();
     if(!hidden&&Date.now()>=nextCheck)void verify();
     // Renewal cannot postpone an absolute cutoff or an imminent eligibility cutoff.
     const warning=!session.independent&&session.warning;
@@ -315,14 +356,34 @@
     renew.hidden=!near||absolute;
   }
 
-  renew.onclick=async()=>{
-    if(ended||exiting||renew.hidden||renew.disabled)return;
+  function canRenewGuest(){
+    const left=(deadline-Date.now())/1000;
+    return session?.guest&&Date.now()>=nextRenewal&&left>0&&left<=300&&session.expires===session.idle&&
+      session.absolute-session.expires+left>300;
+  }
+  // Only real composition or sending counts as activity. Polling cannot keep a guest alive.
+  app.addEventListener('input',event=>{
+    if(event.isTrusted&&event.target.id==='chat'&&!hidden&&!exiting&&canRenewGuest())void extendSession();
+  });
+  function extendSession(){
+    if(!renewal)renewal=renewSession().finally(()=>{renewal=null;});
+    return renewal;
+  }
+  async function renewSession(){
     renew.disabled=true;
+    nextRenewal=Date.now()+30000;
     try{
       await json('/api/renew',{});
       await verify();
-    }catch{stop('未能确认续期，请重新核实登录状态。');}
+    }catch{
+      // A hard cutoff can move inside the five-minute window during the round trip.
+      if(session?.guest)await verify(true);
+      else stop('未能确认续期，请重新核实登录状态。');
+    }
     finally{renew.disabled=false;}
+  }
+  renew.onclick=()=>{
+    if(!ended&&!exiting&&!renew.hidden&&!renew.disabled)void extendSession();
   };
   exit.onclick=async event=>{
     event.stopPropagation();
@@ -334,7 +395,7 @@
       const target=new URL(redirect,session.independent?location.origin:undefined);
       if(target.username||target.password)throw Error();
       if(session.independent){
-        const local=target.protocol==='http:'&&['localhost','127.0.0.1'].includes(target.hostname);
+        const local=target.protocol==='http:'&&(['localhost','127.0.0.1'].includes(target.hostname)||session.guestOnly);
         if(target.href!==location.origin+'/'||(!local&&target.protocol!=='https:'))throw Error();
       }else{
         const local=session.preview&&target.hostname==='127.0.0.1'&&target.port===location.port&&target.protocol==='http:';
@@ -394,11 +455,17 @@
       if(!accept(await json('/api/session'),since))return;
       if(!Number.isSafeInteger(snapshot.revision)||session.revision!==snapshot.revision)return stop(changed);
       revision=snapshot.revision;
-      records=session.guest?Object.freeze(memory({})):memory(snapshot.data,scheduleSave);
+      // Both adapters live in this tab. Only signed-in accounts sync changes.
+      records=session.guest?memory({}):memory(snapshot.data,scheduleSave);
       transient=memory({'jiaowoxin-informed-consent-v6':'accepted'});
-      const {model,modelAvailable,reviewAvailable,guides,preview,view,independent,guest,directoryAvailable}=session;
-      campus={model,modelAvailable,reviewAvailable,guides,preview,view,independent,guest,directoryAvailable,
-        reviews:snapshot.reviews||[],reviewRequest:guest?null:reviewRequest};
+      const {model,modelAvailable,reviewAvailable,guides,preview,view,independent,guest,guestOnly,directoryAvailable}=session;
+      campus={model,modelAvailable,reviewAvailable,guides,preview,view,independent,guest,guestOnly,directoryAvailable,
+        modelRecipient:session.modelRecipient,
+        reviews:snapshot.reviews||[],reviewRequest:guest?guestReview:reviewRequest};
+      if(guestOnly){
+        cover.querySelector('a[href="/"]').textContent='返回体验入口';
+        cover.querySelector('a[href="/account"]').textContent='体验设置';
+      }
       if(guest)exit.title='退出游客模式';
       previewLabel.hidden=!preview;
       boot(records,transient,request,campus);

@@ -30,7 +30,7 @@
   let publicInfo = {};
   let nextCheck = 0, checking = false;
   const admin = () => session?.domain === 'admin';
-  const memberForm = () => session?.independent && (!session.authenticated || session.guest) &&
+  const memberForm = () => session?.independent && !session.guestOnly && (!session.authenticated || session.guest) &&
     ['#login','#register'].includes(location.hash) ? location.hash.slice(1) : '';
 
   const loopback = host => /^(?:127(?:\.\d{1,3}){3}|(?:[a-z0-9-]+\.)*localhost|\[::1\])$/.test(host);
@@ -94,6 +94,12 @@
       return;
     }
     if (publicInfo.independent) {
+      if (publicInfo.guestOnly) {
+        modal('游客体验与隐私',`<p>${guestNote} 此页面不接收账号密码，不会将游客档案写入账号库。登录和注册仅在独立的 HTTPS 入口办理。</p>
+          <p>这是校园网/VPN 内的 HTTP 试用入口，请勿填写个人隐私信息。</p>
+          <h3>AI 服务需要单独同意</h3><p>${chatNote()} 成长回顾仅在你确认后发送所选文字，测评结果不发给模型。可随时在体验设置中关闭 AI。</p>`);
+        return;
+      }
       modal('隐私说明',`<h3>游客与个人账号</h3>
         <p>${guestNote} 注册请使用独立笔名和密码，不要使用学号、真实姓名或学校密码。</p>
         <h3>心理信息与选择</h3>
@@ -133,13 +139,27 @@
       </section>
     </div>`;
   }
-  const guestNote = '游客记录在刷新、离开或退出时清空，不会转入账号。';
+  const guestNote = '可体验微打卡、成长回顾和测评。记录只在本页暂存，刷新、离开或退出后清空，不会转入账号。';
   const coreNote = '心理信息敏感，泄露可能影响隐私。答卷只在本页计分。';
   const recordNote = '登录后，主动保存的对话、小结、打卡、测评结果等按账号保存在服务器上。退出登录会保留已存记录。';
-  const chatNote = '聊天时，最近最多 16 条消息和小结会发给交大「致远一号」。AI 可能出错，不能替代咨询或急救。';
-  const memberModelNote = () => `<p>${chatNote} 自评指南不发送答卷或分数。成长回顾仅发送你另行确认的材料。</p>
+  const chatNote = () => `聊天时，最近最多 16 条消息和小结会发给${esc(session?.modelRecipient||publicInfo.modelRecipient||'交大「致远一号」')}。AI 可能出错，不能替代咨询或急救。`;
+  const memberModelNote = () => `<p>${chatNote()} 自评指南不发送答卷或分数。成长回顾仅发送你另行确认的材料。</p>
     <p>可在「账号与隐私」关闭 AI，已发出的内容无法撤回。模型服务的留存期限请向维护方核实。${notice}</p>`;
-  const memberLinks = () => `<div class="member-links">${button('login','登录账号')}${button('register','注册账号')}</div>`;
+  function accountOrigin() {
+    if (!session?.guestOnly || !session.accountOrigin) return '';
+    try {
+      const url = new URL(session.accountOrigin);
+      return url.protocol === 'https:' && url.origin === session.accountOrigin ? esc(url.origin) : '';
+    } catch { return ''; }
+  }
+  function memberLinks() {
+    if (session?.guestOnly) {
+      const origin = accountOrigin();
+      return origin ? `<div class="member-links"><a href="${origin}/account#login" rel="noreferrer">登录账号</a>
+        <a href="${origin}/account#register" rel="noreferrer">注册账号</a></div>` : '';
+    }
+    return `<div class="member-links">${button('login','登录账号')}${button('register','注册账号')}</div>`;
+  }
   function memberEntry(mode) {
     const register = mode === 'register';
     const title = register ? '注册账号' : '登录账号';
@@ -167,10 +187,11 @@
     return `<section class="card login member">
       <h2>${temporary?'游客体验':'使用前知情同意'}</h2>
       <p>${temporary?guestNote:recordNote}</p>
+      ${session.guestOnly?`<p class="guest-hint">此页使用 HTTP，请勿填写个人隐私信息。${accountOrigin()?'登录和注册将跳转到 HTTPS 账号页。':'登录和注册需使用 HTTPS 账号页，暂未开放。'}</p>`:''}
       <label class="check"><input id="core" type="checkbox"><span>我同意核心服务处理心理信息
         <small>${coreNote}</small></span></label>
       <label class="check"><input id="model" type="checkbox" ${available?'':'disabled'}><span>我单独同意使用 AI（可选）
-        <small>${available?chatNote:'AI 服务暂未开放，仍可进行心理自评或查找咨询师。'}</small></span></label>
+        <small>${available?chatNote():'AI 服务暂未开放，仍可进行心理自评或查找咨询师。'}</small></span></label>
       <small>${available?'不启用 AI 也能自评和查找咨询师。':''}请勿填写真实姓名或联系方式。</small>
       ${temporary&&!session.authenticated
         ?button('guest','开始体验'+icon('arrow'),'wide primary')+memberLinks()
@@ -224,8 +245,10 @@
     const model = session.core ? `<section><h2>远程对话与 AI 指南</h2>
       <p>${session.model?'已同意，可随时关闭。关闭会停止后续外发，已发送的消息无法撤回。':disabled}</p>
       ${toggle}</section>` : '';
+    if (temporary && session.guestOnly) return model+`<section><h2>游客体验</h2>
+      <p>记录仅在原页面暂存。${accountOrigin()?'跳转至 HTTPS 账号页后，临时记录不会转入账号。':'登录和注册需使用 HTTPS 账号页，暂未开放。'}</p>${memberLinks()}</section>`;
     if (temporary) return model+`<section><h2>想要保存记录？</h2>
-      <p>请先登录或注册。之后就可以将新记录保存到个人空间。</p>${memberLinks()}</section>`;
+      <p>游客记录只在本页暂存。登录后可长期保存新记录。</p>${memberLinks()}</section>`;
     return model+deletion()+`<section><h2>管理账号</h2>
       <p>仅退出会清空临时内容。撤回核心服务同意或注销会删除相关已存内容。</p>
       <div class="buttons">${session.core||session.hasCoreConsent?button('withdraw','撤回核心服务同意','danger'):''}
@@ -239,7 +262,7 @@
     const next = adminPage ? '返回后台' : session.core ? (temporary?'继续体验':'返回个人空间')
       : session.withdrawn ? '重新启用服务' : '查看协议并启用';
     return `<article class="card account">
-      <h1 tabindex="-1">账号与隐私</h1>
+      <h1 tabindex="-1">${session.guestOnly?'体验与隐私':'账号与隐私'}</h1>
       ${temporary?`<p>${guestNote}</p>`:
         adminPage?`<p>工作人员账号独立于学生账号，后台权限不包含学生心理档案。</p>`:
         session.core?`<p>核心服务已启用。主动保存的记录会保留在你的账号中。</p>`:
@@ -411,7 +434,7 @@
       resultTicket = '';
       if (!data.csrf || typeof data.authenticated !== 'boolean') throw Error();
       session = data;
-      publicInfo = {guide:data.guide,hotline:data.hotline,preview:data.preview,independent:!!data.independent};
+      publicInfo = {guide:data.guide,hotline:data.hotline,preview:data.preview,independent:!!data.independent,guestOnly:!!data.guestOnly,modelRecipient:data.modelRecipient};
       subtitle.textContent = data.independent?'校园心理支持':'上海交通大学校园心理服务';
       if (!here() && !openHelp && !memberForm() && data.authenticated && (data.core || admin())) {
         navigate(admin()?'/console':'/space',true);
@@ -492,7 +515,7 @@
   });
   function accept(temporary=false) {
     if (!gate.querySelector('#core').checked) {
-      showError(temporary?'请先确认是否同意处理心理信息，或选择登录、注册。':'请先确认是否同意处理心理信息，或选择暂不启用。');
+      showError(temporary?(session.guestOnly?'请先确认是否同意处理心理信息，再开始体验。':'请先确认是否同意处理心理信息，或选择登录、注册。'):'请先确认是否同意处理心理信息，或选择暂不启用。');
       return;
     }
     const model = gate.querySelector('#model');

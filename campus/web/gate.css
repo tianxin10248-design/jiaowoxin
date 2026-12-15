@@ -71,6 +71,7 @@ p {font-size:.955rem; color:var(--muted); margin:10px 0 0}
 .member .check small,.member > small {text-wrap:pretty}
 .member .guest-hint {color:var(--notice)}
 .member-links {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:12px}
+.member-links > a {display:grid; place-items:center; min-height:44px; border:1px solid var(--edge); border-radius:13px}
 .field {display:block; margin:14px 0 6px; font-size:.96rem; font-weight:550}
 .credential {
   width:100%; min-width:0; min-height:46px; border:1px solid var(--edge); border-radius:12px;

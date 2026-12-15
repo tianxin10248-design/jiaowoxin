@@ -58,7 +58,7 @@ async function exercise(browser,width,enabled){
     };
   },enabled);
   const byAction=name=>page.locator('[data-action="'+name+'"]:visible').first();
-  const click=name=>byAction(name).click();
+  const click=name=>require('./chat-controls.cjs')(page,name);
   const screen=()=>page.locator('main').innerText();
   const send=async text=>{await page.fill('#chat',text);await page.press('#chat','Enter')};
   const confirm=()=>page.click('dialog[open] #confirmButton');
@@ -71,7 +71,8 @@ async function exercise(browser,width,enabled){
       await click('home');
       assert.equal(await page.locator('.campus-model-note').count(),0);
       assert.equal(await page.locator('[data-action=starterPrompt]').count(),3);
-      assert.match(await page.locator('#campusPrivacy').innerText(),/16 条/);
+      assert.equal(await page.isVisible('#campusPrivacy'),false);
+      assert.equal(await page.isVisible('.history-rail'),true);
     }
     await click('chatHistory');
     assert.match(await screen(),/自动保存新对话到账号/);
@@ -79,7 +80,7 @@ async function exercise(browser,width,enabled){
     assert.equal(await page.evaluate(()=>transient.getItem('jiaowoxin-informed-consent-v6')),'accepted');
     await click('openChat');
     assert.deepEqual(await page.evaluate(()=>calls),[]);
-    assert.match(await screen(),/请勿填写本人或他人的真实姓名、联系方式等可识别信息/);
+    assert.doesNotMatch(await screen(),/请勿填写本人或他人的真实姓名、联系方式等可识别信息/);
     if(!enabled)assert.match(await screen(),/重新开启/);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
     await send('保留原稿');

@@ -14,6 +14,22 @@ python3.12 -m venv .venv
 
 游客和注册用户使用同一个入口。AI 需单独勾选同意。注册请使用独立笔名和密码，保存的档案按账号隔离。详见[验收和部署说明](docs/统一版验收与部署.md)。
 
+### 校内 HTTP 游客试用入口
+
+赛事专区可跳转到校园网/VPN 内能访问的 IP 与端口。需要 HTTP 试用时，显式添加 `--campus-guest`，并为游客进程使用独立的数据目录和服务端主密钥。已有账号服务保持原有入口、密钥与数据库。
+
+```sh
+.venv/bin/python start_competition.py --campus-guest --origin http://10.116.3.38:8080 --bind 192.168.0.206 --port 8080 --school-model --directory --data-dir /var/lib/jiaowoxin/guests
+```
+
+用户访问地址为 **http://10.116.3.38:8080/**。`--origin` 是这个对外入口，`--bind` 是云主机实际拥有的网卡地址，两者可能因平台地址映射而不同。学校模型配置与游客专用主密钥通过服务端环境注入，不能把原账号数据目录用于游客服务。部署后需验证平台路由、安全组与实际浏览器访问。
+
+此模式只允许 RFC 1918 内网 IP 的 HTTP 入口，游客可聊天、筛选咨询师、微打卡、生成成长回顾、整理小结与咨询备忘、暂存测评结果和校园活动意向。记录仅存放在当前页面内存，刷新、离开或退出即清空。游客不能登录、注册、注销账号或写入账号库。页面隐藏登录和注册入口，AI 调用仍须单独同意。HTTP 内容未经传输加密，页面会提醒不要填写个人隐私信息。账号服务仍要求 HTTPS；本机开发模式仍只监听回环地址。
+
+如需同时提供正式账号，先在独立服务配置可信 HTTPS，验证证书与账号功能后，给游客进程增加 `--account-origin https://已验收的账号域名`（替换为实际的 ASCII 域名或证书覆盖的 IP）。游客首页与体验设置会显示登录和注册链接，仅跳转到 HTTPS 页，不转发会话或表单。未配置时只显示说明。正式账号服务由单独的进程、密钥和数据目录提供，切勿直接把 HTTP 流量转到账号服务。
+
+回归验证包括 `python -m unittest test_campus_guest test_member_auth test_competition`、`node tests/member-gate.cjs` 和 `node tests/member-space.cjs`；持久化目录权限及完整账号流程在 Linux 环境中验证。
+
 下文的校园认证预览、单机版和公开指南为历史独立入口，不用于此次上线。
 
 功能边界、接口约束、试用前待确认事项和验收用例见[软件需求规格说明书](docs/交我心-软件需求规格说明书.md)。
@@ -76,6 +92,8 @@ LLM_ALLOWED_BASE_URL=https://models.sjtu.edu.cn/api/v1 DEMO_PORT=8768 .venv/bin/
 
 `school_consultation_snapshot.json` 收录 2026-12-11 核对的 42 位咨询师和 87 个具体时段。首页聊天可以查询资料；「功能 → 咨询师资料与排班」显示完整目录、筛选和官方预约链接。查询和模型上下文按上海时间排除已开始的时段。快照到期后仍可查看老师简介和官网入口，当前名额以校方系统为准。应用不会提交、占用或确认学校号源。
 
+筛选项按整份目录中已核验的字段启用。当前快照未核验任何老师的线上/线下咨询方式，因此该筛选项会提示原因并暂时停用；姓名、主题和校区仍可筛选。以后录入核验过的方式后，对应选项自动启用，空字段仍保持“未核验”，不从校区或房间推断咨询方式。
+
 首页常规聊天经 openJiuwen 调用大模型。服务端将咨询师的结构化资料、采集日期和近期对话提供给模型，按需要解释老师推荐和排班追问。功能页使用结构化查询展示目录。
 
 ## 求助提示与历史对话
@@ -124,6 +142,8 @@ LLM_ALLOWED_BASE_URL=https://models.sjtu.edu.cn/api/v1 DEMO_PORT=8768 .venv/bin/
 .venv/bin/python -m unittest discover
 node --test test_*.cjs
 ```
+
+咨询师筛选可运行 `node tests/consultation-filters.cjs`，用合成资料验证桌面和手机上的未核验方式提示、已核验方式筛选、校区筛选、无匹配结果及清除筛选。
 
 在已安装 Playwright 和 Chromium 的测试环境中，还可运行 `node tests/ui-smoke.cjs`、`node tests/jwx-v1-ui.cjs`、`node tests/jwx-v2-ui.cjs` 和 `node tests/jwx-happy-ui.cjs` 验证桌面与手机尺寸的页面。可用 `CHROME_PATH` 指定本机 Chrome 可执行文件。使用隔离浏览器和虚构记录验证月历、关怀入口、统计、隐私遮罩、备份恢复和开心时刻的随机回看及跨标签页更新。
 

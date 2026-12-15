@@ -27,7 +27,7 @@ async function inspect(browser, width, height, colorScheme, enlarged = false) {
       counselors:['甲','乙'].map(name=>({name,expertise:'学习',intro:'测试简介'.repeat(15),
         daily_counts:[],slots:[],campuses:[],modes:[]})),filters:{},booking_notes:[]}});
   });
-  const click = action => page.locator('[data-action="'+action+'"]').first().click();
+  const click = action => require('./chat-controls.cjs')(page,action);
   const scenario = `${width}×${height} ${colorScheme} ${enlarged?'200%':'100%'}`;
   async function openPage(url) {
     await page.goto(url);
@@ -72,17 +72,19 @@ async function inspect(browser, width, height, colorScheme, enlarged = false) {
   await click('reviewConsent');
   await click('acceptConsent');
   await check('home');
-  assert.equal(await page.locator('[data-action=newChat]').count(),1);
-  // UI-21: header help is always solid; the phone tab bar may blur unless contrast is raised.
-  const urgentBg=await page.locator('.bar [data-action=urgent]').evaluate(el=>getComputedStyle(el).backgroundColor);
+  const compact=width<=900;
+  const header=page.locator(compact?'.site-header':'.bar [data-action=urgent]');
+  const urgentBg=await header.evaluate(el=>getComputedStyle(el).backgroundColor);
   assert.doesNotMatch(urgentBg,/rgba\(.*,\s*0?\.\d+\)|transparent/,scenario+' header help background '+urgentBg);
-  if(width<=759){
-    const dockFilter=()=>page.locator('.dock').evaluate(el=>getComputedStyle(el).backdropFilter);
-    assert.match(await dockFilter(),/blur/,scenario+' dock blur');
-    await page.emulateMedia({contrast:'more'});
-    assert.equal(await dockFilter(),'none',scenario+' dock solid with more contrast');
-    await page.emulateMedia({contrast:null});
+  if(compact){
+    assert.equal(await page.locator('.dock').count(),0);
+    assert.ok(await page.locator('.bar [data-action=urgent]').isVisible());
+    await page.click('#chatMenu');
+    await page.locator('#chatDrawer [data-action=newChat]').waitFor();
+    await page.keyboard.press('Escape');
+    await page.locator('#chatDrawer').waitFor({state:'detached'});
   } else {
+    assert.equal(await page.locator('[data-action=newChat]:visible').count(),1);
     const brandBox=await page.locator('.brand-lockup').boundingBox();
     const dockBox=await page.locator('.dock').boundingBox();
     const helpBox=await page.locator('.bar [data-action=urgent]').boundingBox();
@@ -92,7 +94,7 @@ async function inspect(browser, width, height, colorScheme, enlarged = false) {
   assert.equal(await consultToggle.getAttribute('aria-expanded'),'false',scenario+' consult starts collapsed');
   assert.equal(await page.locator('#schoolConsult').isVisible(),false,scenario+' consult panel hidden initially');
   if(width===1280){
-    for(const selector of ['.composer [type=submit]','.chat-actions button','#consultToggle']){
+    for(const selector of ['.composer [type=submit]','.chat-actions button:visible','#consultToggle']){
       const box=await page.locator(selector).first().boundingBox();
       assert.ok(box.y>=0 && box.y+box.height<=height,selector+' below fold');
     }
@@ -118,26 +120,20 @@ async function inspect(browser, width, height, colorScheme, enlarged = false) {
     ]);
     assert.ok(sizes[0]>=32 && sizes[1]>=46 && sizes[2]>=28,scenario+' enlarged font sizes '+sizes.join(','));
   }
-  if(width<=390 && !enlarged){
-    const lines=await page.locator('.home-intro h1').evaluate(h=>h.offsetHeight/parseFloat(getComputedStyle(h).lineHeight));
-    assert.ok(Math.abs(lines-2)<0.05,scenario);
-    if(width===390){
-      const composerBox=await page.locator('.composer').boundingBox();
-      const dockBox=await page.locator('.dock').boundingBox();
-      assert.ok(composerBox.y+composerBox.height<=dockBox.y,scenario+' composer occluded by dock');
-    }
-  }
-  await consultToggle.click();
-  assert.equal(await consultToggle.getAttribute('aria-expanded'),'true',scenario+' consult expands on click');
-  assert.equal(await page.locator('#schoolConsult').isVisible(),true,scenario+' consult panel visible');
-  await check('home-consult');
   const officialBooking='https://cps.sjtu.edu.cn/#/student/zixun';
   const notice='https://mp.weixin.qq.com/s/8KNVfuDrtZhoR7Q_5VxSMQ';
-  assert.equal(await page.locator('#schoolConsult .school-consult-link').getAttribute('href'),officialBooking);
-  if(width<=900){
-    const panelBox=await page.locator('#schoolConsult').boundingBox();
-    const chatBox=await page.locator('.chat-panel').boundingBox();
-    assert.ok(panelBox.y+panelBox.height<=chatBox.y+1,scenario+' mobile consult expands above chat');
+  if(compact){
+    assert.ok(await page.locator('.home-intro').isHidden());
+    const composerBox=await page.locator('.composer').boundingBox();
+    assert.ok(composerBox.y+composerBox.height<=height,scenario+' composer below viewport');
+    assert.ok((await page.locator('#timeline').boundingBox()).height>height*.6);
+    assert.ok(await consultToggle.isHidden());
+  }else{
+    await consultToggle.click();
+    assert.equal(await consultToggle.getAttribute('aria-expanded'),'true',scenario+' consult expands on click');
+    assert.equal(await page.locator('#schoolConsult').isVisible(),true,scenario+' consult panel visible');
+    await check('home-consult');
+    assert.equal(await page.locator('#schoolConsult .school-consult-link').getAttribute('href'),officialBooking);
   }
   if(width===1280){
     const consultLink=await page.locator('.school-consult-link').first().boundingBox();
@@ -179,6 +175,13 @@ async function inspect(browser, width, height, colorScheme, enlarged = false) {
   assert.equal(await page.locator(':focus').getAttribute('data-action'),'viewProfile');
   await click('features');
   await check('features');
+  if(width<=759){
+    const dockFilter=()=>page.locator('.dock').evaluate(el=>getComputedStyle(el).backdropFilter);
+    assert.match(await dockFilter(),/blur/,scenario+' service dock blur');
+    await page.emulateMedia({contrast:'more'});
+    assert.equal(await dockFilter(),'none',scenario+' service dock with more contrast');
+    await page.emulateMedia({contrast:null});
+  }
   assert.equal(await page.evaluate(()=>window.scrollY),0,scenario+' features starts at top');
   // UI-20: categories stay distinguishable without colour.
   const categories=await page.locator('.feature-resource-grid button').evaluateAll(cards=>cards.map(card=>
@@ -236,7 +239,7 @@ async function inspect(browser, width, height, colorScheme, enlarged = false) {
     peer.setDefaultTimeout(4000);
     await peer.goto('http://localhost/');
     await peer.locator('[data-action=acceptConsent]').click();
-    await peer.locator('[data-action=mine]').click();
+    await require('./chat-controls.cjs')(peer,'mine');
     await peer.locator('[data-action=clearLocalProfile]').click();
     await peer.locator('#confirmButton').click();
     await page.getByText('暂时没有保存的测评。').waitFor();

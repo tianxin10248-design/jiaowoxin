@@ -19,9 +19,12 @@ from urllib.parse import urlsplit
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, FileResponse
 
+import campus_resources
+from model_settings import FLASH_BASE_URL, FLASH_RECIPIENT
 from . import business, governance, records, review, review_api, sync
 from .store import Store, random_id
 from .oidc import OIDC
+from .origins import canonical_origin, validate_origin
 
 ROOT = Path(__file__).resolve().parent
 SITE = ROOT / "web"
@@ -92,6 +95,8 @@ class Settings:
     managed: bool = False
     confirmed_slo: bool = False
     independent: bool = False
+    guest_only: bool = False
+    account_origin: str = ""
 
     @classmethod
     def local(cls, port=8780):
@@ -122,6 +127,12 @@ class Campus:
         self.origins = settings.origins
         self.preview = store.preview
         self.independent = settings.independent
+        self.guest_only = settings.guest_only
+        if settings.account_origin and (not self.guest_only or
+                validate_origin(settings.account_origin).scheme != "https"):
+            raise ValueError("游客页只能跳转至已配置的 HTTPS 账号入口。")
+        if self.guest_only and not self.independent:
+            raise ValueError("游客试用入口须使用独立服务。")
         self.insecure_local = False
         self.browser_cookie = "__Host-jwx-browser"
         if self.independent:
@@ -131,8 +142,8 @@ class Campus:
             if self.preview or provider or set(self.origins) != {"student"}:
                 raise ValueError("独立账号和校园认证不能混用。")
             self.is_guest = is_guest
-            self.insecure_local = validate_origin(self.origins["student"]).scheme == "http"
-            self.browser_cookie = "jwx-dev-browser" if self.insecure_local else "__Host-jwx-member-browser"
+            self.insecure_local = validate_origin(self.origins["student"], campus_guest=self.guest_only).scheme == "http"
+            self.browser_cookie = ("jwx-campus-guest-browser" if self.guest_only else "jwx-dev-browser") if self.insecure_local else "__Host-jwx-member-browser"
         elif not self.preview:
             login = self.origins["login"]
             if (not provider or provider.redirect_uri != login + "/auth/callback"
@@ -149,6 +160,8 @@ class Campus:
 
     def session_name(self):
         if self.independent:
+            if self.guest_only and self.insecure_local:
+                return "jwx-campus-guest-session"
             return "jwx-dev-session" if self.insecure_local else "__Host-jwx-member"
         return SID["student"]
 
@@ -163,6 +176,8 @@ class Campus:
     def current(self, db, req):
         ctx = self.store.session(db, self.sid(req), req.state.domain)
         if ctx and ctx["browser"] == self.browser(req):
+            if self.guest_only and not self.is_guest(ctx):
+                return None
             return ctx
         return None
 
@@ -192,7 +207,7 @@ class Campus:
             now = time.monotonic()
             while self._model_calls and self._model_calls[0] <= now - 60:
                 self._model_calls.popleft()
-            require(len(self._model_calls) < 20, 429, "校内模型请求较多，请稍后重试。")
+            require(len(self._model_calls) < 20, 429, "模型请求较多，请稍后重试。")
             self._model_calls.append(now)
 
     def limit(self, req, ctx, bucket="api", count=120):
@@ -214,10 +229,10 @@ class Campus:
         if self.independent and self.is_guest(ctx):
             require(not req.url.path.startswith("/api/review/") and
                     not (req.url.path == "/api/records" and req.method != "GET"),
-                    403, "登录交我心账号后才可以保存记录或生成成长回顾。")
+                    403, "游客记录仅在本页暂存，不能写入账号档案。")
         if model:
             require(self.allowed(ctx, True), 403, "远程对话已关闭，可在账号与隐私中重新开启。")
-        chat = req.url.path.startswith("/api/chat") or req.url.path == "/api/review/generate"
+        chat = req.url.path.startswith("/api/chat") or req.url.path in ("/api/review/generate", "/api/guest-review/generate")
         self.limit(req, ctx, "chat" if chat else "api", 20 if chat else 120)
         if model and self.independent and self.enabled():
             self.reserve_model()
@@ -349,7 +364,8 @@ class Campus:
             with store.tx() as db:
                 ctx = self.current(db, request)
             ready = bool(ctx and self.allowed(ctx, True) and self.enabled())
-            return {"configured": ready, "offline": not ready, "hotline_url": business.hotline_url()}
+            return {"configured": ready, "offline": not ready, "hotline_url": business.hotline_url(),
+                    "resources": campus_resources.CATALOG}
 
         @app.get("/api/session")
         def session(request: Request):
@@ -372,7 +388,10 @@ class Campus:
                               authenticated=bool(ctx), now=now, shared=self.cfg.managed,
                               notice=messages.get(flag, notice[0] if notice else ""), logoutUrl="")
                 if self.independent:
-                    result.update(independent=True, guest=self.is_guest(ctx), modelAvailable=self.enabled(),
+                    if self.cfg.account_origin:
+                        result["accountOrigin"] = self.cfg.account_origin
+                    result.update(independent=True, guest=self.is_guest(ctx), guestOnly=self.guest_only, modelAvailable=self.enabled(),
+                                  modelRecipient=FLASH_RECIPIENT if business.model.MODEL_CONFIG["base_url"] == FLASH_BASE_URL else "交大「致远一号」",
                                   version=self.cfg.core_version, modelVersion=self.cfg.model_version)
                 if not ctx:
                     if not self.independent and flag in ("out", "closed"):
@@ -384,7 +403,7 @@ class Campus:
                               directoryAvailable=self.preview or os.getenv("JWX_CAMPUS_DIRECTORY") == "approved",
                               hasCoreConsent=bool(ctx["core"]),
                               modelAvailable=self.enabled(),
-                              reviewAvailable=model and not result.get("guest") and review_api.enabled(self),
+                              reviewAvailable=model and review_api.enabled(self),
                               guides=model and self.enabled() and os.getenv("JWX_CAMPUS_AI_GUIDES")=="1",
                               version=self.cfg.core_version, modelVersion=self.cfg.model_version,
                               role=ctx["role"], expires=min(ctx["idle"],ctx["absolute"]), idle=ctx["idle"],
@@ -563,27 +582,15 @@ def create_app(settings, store, provider=None):
     return app
 
 
-def validate_origin(origin):
-    """One exact browser origin. HTTP is a loopback-only development option."""
-    uri = urlsplit(origin)
-    if (not re.fullmatch(r"https?://[a-z0-9.-]+(:[0-9]+)?", origin)
-            or not uri.hostname or uri.port == 0
-            or (uri.scheme == "http" and uri.hostname not in ("127.0.0.1", "localhost"))):
-        raise ValueError("请为云端入口配置 HTTPS。HTTP 仅限回环地址上的本地测试。")
-    return uri
-
-
-def canonical_origin(origin):
-    uri = validate_origin(origin)
-    port = uri.port
-    suffix = "" if port is None or port == (443 if uri.scheme == "https" else 80) else f":{port}"
-    return f"{uri.scheme}://{uri.hostname}{suffix}"
-
-
-def member_app(origin, store):
+def member_app(origin, store, *, guest_only=False, account_origin=None):
     if store.issuer != "urn:jwx:members":
         raise ValueError("请为交我心独立账号使用专用数据库。")
-    settings = Settings({"student": canonical_origin(origin)}, "", "交我心独立服务 1.0", "校内模型服务 1.0", independent=True)
+    # Consent and workspace bindings for the school model must not authorize a new recipient.
+    model_version = ("DeepSeek Flash 1.0" if business.model.MODEL_CONFIG["base_url"] == FLASH_BASE_URL
+                     else "校内模型服务 1.0")
+    settings = Settings({"student": canonical_origin(origin, campus_guest=guest_only)}, "",
+                        "交我心独立服务 1.0", model_version, independent=True, guest_only=guest_only,
+                        account_origin=canonical_origin(account_origin.rstrip("/")) if account_origin else "")
     return create_app(settings, store)
 
 

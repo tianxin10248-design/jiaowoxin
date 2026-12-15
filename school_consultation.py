@@ -266,8 +266,12 @@ def chat_matches(turns, now=None):
 def query(text="", filters=None, now=None):
     current = shanghai_time(now)
     data = current_catalog(current)
-    data["directory_total"] = len(data["counselors"])
-    data["available_modes"] = sorted({m for p in data["counselors"] for m in p["modes"] if m in ("线上", "线下")})
+    verified_modes = sorted({mode for person in data["counselors"] for mode in person["modes"]
+                             if mode in ("线上", "线下")})
+    unknown_modes = sum(not any(mode in ("线上", "线下") for mode in person["modes"])
+                        for person in data["counselors"])
+    data = {**data, "directory_total": len(data["counselors"]),
+            "available_modes": verified_modes, "filter_options": {"modes": verified_modes}, "unverified_counts": {"mode": unknown_modes}}
     today = current.date()
     picked = _preferences(text, data["counselors"], filters)
     try:
@@ -286,6 +290,8 @@ def query(text="", filters=None, now=None):
               f"{data['coverage']} 最新名额和预约条件请以学校官网为准。")
     if data["schedule_expired"]:
         notice += "排班快照已过期，不能据此判断当前无号，请查看官网。"
+    if picked["mode"] and not verified_modes:
+        notice += "现有资料尚未核验线上或线下咨询方式，无法确认哪些老师符合此条件；请清除咨询方式筛选后查看资料。"
     lines = [notice]
     if start and schedule_note:
         lines.append(schedule_note)
