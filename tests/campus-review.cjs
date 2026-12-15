@@ -45,7 +45,8 @@ async function exercise(browser,origin,width,identity){
     }
   };
   async function enter(p=page){
-    await action('mine',p).click();await action('myRecords',p).click();
+    await p.locator('#chatMenu:visible,[data-action=mine]:visible').first().waitFor();
+    await require('./chat-controls.cjs')(p,'mine');await action('myRecords',p).click();
     await p.locator('#growthReview').waitFor();
   }
   async function group(kind){
@@ -61,7 +62,7 @@ async function exercise(browser,origin,width,identity){
     await page.goto(origin+'/');
     await click('login');
     await page.locator('button[name=identity][value="'+identity+'"]').click();
-    await page.locator('#core:visible,[data-action=sign]:visible,[data-action=space]:visible,[data-action=mine]:visible').first().waitFor();
+    await page.locator('#chatMenu:visible,#core:visible,[data-action=sign]:visible,[data-action=space]:visible,[data-action=mine]:visible').first().waitFor();
     if(await action('sign').isVisible())await click('sign');
     if(await page.locator('#core').isVisible()){
       await page.check('#core');await click('consent');

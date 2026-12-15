@@ -102,10 +102,10 @@ def install(app, service):
         service.clear_session(response)
         return response
 
-    def start(db, browser, subject):
+    def start(db, browser, subject, shared):
         token = random_id()
         flow = dict(browser=browser, domain="student", device="member:" + random_id(),
-                    shared=service.cfg.managed, view="home")
+                    shared=service.cfg.managed or shared, view="home")
         claims = dict(subject=subject, eligible=True, until=0)
         try:
             store.create_session(db, flow, claims, token)
@@ -132,6 +132,8 @@ def install(app, service):
         action = request.url.path.rsplit("/", 1)[1]
         require(not service.guest_only or action == "guest", 403, "本入口仅提供游客体验，不开放账号登录或注册。")
         data = await body(request)
+        shared = data.pop("shared", False) if action != "close" else False
+        require(type(shared) is bool, 400, BAD)
         fields = {"guest": set(), "close": {"password"}}.get(action, {"username", "password"})
         require(set(data) == fields, 400, BAD)
         with store.tx() as db:
@@ -144,7 +146,7 @@ def install(app, service):
             with store.tx() as db:
                 checked(db, request, action)
                 db.execute("DELETE FROM attempts WHERE browser=?", (browser,))
-                return start(db, browser, "guest:" + random_id())
+                return start(db, browser, "guest:" + random_id(), shared)
 
         password = data["password"]
         require(isinstance(password, str) and 10 <= len(password) <= 128
@@ -195,4 +197,4 @@ def install(app, service):
                     require(fresh["subject"] == subject, 409, STALE)
                     _close(store, db, fresh)
                     return sign_out()
-            return start(db, browser, subject)
+            return start(db, browser, subject, shared)

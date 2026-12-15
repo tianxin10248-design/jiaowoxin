@@ -50,7 +50,7 @@ async function inspect(browser, width, height) {
   });
 
   const action = (name, scope = page) => scope.locator(`[data-action="${name}"]:visible`).first();
-  const click = (name, scope) => action(name, scope).click();
+  const click = (name,scope) => scope?action(name,scope).click():require('./chat-controls.cjs')(page,name);
   const timeline = page.locator('#profileTimeline');
   const checkin = timeline.locator('details[data-kind=checkin]');
   const summary = timeline.locator('details[data-kind=summary]');
@@ -286,7 +286,7 @@ async function inspect(browser, width, height) {
     other.setDefaultTimeout(5000);
     await other.goto(origin+'/');
     for(const action of ['acceptConsent','mine','myRecords','memo']){
-      await other.locator('[data-action="'+action+'"]').first().click();
+      await require('./chat-controls.cjs')(other,action);
     }
     await other.locator('#memoRhythm').check();
     assert.match(await other.locator('#memoPreview').textContent(),/论文实验/);

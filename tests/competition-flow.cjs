@@ -6,7 +6,7 @@ const {mkdtemp,rm} = require('node:fs/promises');
 const {tmpdir} = require('node:os');
 const {join} = require('node:path');
 const {setTimeout:delay} = require('node:timers/promises');
-const {chromium} = require('playwright');
+const {chromium,webkit} = require('playwright');
 const live = process.env.JWX_TEST_LIVE === '1';
 const port = Number(process.env.JWX_TEST_PORT || 33894);
 assert.ok(Number.isInteger(port) && port >= 1024 && port <= 65535);
@@ -44,12 +44,12 @@ async function run(){
     if(proc && proc.exitCode===null && !proc.signalCode)proc.kill('SIGTERM');
     if(done)await done;
   }
-  async function open(width,mode,name){
+  async function open(width,mode,name,shared=false){
     const context = await browser.newContext({viewport:{width,height:870},isMobile:width<700,
       hasTouch:width<700,timezoneId:'Asia/Shanghai',reducedMotion:'reduce'});
     const page = await context.newPage();
     page.setDefaultTimeout(10000);
-    page.on('pageerror',err=>problems.push(err.message));
+    page.on('pageerror',err=>problems.push(err.stack));
     await page.goto(origin+'/');
     if(mode!=='guest'){
       await click(page,mode);
@@ -58,6 +58,7 @@ async function run(){
       await click(page,'member-submit');
     }
     if(mode!=='login'){
+      if(shared)await page.check('#temporary');
       await page.check('#core');
       assert.equal(await page.isChecked('#model'),false);
       if(live)await page.check('#model');
@@ -66,7 +67,7 @@ async function run(){
     await page.waitForURL(origin+'/space');
     await page.locator('#chat').waitFor();
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
-    assert.equal(await page.isVisible('#spaceGuest'),mode==='guest'&&width>900);
+    assert.equal(await page.isVisible('#spaceGuest'),false);
     return page;
   }
   async function ask(page){
@@ -83,29 +84,42 @@ async function run(){
     console.log('School model stream rendered, characters:',final.result.reply.length);
   }
   async function records(page){
-    await click(page,'mine');await click(page,'myRecords');
-    await page.locator('#moodCalendar').waitFor();
-    return page.locator('#profileTimeline details[data-kind=checkin]');
+    await click(page,'checkin');
+    await page.locator('#moment').waitFor();
+    return page.locator('.v-two aside details');
   }
   try{
     await start();
     browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined});
     const guest=await open(375,'guest');
     if(live) await ask(guest);
+    if(!live)await require('./studio-checks.cjs')(guest);
     await click(guest,'checkin');
-    await guest.locator('#checkinForm').waitFor();
-    await click(guest,'home');
-    await click(guest,'drawerLogout');await guest.waitForURL(origin+'/');
+    await guest.locator('#moment').waitFor();
+    await click(guest,'newChat');
+    await guest.click('#spaceExit');await guest.waitForURL(origin+'/');
     await guest.context().close();
+
+    const shared=await open(320,'guest',null,true);
+    await click(shared,'checkin');
+    await shared.fill('[name=happyMoment]','共享设备临时测试');
+    await shared.click('#moment button[type=submit]');
+    await shared.getByText('打卡完成，已暂存到本页').waitFor();
+    await shared.reload();await shared.waitForSelector('#chat');
+    await click(shared,'checkin');
+    assert.equal(await shared.locator('aside details').count(),0);
+    await shared.context().close();
 
     const a=await open(1360,'register','First_A');
     await click(a,'checkin');
-    await a.click('label:has(input[name=mood][value="4"])');
-    await a.click('#happyToggle');
-    await a.fill('#happyMoment',moment);
-    await a.fill('#checkinForm textarea[name=note]',note);
+    await a.press('#level','End');
+    await a.click('#feelings label:first-child');
+    await a.click('label:has(#customToggle)');
+    await a.fill('[name=custom]','模拟组会');
+    await a.fill('[name=happyMoment]',moment);
+    await a.fill('#moment textarea[name=note]',note);
     const saved=a.waitForResponse(r=>r.url().endsWith('/api/records') && (r.request().postData()||'').includes(note));
-    await a.click('#checkinForm button[type=submit]');
+    await a.click('#moment button[type=submit]');
     const confirmed=await saved;
     assert.equal(confirmed.status(),200);
     const snapshot=confirmed.request().postDataJSON().data;
@@ -123,29 +137,31 @@ async function run(){
     const rows=await records(again);
     assert.equal(await rows.count(),1);
     await rows.first().locator('summary').first().click();
-    await rows.first().locator('.entry-moment .quote').waitFor();
+    await rows.first().getByText(moment).waitFor();
     const visible=await rows.first().innerText();
     assert.ok(visible.includes(note) && visible.includes(moment));
     assert.equal(await again.evaluate(()=>localStorage.length+sessionStorage.length),0);
     if(live){
-      const panel=again.locator('#growthReview');
-      const review=key=>panel.locator('[data-review="'+key+'"]').first().click();
-      await review('open');
-      const group=panel.locator('[data-group=note]');
-      if(!await group.evaluate(e=>e.open))await group.locator('summary').click();
-      await group.locator('input').first().check();
-      await review('preview');
-      await panel.getByText('核对本次内容').first().waitFor();
-      assert.ok(!(await panel.innerText()).includes(moment));
-      const pending=again.waitForResponse(r=>r.url().endsWith('/api/review/generate'),{timeout:90000});
-      await review('generate');
-      const result=await pending;
-      assert.equal(result.status(),200);
-      const {draft}=await result.json();
-      console.log('Growth review mode:',draft.mode);
-      assert.ok(['remote','fallback'].includes(draft.mode));
-      await review('save');
-      await panel.getByText('已保存到个人心理档案。').waitFor();
+      await click(again,'mine');await click(again,'myRecords');
+      await again.check('[name=authorized]');
+      await again.click('#range button');
+      await again.getByText(/记录还不到两天/).waitFor();
+      await click(again,'keepReport');
+      await again.getByText('已保存',{exact:true}).waitFor();
+    }
+    if(process.env.JWX_TEST_WEBKIT==='1'){
+      await browser.close();
+      browser=await webkit.launch();
+      const mobile=await open(375,'guest');
+      await click(mobile,'checkin');
+      await mobile.fill('[name=happyMoment]','临时测试');
+      await mobile.click('#moment button[type=submit]');
+      await mobile.getByText('打卡完成，已自动保存').waitFor();
+      await mobile.reload();await mobile.waitForSelector('#chat');await click(mobile,'checkin');
+      await mobile.locator('.warmth').getByText('临时测试').waitFor();
+      await click(mobile,'psychoEducation');await click(mobile,'relaxAudio');
+      await click(mobile,'breathe');await mobile.getByText('吸气',{exact:true}).waitFor();
+      console.log('PASS WebKit unified mobile drawer, persistence and breathing');
     }
     assert.deepEqual(problems,[]);
     console.log('PASS guest, registration, isolation, restart, fresh browser login, check-in & happy moment');

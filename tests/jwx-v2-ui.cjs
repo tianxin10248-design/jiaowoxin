@@ -45,7 +45,7 @@ async function inspect(browser,width,height){
     return route.abort();
   });
   const action=(name,id)=>page.locator('[data-action="'+name+'"]'+(id?'[data-id="'+id+'"]':'')+':visible').first();
-  const click=async(name,id)=>action(name,id).click();
+  const click=async(name,id)=>id?action(name,id).click():require('./chat-controls.cjs')(page,name);
   const calendar=page.locator('#moodCalendar');
   const entries=page.locator('#profileTimeline details[data-kind]');
   const kinds=()=>entries.evaluateAll(nodes=>nodes.map(n=>n.dataset.kind).sort());

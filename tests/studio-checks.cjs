@@ -1,0 +1,125 @@
+// Runs on the temporary server from competition-flow. Only model responses are simulated.
+const assert=require('node:assert/strict');
+const action=require('./chat-controls.cjs');
+module.exports=async function exercise(page){
+  const click=name=>action(page,name);
+  const button=(action,id)=>page.locator(`[data-action="${action}"][data-id="${id}"]`).first();
+  const shot=async name=>{
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0,name+' overflow');
+    if(process.env.UI_SNAPSHOTS)await page.screenshot({path:process.env.UI_SNAPSHOTS+'/studio-'+name+'.png'});
+  };
+  const delivered=[],errors=[];
+  page.on('pageerror',err=>errors.push(err.stack));
+  page.setDefaultTimeout(5000);
+  assert.equal(await page.locator('#railToggle').count(),1);
+  await shot('mobile');
+  await page.click('#railToggle');await shot('drawer');
+  await click('checkin');
+  const now=Date.now();
+  await page.clock.setFixedTime(new Date(now-86400000));
+  await page.click('#moment label:has([value=day])');
+  await page.press('#level','Home');
+  assert.match(await page.innerText('#feelings'),/无助/);
+  await page.press('#level','End');
+  assert.doesNotMatch(await page.innerText('#feelings'),/无助|紧绷/);
+  await page.click('#feelings label:first-child');
+  await page.fill('[name=happyMoment]','昨天的日落');
+  await page.fill('[name=note]','私密随记');
+  const png=await page.evaluate(()=>{
+    const c=document.createElement('canvas');c.width=1200;c.height=600;
+    return c.toDataURL().split(',')[1];
+  });
+  await page.setInputFiles('#picture',{name:'test.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+  await page.waitForSelector('#preview img');
+  assert.equal(await page.locator('#preview img').evaluate(x=>x.naturalWidth),800);
+  await page.click('#moment [type=submit]');await page.waitForSelector('.warmth img');
+  await page.clock.setFixedTime(new Date(now));await page.reload();await page.waitForSelector('#chat');
+  await click('checkin');await page.waitForSelector('.warmth img');
+  await page.fill('[name=happyMoment]','今天的晨光');
+  await page.click('#moment [type=submit]');
+  const previous=await page.innerText('.warmth');await click('another');
+  assert.notEqual(previous,await page.innerText('.warmth'));
+  await shot('moment');
+  await page.setViewportSize({width:1350,height:900});await shot('wide');
+  await page.click('#railToggle');assert.equal(await page.isVisible('#rail'),false);await page.click('#railToggle');
+  await click('schoolDirectory');await page.waitForSelector('.profile-links button');
+  assert.equal(await page.locator('.profile-links button').count(),6);
+  await shot('teachers');await button('teacherPage','1').click();await button('viewProfile','6').click();
+  await page.waitForSelector('#teacherName');await click('closeProfile');
+  await page.selectOption('[name=topic]','压力');await page.waitForSelector('[data-action=viewProfile][data-id="0"]');
+  await click('wellnessRooms');assert.equal(await page.locator('.room').count(),7);
+  assert.doesNotMatch(await page.innerText('.v-page'),/期望时间/);
+  await click('campusHelp');assert.equal(await page.locator('.help-topic').count(),6);
+  await click('psychoEducation');assert.equal(await page.locator('[data-action=read]').count(),10);
+  await shot('library');await button('topic','学习').click();await click('read');await page.waitForSelector('.v-read footer');
+  await click('psychoEducation');await click('relaxAudio');await click('breathe');await click('breathe');
+  assert.equal(await page.innerText('#phase'),'吸气');
+  await click('restart');await click('sound');assert.match(await page.innerText('#soundStatus'),/正在播放/);
+  await click('sound');await shot('breath');
+  await page.clock.install({time:new Date(now)});
+  await click('breathe');await page.clock.fastForward(4100);assert.equal(await page.innerText('#phase'),'屏息');
+  await page.clock.fastForward(7000);assert.equal(await page.innerText('#phase'),'呼气');
+  await page.clock.fastForward(8000);assert.equal(await page.innerText('#phase'),'吸气');
+  await click('restart');
+  for(const id of ['gad7','phq9','ipip50']){
+    await click('assessment');
+    if(id==='gad7')await page.click('#confirmButton');
+    await button('startQuestionnaire',id).click();
+    while(await page.isVisible('#questionnaireForm')){
+      await page.locator('#questionnaireForm').evaluate(f=>{
+        for(const group of f.querySelectorAll('fieldset'))group.querySelector('input[type=radio]:enabled')?.click();
+        f.requestSubmit();
+      });
+    }
+    await page.getByText('已自动保存',{exact:true}).waitFor();
+    assert.doesNotMatch(await page.innerText('.v-page'),/AI 阅读指南|保存到我的测评|题本来源/);
+  }
+  await click('mine');await click('myAssess');
+  assert.equal(await page.locator('.v-chart polyline').count(),2);
+  assert.equal(await page.locator('.v-bar').count(),5);await shot('chart');
+  await button('series','gad7').click();assert.equal(await page.locator('.v-chart polyline').count(),1);
+  await click('mine');await click('myRecords');await page.click('#range label:has([value="14"])');await page.click('#range button');
+  await page.waitForSelector('#report');assert.match(await page.innerText('#report'),/本地回顾/);
+  await page.route('**/api/session',async r=>{
+    const response=await r.fetch();
+    await r.fulfill({response,json:{...await response.json(),modelAvailable:true,model:true,reviewAvailable:true}});
+  });
+  await page.route('**/api/status',r=>r.fulfill({json:{configured:true}}));
+  await page.route('**/api/chat/stream',r=>r.fulfill({body:JSON.stringify({type:'final',result:{reply:'虚构回复',guidance:[]}})+'\n'}));
+  await page.route('**/api/title',r=>r.fulfill({json:{title:'复习节奏与睡眠'}}));
+  await page.route('**/api/reflection',r=>{
+    delivered.push(r.request().postDataJSON());
+    return r.fulfill({json:{sections:Object.fromEntries(['overview','pattern','growth','next','closing'].map(k=>[k,{text:'模拟报告段落',refs:[0,1]}]))}});
+  });
+  await page.reload();await page.waitForSelector('#chat');await shot('home');
+  await page.fill('#chat','虚构的复习问题');await page.press('#chat','Enter');
+  await page.getByText('复习节奏与睡眠',{exact:true}).waitFor();
+  await click('newChat');assert.equal(await page.isVisible('dialog'),false);
+  await click('openChat');assert.match(await page.innerText('#timeline'),/虚构回复/);
+  await click('more');await click('renameChat');await page.fill('#historyName','我的标题');await page.click('#confirmButton');
+  await click('more');await click('archiveChat');assert.equal(await page.locator('[data-action=openChat]').count(),0);
+  await click('mine');await click('privacy');await click('archived');await click('archiveChat');
+  await click('openChat');await click('summary');await page.fill('[name=concern]','模拟小结');
+  await page.click('#summaryForm [type=submit]');await page.click('.v-summary summary');await click('editSummary');
+  await page.fill('[name=concern]','更新后的小结');await page.click('#summaryForm [type=submit]');
+  await page.check('[name=export]');const download=page.waitForEvent('download');await click('exportSummaries');
+  assert.match(require('node:fs').readFileSync(await (await download).path(),'utf8'),/更新后的小结/);
+  await page.click('#range summary');await page.uncheck('[value=moment]');await page.uncheck('[value=summary]');
+  await page.check('[name=authorized]');await page.click('#range label:has([value="30"])');await page.click('#range button');
+  await page.waitForSelector('#report .evidence');
+  assert.equal(delivered[0].days,30);assert.deepEqual(delivered[0].scope,['mood','score']);
+  assert.doesNotMatch(JSON.stringify(delivered),/私密随记|日落|晨光|小结|复习|base64|uid/);
+  await click('regenerate');await page.waitForSelector('#report .evidence');assert.equal(delivered.length,2);
+  await page.locator('.evidence summary').first().click();await shot('report');
+  assert.ok((await page.pdf({format:'A4'})).length>10000);
+  await click('keepReport');await page.reload();await page.waitForSelector('#chat');
+  await click('mine');await click('myRecords');await click('openReport');await page.waitForSelector('#report .evidence');
+  await click('mine');await click('privacy');await click('wipeChats');await click('close');
+  assert.equal(await page.locator('[data-action=openChat]').count(),1);
+  await click('wipeAll');await page.click('#confirmButton');await page.waitForSelector('#dialog',{state:'hidden'});
+  await page.reload();await page.waitForSelector('#chat');await click('checkin');
+  assert.equal(await page.locator('aside details').count(),0);assert.equal(await page.locator('[data-action=openChat]').count(),0);
+  await page.unrouteAll({behavior:'wait'});
+  assert.deepEqual(errors,[]);
+  console.log('PASS unified workspace, device storage, photos, filters, assessment charts, reports, export, and privacy');
+};

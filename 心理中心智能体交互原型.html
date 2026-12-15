@@ -1058,7 +1058,7 @@ const initial=()=>({
   questionnaire:null, assessmentResult:null, assessmentHistory:[],
   guidance:[],schoolMatches:null,hotlineNotice:false,suppressSuggestions:false,consultPanelOpen:false,streamText:'',roomBooking:null,supportBack:'',featurePreview:null,bookingOrigin:null
 });
-let state=initial();
+let state=initial(), studio=null;
 if(campusMode&&['home','mine','assessment','myRecords'].includes(campus.view))state.screen=campus.view;
 
 let modelReady=campusMode&&campus.model===true&&campus.modelAvailable===true&&!campus.preview;
@@ -1105,7 +1105,7 @@ function readChat(id){
     !Number.isFinite(new Date(entry.updated).getTime()) || typeof entry.updated!=='number' ||
     !Array.isArray(entry.messages) || !entry.messages.length || entry.messages.length%2 ||
     !entry.messages.every((m,i)=>m?.who===(i%2?'助手':'学生') && typeof m.text==='string'))return null;
-  return {id,title:entry.title,updated:entry.updated,messages:entry.messages,hotline:entry.hotline===true,saved:true};
+  return {id,archived:entry.archived===true,title:entry.title,updated:entry.updated,messages:entry.messages,hotline:entry.hotline===true,saved:true};
 }
 function loadChats(){
   chatHistory.clear();
@@ -1140,7 +1140,7 @@ function storeChat(entry){
       }
       // Never persist drafts, assessment data, summary fields or partial streams.
       const {title,updated,messages,hotline}=entry;
-      localStorage.setItem(chatPrefix+entry.id,JSON.stringify({title,updated,messages,hotline}));
+      localStorage.setItem(chatPrefix+entry.id,JSON.stringify({title,updated,messages,hotline,...(entry.archived?{archived:true}:{})}));
     }catch(error){
       if(error.message==='stale')throw new Error('这段对话已在其他页面更改，请重新查看历史对话。');
       throw new Error(saveFailure);
@@ -1154,7 +1154,7 @@ function recordChatTurn(session,saveNew=autoSaveChats){
   const previous=chatHistory.get(session.chatId);
   const now=Date.now();
   const entry={
-    id:previous?.id||chatId(),title:previous?.title||defaultChatTitle(now),
+    id:previous?.id||chatId(),title:previous?.title||studio?.localTitle(session.messages[1]?.text)||defaultChatTitle(now),
     updated:now,messages:session.messages.slice(1),hotline:session.hotlineNotice,
     fields:session.fields,saved:previous?.saved??saveNew
   };
@@ -1167,6 +1167,8 @@ function recordChatTurn(session,saveNew=autoSaveChats){
     session.historyError=error.message+' 本轮仅在本页保留。';
   }
   session.chatId=entry.id;
+  if(studio&&!previous&&entry.saved&&modelReady&&!session.hotlineNotice)void studio.nameChat(entry);
+  if(studio&&session.screen!=='home')studio.refreshHistory();
 }
 function switchChat(entry=null){
   // Cancel only the old conversation, leaving directory and assessment requests intact.
@@ -1420,7 +1422,7 @@ function consentPage(){
 }
 
 function render(focusId){
-  navSlot.innerHTML=hasConsent?navigation():'';
+  navSlot.innerHTML=hasConsent&&!studio?navigation():'';
   if(campusMode&&!hasConsent){app.replaceChildren();return;}
   if(state.screen!=='myRecords')growthReview?.reset();
   resetBackup();
@@ -1429,7 +1431,8 @@ function render(focusId){
   stopBreathing();
   document.querySelector('#relaxPlayer')?.pause?.();
   const previousTop=app.querySelector('.history-scroll')?.scrollTop||0;
-  app.innerHTML=!hasConsent?consentPage():state.screen==='home'?(wideChat?.matches?historyRail():'')+student():servicePage();
+  app.innerHTML=studio?studio.draw():!hasConsent?consentPage():state.screen==='home'?(wideChat?.matches?historyRail():'')+student():servicePage();
+  studio?.mount();
   const rail=app.querySelector('.history-rail .history-scroll');
   if(rail)rail.scrollTop=previousTop;
   if(!state.profileMasked&&state.coveredDraft){
@@ -1458,7 +1461,7 @@ function schoolLink(url){
 }
 function schoolReply(matches){
   if(!hasDirectory)return campusLink(schoolConsultBookingUrl,'到学校平台查看老师和余号');
-  const directory=button('查看老师资料与排班','schoolConsult');
+  const directory=button(studio?'咨询师名录':'查看老师资料与排班','schoolConsult');
   if(!Array.isArray(matches?.counselors))return `<span class="school-consult-reply">${directory}<small class="muted">排班资料非实时，当前名额请以学校官网为准。</small></span>`;
   const people=matches.counselors.filter(p=>p?.name).slice(0,3);
   const rows=people.map(p=>{
@@ -1484,6 +1487,7 @@ function schoolProfiles(){
   if(schoolError)return `<p class="notice" role="alert">${esc(schoolError)}</p>${button('重试读取资料','retrySchoolData')}`;
   if(schoolLoading||!schoolData)return `<p role="status">${schoolLoading?'正在读取咨询资料…':'暂无校方资料，请通过官网查看。'}</p>`;
   const p=schoolData.counselors[state.profileIndex];
+  const start=studio?(state.schoolPage||0)*6:0;
   const option=(value,label,current,disabled=false)=>`<option value="${esc(value)}" ${value===current?'selected':''} ${disabled?'disabled':''}>${esc(label)}</option>`;
   const modes=schoolData.available_modes??schoolData.filter_options?.modes;
   const verifiedModes=Array.isArray(modes)?modes:null;
@@ -1504,10 +1508,10 @@ function schoolProfiles(){
     <p class="muted" role="status">${esc(Object.values(schoolFilters).filter(Boolean).join(" · ")||"全部已收录资料")} · ${schoolData.counselors.length} 位${schoolFilters.date&&schoolData.counselors.length?'有参考时段':''}</p>
     ${schoolData.schedule_note&&schoolFilters.date?'<p class="notice" role="status">'+esc(schoolData.schedule_note)+'</p>':''}
     <div class="school-profile-list">
-      <div class="profile-links">${schoolData.counselors.map((teacher,i)=>`
+      <div class="profile-links">${schoolData.counselors.slice(start,studio?start+6:undefined).map((teacher,offset)=>{const i=start+offset;return `
         <button type="button" data-action="viewProfile" data-id="${i}" aria-pressed="${state.profileIndex===i}">
           <strong>${esc(teacher.name)}</strong><small>${esc(teacher.expertise)}</small><span class="profile-cta">查看资料与排班</span>
-        </button>`).join('')||(schoolData.schedule_note&&schoolFilters.date?'':'<p class="empty">当前资料没有匹配结果，不代表学校无号。请清除筛选或查看官网完整名单。</p>')}</div>
+        </button>`}).join('')||(schoolData.schedule_note&&schoolFilters.date?'':'<p class="empty">当前资料没有匹配结果，不代表学校无号。请清除筛选或查看官网完整名单。</p>')}</div>
       ${p?`<article class="school-profile" tabindex="-1" aria-labelledby="teacherName">
       ${button(icon('back')+'返回列表','closeProfile')}
       <h2 id="teacherName">${esc(p.name)}</h2>
@@ -1519,12 +1523,14 @@ function schoolProfiles(){
       <a href="${esc(schoolLink(p.source_url))}" target="_blank" rel="noopener noreferrer">${campusMode&&campus.preview?'到校方官网查看实际服务':'到官网查看与预约 · '+esc(p.name)}</a>
       </article>`:''}
     </div>
+    ${studio?.pages(schoolData.counselors.length)||''}
     <details class="school-booking-notes"><summary>预约须知与测评要求</summary><ol>${schoolData.booking_notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ol></details>`;
 }
 function renderSchoolData(){
   const section=document.querySelector('#schoolData');
   if(!section)return;
   section.innerHTML=schoolProfiles();
+  studio?.directory(section);
   const filters=section.querySelector('#schoolFilterForm');
   if(filters && state.profileDraft){
     for(const [name,value] of Object.entries(state.profileDraft))filters.elements.namedItem(name).value=value;
@@ -1555,7 +1561,7 @@ function loadSchoolData(){
 }
 async function querySchoolData(text='',filters={}){
   if(!hasDirectory||!hasConsent||schoolLoading)return;
-  state.profileIndex=null;state.profileDraft=null;
+  state.profileIndex=null;state.profileDraft=null;state.schoolPage=0;
   const version=++schoolRequestVersion, session=state;
   schoolLoading=true;schoolError='';
   renderSchoolData();
@@ -1642,6 +1648,7 @@ function chatSuggestions(){
   </div>`;
 }
 function student(){
+  if(studio)return studio.chat({schoolReply,matchedHelp,starterChips,quickReplies});
   const current=chatHistory.get(state.chatId);
   const compact=compactChat();
   const suggestions=chatSuggestions();
@@ -1959,7 +1966,7 @@ function assessmentLibrary() {
   }).join('');
   const note=guestMode?'<p>完成测评后可在「我的测评」暂存和回看结果。'+guestLifetime+'</p>':
     '<p>选择想了解的主题，可在交我心内完成问卷并查看结果。</p>';
-  return note+groups;
+  return (studio?'':note)+groups;
 }
 
 const assessmentPageSize = 8;
@@ -1997,6 +2004,7 @@ function assessmentSupport() {
 }
 
 function assessmentSources(scale) {
+  if(studio)return '';
   return `<p class="footer muted">${esc(scale.attribution)} · ${externalLink(scale.source,'题本来源')} · ${externalLink(scale.guide,'计分与说明')}
     ${scale.license ? ' · '+externalLink(scale.license,'CC BY-ND 4.0') : ''}</p>`;
 }
@@ -2080,6 +2088,7 @@ let aiAssessmentNotes = new WeakMap();
 let aiAssessmentGuides = null;
 
 if(campusMode)campus.clear=()=>{
+  studio?.destroy();studio=null;
   growthReview?.reset();
   campus.reviews=[];
   hasConsent=false;
@@ -2339,15 +2348,15 @@ function helpCard(item,matched=false,open=false){
     </summary>
     <div class="help-info">
       ${matched?'':'<p><b>'+esc(office)+'</b></p><p>'+esc(first)+'</p>'}
-      <div class="help-links">${campusLink(url,entry)}${extra?campusLink(extra.url,extra.entry):''}${source!==url?campusLink(source,'校方说明'):''}</div>
+      <div class="help-links">${campusLink(url,entry)}${extra?campusLink(extra.url,extra.entry):''}${source!==url?campusLink(source,studio?'校方官网':'校方说明'):''}</div>
       <p class="help-contacts"><span>${esc(contact)}</span>
         ${phone?'<a href="tel:'+esc(phone)+'">'+icon('phone')+esc(phone)+'</a>':''}
         ${email?'<a href="mailto:'+esc(email)+'">'+esc(email)+'</a>':''}
       </p>
       <b>可以这样办</b>
       <ol>${steps.map(step=>'<li>'+esc(step)+'</li>').join('')}</ol>
-      <p class="help-sample"><b>不知道怎么开口？</b><br>“${esc(opening)}”</p>
-      ${id==='counseling'&&hasDirectory?button('查看咨询师资料与排班','schoolConsult'):''}
+      ${studio?'':`<p class="help-sample"><b>不知道怎么开口？</b><br>“${esc(opening)}”</p>`}
+      ${id==='counseling'&&hasDirectory&&!studio?button('查看咨询师资料与排班','schoolConsult'):''}
     </div>
   </details>`;
 }
@@ -2359,6 +2368,7 @@ function matchedHelp(item){
   return `<div class="help-label">校内求助渠道${button('全部渠道'+icon('arrow'),'campusHelp')}</div><div class="help-list">${cards.map(row=>helpCard(row,true,!compactChat()&&cards.length===1)).join('')}</div>`;
 }
 function helpPage(){
+  if(studio)return '<div class="help-list">'+(helpCatalog.map(item=>helpCard(item)).join('')||'暂未读取到校内渠道，请使用顶部人工求助。')+'</div>';
   const selected=state.supportBack==='campusHelp'&&!state.suppressSuggestions?helpMatches.get(state.messages.at(-1))||[]:[];
   const ordered=[...helpCatalog].sort((a,b)=>Number(selected.includes(b.id))-Number(selected.includes(a.id)));
   return `<p>从眼前最想解决的一件事开始。点开卡片，查看联系谁、怎么办以及如何开口。</p>
@@ -2765,7 +2775,7 @@ function profileItem(raw,kind,index){
     if(!Number.isInteger(raw.mood)||!moodOptions[raw.mood])throw new Error();
     const moment=raw.happyMoment;
     if(moment!==undefined&&(typeof moment!=='string'||moment.length>120))throw new Error();
-    return {...item,mood:raw.mood,note:typeof raw.note==='string'?raw.note:'',
+    return {...item,...(raw.level?{level:raw.level,mode:raw.mode,custom:raw.custom||''}:{}),mood:raw.mood,note:typeof raw.note==='string'?raw.note:'',
       happyMoment:moment?.trim()||'',
       date:localDay(item.savedAt),time:profileTime(item.savedAt).slice(-5)};
   }
@@ -2846,6 +2856,7 @@ function changeProfile(patch,clear=''){
     if(guestMode)growthReview?.sourcesChanged(decoded,!!clear);
     else if(growthReview)campus.reviews=[]; // Do not display a stale paragraph while the source write is pending.
     Object.assign(state,decoded,{profileRaw:next,profileError:''});
+    studio?.sourcesChanged();
   }catch(e){
     if(e.message==='changed')throw new Error('档案已在其他页面更新。请重新打开个人心理档案再试。');
     throw new Error(state.profileError||saveFailure);
@@ -3041,6 +3052,7 @@ function checkinPage(item={}){
   </form>`;
 }
 function profileSubmit(label,extra=''){
+  if(studio)return `<div class="profile-submit"><p role="alert" hidden></p><button class="primary" type="submit">${label}</button></div>`;
   return `<div class="profile-submit"><p class="muted">${guestMode?guestLifetime:campusMode?'保存在你的账号中。使用共用设备时，离开前请退出账号。':'保存在当前浏览器，共用设备的其他使用者也可能看到。'}</p>
     <p role="alert" class="notice" hidden></p><div class="row"><button type="submit" class="primary">${label}</button>${extra}</div></div>`;
 }
@@ -3614,7 +3626,7 @@ function timelineEntries(shown,hasRecords){
   </div>`;
 }
 // The campus shell alone loads the review module and its authenticated request adapter.
-const growthReview=campusMode&&typeof createGrowthReview==='function'?createGrowthReview({
+const growthReview=campusMode&&!campus.device&&typeof createGrowthReview==='function'?createGrowthReview({
   app,campus,esc,icon,modal,localDay,profileTime,summaryFields,moodOptions,questionnaires,
   allRecords,assessmentScore,
   visible:()=>hasConsent&&state.screen==='myRecords'&&!state.profileMasked,
@@ -3992,10 +4004,11 @@ app.addEventListener('submit',event=>{
     if (Number(event.target.dataset.end) < questionnaires[draft.id].items.length) draft.step++;
     else {
       state.assessmentResult=scoreQuestionnaire(draft);
+      studio?.saveScore(state.assessmentResult);
       state.questionnaire=null;
       state.screen='assessmentResult';
       render();
-      const heading=app.querySelector('.page-top h1');
+      const heading=app.querySelector('.page-top h1,.v-page h1');
       heading.tabIndex=-1;
       heading.focus({preventScroll:true});
       window.scrollTo(0,0);
@@ -4064,6 +4077,7 @@ document.addEventListener('click',event=>{
   const control=event.target.closest('[data-action]');
   if(!control)return;
   const {action,id}=control.dataset;
+  if(studio?.act(action,id,control))return;
   if(action==='chatMenu'){openChatDrawer();return;}
   if(action==='toggleHistoryRail'){toggleHistoryRail(control);return;}
   const drawer=control.closest?.('#chatDrawer');
@@ -4232,7 +4246,7 @@ document.addEventListener('click',event=>{
       const index=state.profileIndex;
       state.profileIndex=null;
       renderSchoolData();
-      document.querySelectorAll('[data-action=viewProfile]')[index]?.focus({preventScroll:true});
+      document.querySelector('[data-action=viewProfile][data-id="'+index+'"]')?.focus({preventScroll:true});
       window.scrollTo(0,state.profileScroll);
       return;
     }
@@ -4383,7 +4397,16 @@ const statusReady=localApp?fetch('/api/status').then(response=>{
   serviceReady=campusMode||modelReady||result.offline===true;
   if(state.screen==='campusHelp'||(campusMode&&((before!==modelReady&&state.screen==='home')||state.screen==='assessmentResult')))render();
 }).catch(()=>{}):Promise.resolve();
-loadChats();loadProfile();
+if(campusMode&&campus.device){
+  autoSaveChats=true;
+  loadChats();loadProfile();
+  studio=createStudio({app,campus,state,esc,icon,button,render,modal,fetch,sessionJson,
+    ready:()=>modelReady,chatHistory,orderedChats,switchChat,storeChat,chatKeys,localStorage,
+    student,chatId,assessmentLibrary,assessmentResult,questionnairePage,questionnaires,assessmentScore,
+    startQuestionnaire,updateRecord,changeProfile,summary,profileTime,localDay,
+    campusRooms,schoolConsultSource,campusLink,hasDirectory,renderSchoolData,helpPage,
+    refreshDirectory:()=>querySchoolData('',schoolFilters)});
+}else{loadChats();loadProfile();}
 render();
 if(hasConsent)void statusReady.then(loadLocalData);
 </script>

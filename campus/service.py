@@ -232,7 +232,8 @@ class Campus:
                     403, "游客记录仅在本页暂存，不能写入账号档案。")
         if model:
             require(self.allowed(ctx, True), 403, "远程对话已关闭，可在账号与隐私中重新开启。")
-        chat = req.url.path.startswith("/api/chat") or req.url.path in ("/api/review/generate", "/api/guest-review/generate")
+        chat = req.url.path.startswith("/api/chat") or req.url.path in (
+            "/api/review/generate", "/api/guest-review/generate", "/api/reflection", "/api/title")
         self.limit(req, ctx, "chat" if chat else "api", 20 if chat else 120)
         if model and self.independent and self.enabled():
             self.reserve_model()
@@ -246,6 +247,7 @@ class Campus:
         from .auth import install_auth
         store = self.store
         app.state.preview = self.preview
+        app.state.independent = self.independent
         app.state.store = store
         if self.independent:
             from . import member_auth
@@ -339,12 +341,17 @@ class Campus:
                     source = (ROOT.parent / "心理中心智能体交互原型.html").read_text(encoding="utf-8")
                     if source.count("<script>") != 1 or source.count("</script>") != 1:
                         raise RuntimeError
-                    bootstrap = ('<link rel="stylesheet" href="/assets/space.css">'
+                    assets = ""
+                    if self.independent:
+                        assets = ('<link rel="stylesheet" href="/assets/studio.css">' +
+                                  "".join(f'<script defer src="/assets/{name}.js"></script>'
+                                          for name in ("device", "reading", "wellbeing", "studio")))
+                    bootstrap = (assets + '<link rel="stylesheet" href="/assets/space.css">'
                                  '<link rel="stylesheet" href="/assets/review.css">'
                                  f'<script nonce="{request.state.nonce}">function boot(localStorage,sessionStorage,fetch,campus){{\n')
-                    return HTMLResponse(source.replace("<script>", bootstrap).replace(
+                    return HTMLResponse(source.replace(
                         "</script>", '\n}</script><script defer src="/assets/review.js"></script>'
-                        '<script defer src="/assets/space.js"></script>'))
+                        '<script defer src="/assets/space.js"></script>').replace("<script>", bootstrap))
             name = "console" if page == "/console" else "gate"
             return HTMLResponse(f"""<!doctype html><html lang="zh-CN"><meta charset="utf-8">
               <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -355,8 +362,9 @@ class Campus:
         @app.get("/assets/{name}")
         def asset(name: str):
             require(not self.independent or not name.startswith("console."), 404, "文件不存在。")
-            require(name in {n + suffix for n in ("console", "gate", "space", "review") for suffix in (".js", ".css")},
-                    404, "文件不存在。")
+            names = {n + suffix for n in ("console", "gate", "space", "review", "studio")
+                     for suffix in (".js", ".css")}
+            require(name in names | {"reading.js", "wellbeing.js", "device.js"}, 404, "文件不存在。")
             return FileResponse(SITE / name)
 
         @app.get("/api/status")
@@ -398,6 +406,9 @@ class Campus:
                         result["logoutUrl"] = self.origins["login"] + "/auth/school-logout"
                     return result
                 core = self.allowed(ctx)
+                if self.independent and core and not ctx["shared"] and not self.guest_only:
+                    owner = self.browser(request) if self.is_guest(ctx) else [ctx["id"], ctx["generation"]]
+                    result["deviceKey"] = store.mac("local-v2", [owner, self.is_guest(ctx)])
                 model = self.allowed(ctx, True)
                 result.update(shared=bool(ctx["shared"]), binding=self.binding(ctx), core=core, model=model,
                               directoryAvailable=self.preview or os.getenv("JWX_CAMPUS_DIRECTORY") == "approved",
@@ -589,7 +600,7 @@ def member_app(origin, store, *, guest_only=False, account_origin=None):
     model_version = ("DeepSeek Flash 1.0" if business.model.MODEL_CONFIG["base_url"] == FLASH_BASE_URL
                      else "校内模型服务 1.0")
     settings = Settings({"student": canonical_origin(origin, campus_guest=guest_only)}, "",
-                        "交我心独立服务 1.0", model_version, independent=True, guest_only=guest_only,
+                        "交我心独立服务 2.0", model_version, independent=True, guest_only=guest_only,
                         account_origin=canonical_origin(account_origin.rstrip("/")) if account_origin else "")
     return create_app(settings, store)
 

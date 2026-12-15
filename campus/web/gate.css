@@ -149,3 +149,13 @@ footer small .icon {margin-right:4px}
   :root {--paper:#131314; --surface:#1c1d1e; --teal:#7cd4c8; --on:#111918; --ink:#ececeb; --muted:#a3a3a0; --line:#2d2e30; --edge:#8a8a86; --tint:#212d2c; --danger:#ffac9a; --notice:#f8d89f; --cream:#382e20; --sky:linear-gradient(180deg,var(--paper),#18191b)}
 }
 @media print {#gate,dialog {display:none!important}}
+@media(max-width:355px){
+  .welcome:has(.member) .copy p,.welcome .member:has(#core) h2{display:none}
+  .welcome:has(.member) .copy h1{font-size:1.25rem}
+  .welcome:has(.member){gap:8px}
+  #content:has(.member){padding-top:6px}
+  .member .check{margin-top:6px;padding:7px}
+  .welcome .member{padding:14px}
+  .member p{line-height:1.4}
+  .member .wide{margin-top:10px}
+}

@@ -23,7 +23,7 @@ const moments = [
 ];
 const draft = '图书馆里刚好有个靠窗的位置。';
 const reply = '谢谢你告诉我。';
-const click = (root, name) => root.locator('[data-action="'+name+'"]:visible').first().click();
+const click = (root,name) => root.viewportSize?require('./chat-controls.cjs')(root,name):root.locator('[data-action="'+name+'"]:visible').first().click();
 const checkins = page => page.evaluate(()=>JSON.parse(localStorage.getItem('jiaowoxin_student_profile_v1')||'{}').checkins || []);
 const entry = (page,uid) => page.locator('#record-'+uid);
 async function records(page) {

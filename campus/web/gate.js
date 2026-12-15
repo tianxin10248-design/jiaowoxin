@@ -139,11 +139,13 @@
       </section>
     </div>`;
   }
-  const guestNote = '可体验微打卡、成长回顾和测评。记录只在本页暂存，刷新、离开或退出后清空，不会转入账号。';
+  const guestNote = location.hostname === '127.0.0.1' || location.protocol === 'https:' || location.hostname === 'localhost'
+    ? '对话、打卡与自评结果自动保存在此浏览器，不转入账号。退出后再次使用同一浏览器的人也能查看。'
+    : '记录只在本页暂存，刷新、离开或退出后清空，不会转入账号。';
   const coreNote = '心理信息敏感，泄露可能影响隐私。答卷只在本页计分。';
-  const recordNote = '登录后，主动保存的对话、小结、打卡、测评结果等按账号保存在服务器上。退出登录会保留已存记录。';
-  const chatNote = () => `聊天时，最近最多 16 条消息和小结会发给${esc(session?.modelRecipient||publicInfo.modelRecipient||'交大「致远一号」')}。AI 可能出错，不能替代咨询或急救。`;
-  const memberModelNote = () => `<p>${chatNote()} 自评指南不发送答卷或分数。成长回顾仅发送你另行确认的材料。</p>
+  const recordNote = '对话、打卡和测评结果自动保存在本机，并与小结一起同步至账号。图片和新报告仅存本机。退出后保留记录。';
+  const chatNote = () => `聊天和首轮命名会将最近最多 16 条消息及小结发给${esc(session?.modelRecipient||publicInfo.modelRecipient||'交大「致远一号」')}。AI 可能出错，不能替代咨询或急救。`;
+  const memberModelNote = () => `<p>${chatNote()} 生成成长报告时只发送另行授权的类别，不含图片。</p>
     <p>可在「账号与隐私」关闭 AI，已发出的内容无法撤回。模型服务的留存期限请向维护方核实。${notice}</p>`;
   function accountOrigin() {
     if (!session?.guestOnly || !session.accountOrigin) return '';
@@ -160,6 +162,8 @@
     }
     return `<div class="member-links">${button('login','登录账号')}${button('register','注册账号')}</div>`;
   }
+  const sharedChoice = '<label class="check"><input type="checkbox" id="temporary"><span>共用设备，本次不在本机读写记录</span></label>';
+  const deviceChoice = () => gate.querySelector('#temporary')?.checked ? {shared:true} : {};
   function memberEntry(mode) {
     const register = mode === 'register';
     const title = register ? '注册账号' : '登录账号';
@@ -176,18 +180,20 @@
         <input class="credential" type="password" id="password" name="password" required
           autocomplete="${register?'new-password':'current-password'}" aria-describedby="password-hint">
         <small id="password-hint">10–128 个字符${register?'，请妥善保管笔名和密码':''}。</small>
+        ${sharedChoice}
         <button class="wide primary" data-action="member-submit" type="submit">${title}${icon('arrow')}</button>
       </form>
-      <div class="member-links">${button('return',session.guest?'返回游客设置':'返回游客体验','text')}
+      <div class="member-links">${button('return',session.guest?'返回设置':'返回首页','text')}
         ${button(register?'login':'register',register?'已有账号，去登录':'注册新账号','text')}</div>
     </section>`;
   }
   function memberConsent(temporary) {
     const available = session.modelAvailable;
     return `<section class="card login member">
-      <h2>${temporary?'游客体验':'使用前知情同意'}</h2>
-      <p>${temporary?guestNote:recordNote}</p>
+      <h2>${temporary?'开始之前':'使用前知情同意'}</h2>
+      <p>${session.shared?(temporary?'共用设备仅临时使用，不读写本机记录。':'共用设备不读写本机记录，对话、打卡、小结和测评结果会同步至账号。'):(temporary?guestNote:recordNote)}</p>
       ${session.guestOnly?`<p class="guest-hint">此页使用 HTTP，请勿填写个人隐私信息。${accountOrigin()?'登录和注册将跳转到 HTTPS 账号页。':'登录和注册需使用 HTTPS 账号页，暂未开放。'}</p>`:''}
+      ${!session.guestOnly&&!session.authenticated?sharedChoice:''}
       <label class="check"><input id="core" type="checkbox"><span>我同意核心服务处理心理信息
         <small>${coreNote}</small></span></label>
       <label class="check"><input id="model" type="checkbox" ${available?'':'disabled'}><span>我单独同意使用 AI（可选）
@@ -247,8 +253,8 @@
       ${toggle}</section>` : '';
     if (temporary && session.guestOnly) return model+`<section><h2>游客体验</h2>
       <p>记录仅在原页面暂存。${accountOrigin()?'跳转至 HTTPS 账号页后，临时记录不会转入账号。':'登录和注册需使用 HTTPS 账号页，暂未开放。'}</p>${memberLinks()}</section>`;
-    if (temporary) return model+`<section><h2>想要保存记录？</h2>
-      <p>游客记录只在本页暂存。登录后可长期保存新记录。</p>${memberLinks()}</section>`;
+    if (temporary) return model+`<section><h2>使用独立账号</h2>
+      <p>未登录时的本机记录不会转入账号。</p>${memberLinks()}</section>`;
     return model+deletion()+`<section><h2>管理账号</h2>
       <p>仅退出会清空临时内容。撤回核心服务同意或注销会删除相关已存内容。</p>
       <div class="buttons">${session.core||session.hasCoreConsent?button('withdraw','撤回核心服务同意','danger'):''}
@@ -265,7 +271,7 @@
       <h1 tabindex="-1">${session.guestOnly?'体验与隐私':'账号与隐私'}</h1>
       ${temporary?`<p>${guestNote}</p>`:
         adminPage?`<p>工作人员账号独立于学生账号，后台权限不包含学生心理档案。</p>`:
-        session.core?`<p>核心服务已启用。主动保存的记录会保留在你的账号中。</p>`:
+        session.core?`<p>核心服务已启用。已存记录会保留在你的账号中。</p>`:
         session.hasCoreConsent?`<p>核心服务协议已更新。重新同意后可访问原档案，你也可以直接撤回原授权并删除记录。</p>`:
         `<p>${session.withdrawn?'已撤回核心服务同意，原档案不可读取。重新启用不会撤销原删除任务或恢复旧记录。':'核心服务尚未启用。你可以先了解隐私说明，随时决定是否开始使用。'}</p>`}
       <div class="buttons">${button(adminPage||session.core?'space':'sign',next,'primary')}${exit}</div>
@@ -521,7 +527,7 @@
     const model = gate.querySelector('#model');
     const choice = {core:true,model:!model.disabled && model.checked,
       version:session.version,modelVersion:session.modelVersion};
-    if (temporary) void save('/auth/guest',{},'',choice);
+    if (temporary) void save('/auth/guest',deviceChoice(),'',choice);
     else void save('/api/consent',choice);
   }
   document.addEventListener('submit',event=>{
@@ -547,7 +553,7 @@
       showError('密码长度应为 10–128 个字符。');
       return;
     }
-    void save('/auth/'+mode,{username,password});
+    void save('/auth/'+mode,{username,password,...deviceChoice()});
   });
   document.addEventListener('click',event=>{
     const control = event.target.closest('button[data-action]');

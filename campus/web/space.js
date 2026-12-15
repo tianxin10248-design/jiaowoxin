@@ -1,4 +1,4 @@
-// Campus-only boundary around the original student UI. No browser storage or credential in the URL.
+// Campus-only boundary around the original student UI. The independent app adds a scoped, encrypted device store.
 (() => {
   'use strict';
   const app=document.querySelector('#app');
@@ -80,6 +80,7 @@
 
   function shield(message,finished=false){
     document.querySelector('#chatDrawer[open]')?.close();
+    campus?.hide?.();
     app.hidden=true;
     app.inert=true;
     if(document.querySelector('#dialog')?.open)document.querySelector('#dialog').close();
@@ -97,7 +98,7 @@
     cover.hidden=true;
     nav.hidden=false;
     exit.hidden=false;
-    guestLabel.hidden=!session.guest;
+    guestLabel.hidden=!session.guest || !!campus?.device;
     if(session.guestOnly){
       guestLabel.textContent='校内游客试用';
       if(session.accountOrigin){
@@ -113,7 +114,7 @@
   }
   function stop(message){
     if(ended)return;
-    if(session?.guest&&(message===closed||message===expired)){
+    if(session?.guest&&!campus?.device?.save&&(message===closed||message===expired)){
       message='游客体验已结束或授权已更改，本页临时内容已清空。请重新进入游客体验。';
       cover.querySelector('a[href="/"]').textContent='重新进入游客体验';
     }
@@ -174,7 +175,7 @@
       headers.set('X-CSRF-Token',session.csrf);
     }
     const signals=[lifetime.signal,options.signal,AbortSignal.timeout(
-      ['/api/chat/stream','/api/assessment/explain','/api/review/generate','/api/guest-review/generate'].includes(url)?130000:15000
+      ['/api/chat/stream','/api/title','/api/reflection','/api/assessment/explain','/api/review/generate','/api/guest-review/generate'].includes(url)?130000:15000
     )].filter(Boolean);
     // WebKit sends Origin: null on same-origin POSTs under the page's no-referrer policy.
     // Limit the override to this same-origin wrapper and never include the page path or query.
@@ -228,6 +229,7 @@
         const saved=await json('/api/records',{revision,data:records});
         if(saved.revision!==revision+1)throw Error();
         revision=saved.revision;
+        campus.device?.persist();
         if(saved.reviews){
           campus.reviews=saved.reviews;
           campus.refreshReviews?.();
@@ -347,7 +349,7 @@
     const near=left<=300;
     clock.hidden=!near&&!warning;
     if(clock.hidden)return;
-    const expiring=session.guest?'游客会话即将结束，本页内容将清除。':'本次会话不可续期，请及时保存当前小结或完成操作。';
+    const expiring=session.guest&&!campus?.device?.save?'游客会话即将结束，本页内容将清除。':'本次会话不可续期，请及时保存当前小结或完成操作。';
     const label=near?(absolute?expiring:'即将因空闲退出。'):
       '校方资格同步暂时中断，本次会话最早可能在 '+new Date(warning*1000).toLocaleTimeString('zh-CN')+' 结束。';
     const text=clock.querySelector('span');
@@ -455,18 +457,36 @@
       if(!accept(await json('/api/session'),since))return;
       if(!Number.isSafeInteger(snapshot.revision)||session.revision!==snapshot.revision)return stop(changed);
       revision=snapshot.revision;
-      // Both adapters live in this tab. Only signed-in accounts sync changes.
-      records=session.guest?memory({}):memory(snapshot.data,scheduleSave);
+      let device;
+      if(session.independent && typeof openDevice==='function'){
+        try{device=await openDevice(session.deviceKey)}
+        catch{
+          device=await openDevice(null);
+          savingNote.insertAdjacentHTML('afterend','<span role="alert">无法打开本机存储，本次不在本机保存。</span>');
+        }
+      }
+      if(ended)return;
+      const signedIn=!session.guest;
+      const persist=()=>device?.save?.(records);
+      records=memory(signedIn?snapshot.data:device?.records||{},()=>{
+        if(signedIn)scheduleSave();
+        else persist();
+      });
+      if(device){
+        device.persist=persist;
+        // The server revision is authoritative for signed-in accounts, including cross-device clears.
+        if(signedIn&&device.records&&JSON.stringify(device.records)!==JSON.stringify(snapshot.data))persist();
+      }
       transient=memory({'jiaowoxin-informed-consent-v6':'accepted'});
       const {model,modelAvailable,reviewAvailable,guides,preview,view,independent,guest,guestOnly,directoryAvailable}=session;
-      campus={model,modelAvailable,reviewAvailable,guides,preview,view,independent,guest,guestOnly,directoryAvailable,
+      campus={device,model,modelAvailable,reviewAvailable,guides,preview,view,independent,guest,guestOnly,directoryAvailable,
         modelRecipient:session.modelRecipient,
         reviews:snapshot.reviews||[],reviewRequest:guest?guestReview:reviewRequest};
       if(guestOnly){
         cover.querySelector('a[href="/"]').textContent='返回体验入口';
         cover.querySelector('a[href="/account"]').textContent='体验设置';
       }
-      if(guest)exit.title='退出游客模式';
+      if(guest)exit.title='结束体验';
       previewLabel.hidden=!preview;
       boot(records,transient,request,campus);
       ready=true;
