@@ -30,7 +30,22 @@ function createStudio(api){
     if(!response.ok)throw Error('服务暂不可用');
     return response.json();
   };
-  const tools={...api,post,notice,empty,go};
+  // The petal's local origin is also the shared center of the radial fade.
+  function sakura(id){
+    const petal='M0 -90 C6 -90 10 -102 23 -102 C44 -102 55 -79 50 -55 C45 -31 21 -1 0 4 C-21 -1 -45 -31 -50 -55 C-55 -79 -44 -102 -23 -102 C-10 -102 -6 -90 0 -90Z';
+    return `<svg class="sakura" viewBox="-120 -120 240 240" aria-hidden="true" focusable="false">
+      <defs><radialGradient id="sakura-${id}" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="108">
+        <stop offset="0" stop-opacity=".84"/>
+        <stop offset=".27" stop-opacity=".72"/>
+        <stop offset=".59" stop-opacity=".59"/>
+        <stop offset="1" stop-opacity=".32"/>
+      </radialGradient></defs>
+      <g fill="url(#sakura-${id})" stroke="none">
+        ${Array.from({length:5},(_,i)=>`<g transform="rotate(${72*i})"><path d="${petal}"/></g>`).join('')}
+      </g>
+    </svg>`;
+  }
+  const tools={...api,post,notice,empty,go,sakura};
   const reading=createReading(tools), wellbeing=createWellbeing(tools);
   let collapsed=false,menu='',dead=false,scoreNotice='',oldScreen='',historyTop=0;
   document.body.classList.add('v2');

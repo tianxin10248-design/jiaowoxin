@@ -154,13 +154,15 @@ async function run(){
       browser=await webkit.launch();
       const mobile=await open(375,'guest');
       await click(mobile,'checkin');
+      const {checkMood,checkBreath}=require('./sakura-checks.cjs');
+      const shapes=await checkMood(mobile);
       await mobile.fill('[name=happyMoment]','临时测试');
       await mobile.click('#moment button[type=submit]');
       await mobile.getByText('打卡完成，已自动保存').waitFor();
       await mobile.reload();await mobile.waitForSelector('#chat');await click(mobile,'checkin');
       await mobile.locator('.warmth').getByText('临时测试').waitFor();
       await click(mobile,'psychoEducation');await click(mobile,'relaxAudio');
-      await click(mobile,'breathe');await mobile.getByText('吸气',{exact:true}).waitFor();
+      await checkBreath(mobile,Date.now(),shapes);
       console.log('PASS WebKit unified mobile drawer, persistence and breathing');
     }
     assert.deepEqual(problems,[]);
