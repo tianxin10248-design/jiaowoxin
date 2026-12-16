@@ -257,8 +257,53 @@ function createVisuals(device){
         <span>${label}</span></label>`).join('')}
     </div>`;
   }
+  function photiniaSpray(){
+    // Local coordinates keep each flower anchored as the petals unfurl.
+    const leaves=[[151,98,-128,1.07],[144,93,-87,.93],[158,95,-62,1.24],
+      [177,99,-26,1.14],[181,104,12,1.22],[161,108,38,1.04],
+      [148,106,147,1.02],[142,99,176,1.21],[165,100,-112,1.02]];
+    const flowers=[[75,113,21,16,.79],[234,76,24,-14,.61],[177,51,29,8,.43],
+      [115,78,44,-19,.21],[178,114,55,12,-.5]];
+    const repeat=(n,draw)=>Array.from({length:n},(_,i)=>draw(i)).join('');
+    return `<svg class="visual photinia spray" viewBox="0 0 320 190" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="spray-leaf" x2="1" y2=".4">
+          <stop stop-color="#334764"/><stop offset="1" stop-color="#819ab0"/>
+        </linearGradient>
+        <linearGradient id="spray-ivory" x1=".45" y1="1" x2=".65" y2="0">
+          <stop stop-color="#f5db9f"/><stop offset=".38" stop-color="#fff9ea"/><stop offset="1" stop-color="#fffefa"/>
+        </linearGradient>
+        <g id="spray-blade">
+          <path d="M0 0Q25 -33 79 0Q33 27 0 0" fill="url(#spray-leaf)" stroke="#a7b6be"/>
+          <path d="M3 0Q37 -3 74 0M25 -1l13 -9M41 -1l10 8" fill="none" stroke="#e4d7b4" stroke-width="1.15"/>
+        </g>
+        <g id="spray-heart">
+          <circle r="7" fill="#efb947"/>
+          ${repeat(10,i=>`<g transform="rotate(${i*36})"><path d="M0 0Q-2 -6 0 -13" stroke="#ce902c" fill="none" stroke-width="1.25"/>
+            <circle cy="-13" r="1.9" fill="#b77c29"/></g>`)}
+          <circle r="4" fill="#ffed91"/>
+        </g>
+      </defs>
+      <g class="foliage">
+        ${leaves.map(([x,y,a,s])=>`<use href="#spray-blade" transform="translate(${x} ${y}) rotate(${a}) scale(${s})"/>`).join('')}
+      </g>
+      ${flowers.map(([x,y,r,a,start])=>`<g class="sprig" style="--dx:${(160-x)*.54}px;--dy:${(95-y)*.54}px">
+        <g transform="translate(${x} ${y}) rotate(${a}) scale(${r/50})">
+        <g class="blossom" style="--start:${start}">
+          ${repeat(5,i=>`<g transform="rotate(${i*72})"><path class="floret" fill="url(#spray-ivory)" stroke="#c8b894" stroke-width="1"
+            d="M0 2C-8 -3 -22 -20 -18 -36C-15 -51 6 -55 15 -43C25 -29 11 -8 0 2Z"/></g>`)}
+          <use href="#spray-heart"/>
+        </g>
+      </g></g>`).join('')}
+      <g class="glints" fill="#e8b04a">
+        ${[[69,46,6],[81,36,3],[264,127,6],[251,139,3],[135,157,4]].map(([x,y,s])=>
+          `<path transform="translate(${x} ${y}) scale(${s})" d="M0 -1Q.1 -.1 .85 0Q.1 .1 0 1Q-.1 .1 -.85 0Q-.1 -.1 0 -1"/>`).join('')}
+      </g>
+    </svg>`;
+  }
   function graphic(id){
     const style=current();
+    if(style==='photinia'&&id==='mood')return photiniaSpray();
     if(style==='classic'){
       const petals=id==='mood'?Array.from({length:6},(_,i)=>`<i style="--i:${i}"></i>`).join(''):'';
       return `<span class="visual classic" aria-hidden="true">${petals}</span>`;

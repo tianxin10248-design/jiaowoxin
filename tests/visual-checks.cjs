@@ -19,7 +19,7 @@ const selected=page=>page.inputValue('.visual-picker input:checked');
 async function checkMood(page){
   assert.equal(await selected(page),'sakura');
   assert.equal(await page.locator('.visual-picker input').count(),3);
-  const shapes={sakura:await checkLevels(page,false)};
+  const shapes={sakura:await checkLevels(page)};
   await page.fill('[name=note]','保留草稿');
   await page.press('#level','End');
   await page.click('#feelings label:first-child');
@@ -30,35 +30,45 @@ async function checkMood(page){
   assert.equal(await page.inputValue('[name=note]'),'保留草稿');
   assert.equal(await page.locator('#feelings :checked').count(),1);
   await page.fill('[name=note]','');
-  shapes.photinia=await checkLevels(page,true);
+  // Breathing keeps the five original ellipses, mood uses a growing cluster.
+  shapes.photinia=Array(5).fill('ellipse');
+  for(const colorScheme of ['dark','light']){
+    await page.emulateMedia({colorScheme,reducedMotion:'reduce'});
+    await page.press('#level','Home');
+    let previous=0;
+    for(const n of [1,1,2,3,4,5,5]){
+      const sizes=await page.locator('.spray .blossom').evaluateAll(nodes=>
+        nodes.map(node=>new DOMMatrix(getComputedStyle(node).transform).a));
+      assert.equal(sizes.filter(x=>x>0).length,n);
+      assert.ok(sizes.at(-1)>previous);
+      previous=sizes.at(-1);
+      await page.press('#level','ArrowRight');
+    }
+    await page.press('#level','Home');
+    assert.equal(await page.locator('.spray .blossom').evaluateAll(nodes=>
+      nodes.filter(node=>node.getBoundingClientRect().width>0).length),1);
+  }
   return shapes;
 }
 
-async function checkLevels(page,round){
+async function checkLevels(page){
   const neutral=await flower(page);
   assert.equal(neutral.shapes.length,5);
   assert.equal(new Set(neutral.shapes).size,1);
-  if(round)assert.ok(neutral.shapes.every(name=>name==='ellipse'));
-  else assert.ok(neutral.shapes.every(d=>d.startsWith('M')));
+  assert.ok(neutral.shapes.every(d=>d.startsWith('M')));
   assert.equal(neutral.stroke,'none');
   assert.ok(neutral.fade.every((v,i)=>v>0&&v<(neutral.fade[i-1]??1)));
   for(const colorScheme of ['dark','light']){
     await page.emulateMedia({colorScheme,reducedMotion:'reduce'});
     await page.press('#level','Home');
     const colors=new Set();
-    let last=0,offset=Infinity,glow=0;
+    let last=0;
     for(let i=1;i<=7;i++){
       if(i>1)await page.press('#level','ArrowRight');
       const f=await flower(page);
       assert.equal(f.rotation,0);
       assert.equal(f.duration,'0s');
       assert.ok(f.scale>last);
-      if(round){
-        assert.ok(f.offset<offset);
-        if(i<6)assert.equal(f.glow,0);
-        else assert.ok(f.glow>glow);
-        offset=f.offset;glow=f.glow;
-      }
       assert.equal(await page.getAttribute('#level','aria-valuetext'),await page.innerText('.feel output'));
       colors.add(f.color);last=f.scale;
     }

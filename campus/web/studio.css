@@ -158,11 +158,34 @@ svg.visual{
 .feel stop{transition:stop-color .55s ease}
 /* The petals travel along their own radial axes as the bud opens. */
 svg.photinia{--size:calc(.84 + .22 * var(--open))}
+.feel svg.spray{
+  width:min(100%,320px);aspect-ratio:320/190;--turn:0deg;--size:1;
+  background:radial-gradient(ellipse closest-side,currentColor,transparent);
+  color:color-mix(in srgb,var(--feel) 20%,transparent);
+}
+.spray .foliage{
+  transform-origin:155px 99px;
+  transform:scale(calc(.43 + .57 * var(--open)));
+  transition:transform .55s ease;
+}
+.spray .sprig{
+  transform:translate(calc(var(--dx) * (1 - var(--open))),calc(var(--dy) * (1 - var(--open))));
+  transition:transform .55s ease;
+}
+.spray .blossom{
+  --growth:clamp(0,(var(--open) - var(--start)) / (1 - var(--start)),1);
+  transform:scale(min(var(--growth) * 1.8,.28 + .72 * var(--growth)));
+  transition:transform .52s cubic-bezier(.2,.68,.28,1);
+}
+.spray .floret{transform:scaleX(calc(.52 + .48 * var(--growth)))}
+.spray .glints{opacity:clamp(0,(var(--open) - .63) * 3,1);transition:opacity .4s ease}
+.feel .spray .blossom{filter:drop-shadow(0 2px 2px #28365226)}
+
 .photinia ellipse{
   transform-box:fill-box;transform-origin:center;
   transform:translateY(calc(15px - 21px * var(--open))) scale(calc(.86 + .14 * var(--open)));
 }
-.photinia circle{opacity:var(--glow,0);transition:opacity .65s ease}
+.v-orbit .photinia circle{opacity:var(--glow,0);transition:opacity .65s ease}
 [data-visual=photinia]{
   --mood-1:#738db4;--mood-2:#9180bc;--mood-3:#7da7c3;--mood-4:#51b3b0;
   --mood-5:#7cbd9d;--mood-6:#efa672;--mood-7:#eeb44b;
