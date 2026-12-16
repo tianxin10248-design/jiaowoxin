@@ -20,7 +20,7 @@ from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, FileResponse
 
 import campus_resources
-from model_settings import model_disclosure
+from model_settings import MINIMAX_BASE_URL, model_disclosure
 from . import business, governance, records, review, review_api, sync
 from .store import Store, random_id
 from .oidc import OIDC
@@ -200,8 +200,8 @@ class Campus:
         return not self.preview and business.model_enabled()
 
     def reserve_model(self):
-        """One serving process shares the school's 20 requests/minute across all accounts."""
-        if not self.independent:
+        """MiniMax does not share the school budget. Session limits still apply in access()."""
+        if not self.independent or business.model.MODEL_CONFIG["base_url"] == MINIMAX_BASE_URL:
             return
         with self._model_lock:
             now = time.monotonic()

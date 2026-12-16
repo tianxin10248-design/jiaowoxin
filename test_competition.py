@@ -151,6 +151,21 @@ class CompetitionBoot(TestCase):
             with self.assertRaises(ValueError):
                 member_app(auth.ORIGIN, wrong)
 
+    def test_minimax_has_no_shared_school_budget(self):
+        store = Mock(preview=False)
+        service = Campus(Settings({"student": auth.ORIGIN}, "", independent=True, guest_only=True), store, None)
+        with patch.dict(business.model.MODEL_CONFIG, base_url=launch.MINIMAX_BASE_URL):
+            for _ in range(45):
+                service.reserve_model()
+            self.assertFalse(service._model_calls)
+            store.rate.return_value = False
+            request = Mock()
+            request.state.limited = False
+            with self.assertRaises(HTTPException) as busy:
+                service.limit(request, {"id": "test"}, "chat", 20)
+            self.assertEqual(busy.exception.status_code, 429)
+
+    @patch.dict(business.model.MODEL_CONFIG, base_url=launch.DEFAULT_BASE_URL)
     def test_school_budget_slides_across_minutes(self):
         with TemporaryDirectory() as tmp:
             store = Store(tmp, os.urandom(32), "urn:jwx:members")
