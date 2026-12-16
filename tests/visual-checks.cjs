@@ -1,34 +1,64 @@
 const assert=require('node:assert/strict');
 const action=require('./chat-controls.cjs');
 async function flower(page){
-  return page.locator('svg.sakura[aria-hidden=true]').evaluate(svg=>{
+  return page.locator('svg.visual[aria-hidden=true]').evaluate(svg=>{
     const style=getComputedStyle(svg),matrix=new DOMMatrix(style.transform);
-    const stops=[...svg.querySelectorAll('radialGradient stop')];
-    const petals=[...svg.querySelectorAll('path')];
+    const stops=[...svg.querySelectorAll('.petal-fill stop')];
+    const petals=[...svg.querySelectorAll('path,ellipse')];
     return {scale:Math.hypot(matrix.a,matrix.b),rotation:matrix.b,
       duration:style.transitionDuration,color:getComputedStyle(stops[2]).stopColor,
       fade:stops.map(stop=>Number(getComputedStyle(stop).stopOpacity)),
-      shapes:petals.map(path=>path.getAttribute('d')),stroke:getComputedStyle(petals[0]).stroke};
+      shapes:petals.map(p=>p.getAttribute('d')||p.tagName),stroke:getComputedStyle(petals[0]).stroke,
+      offset:new DOMMatrix(getComputedStyle(petals[0]).transform).f,
+      glow:svg.querySelector('circle')?Number(getComputedStyle(svg.querySelector('circle')).opacity):0};
   });
 }
 
+const choose=(page,id)=>page.check(`.visual-picker input[value="${id}"]`);
+const selected=page=>page.inputValue('.visual-picker input:checked');
 async function checkMood(page){
+  assert.equal(await selected(page),'sakura');
+  assert.equal(await page.locator('.visual-picker input').count(),3);
+  const shapes={sakura:await checkLevels(page,false)};
+  await page.fill('[name=note]','保留草稿');
+  await page.press('#level','End');
+  await page.click('#feelings label:first-child');
+  await choose(page,'classic');
+  assert.equal(await page.locator('.feel .classic i').count(),6);
+  await choose(page,'photinia');
+  assert.equal(await page.inputValue('#level'),'7');
+  assert.equal(await page.inputValue('[name=note]'),'保留草稿');
+  assert.equal(await page.locator('#feelings :checked').count(),1);
+  await page.fill('[name=note]','');
+  shapes.photinia=await checkLevels(page,true);
+  return shapes;
+}
+
+async function checkLevels(page,round){
   const neutral=await flower(page);
   assert.equal(neutral.shapes.length,5);
   assert.equal(new Set(neutral.shapes).size,1);
+  if(round)assert.ok(neutral.shapes.every(name=>name==='ellipse'));
+  else assert.ok(neutral.shapes.every(d=>d.startsWith('M')));
   assert.equal(neutral.stroke,'none');
   assert.ok(neutral.fade.every((v,i)=>v>0&&v<(neutral.fade[i-1]??1)));
   for(const colorScheme of ['dark','light']){
     await page.emulateMedia({colorScheme,reducedMotion:'reduce'});
     await page.press('#level','Home');
     const colors=new Set();
-    let last=0;
+    let last=0,offset=Infinity,glow=0;
     for(let i=1;i<=7;i++){
       if(i>1)await page.press('#level','ArrowRight');
       const f=await flower(page);
       assert.equal(f.rotation,0);
       assert.equal(f.duration,'0s');
       assert.ok(f.scale>last);
+      if(round){
+        assert.ok(f.offset<offset);
+        if(i<6)assert.equal(f.glow,0);
+        else assert.ok(f.glow>glow);
+        offset=f.offset;glow=f.glow;
+      }
       assert.equal(await page.getAttribute('#level','aria-valuetext'),await page.innerText('.feel output'));
       colors.add(f.color);last=f.scale;
     }
@@ -38,7 +68,7 @@ async function checkMood(page){
   await page.press('#level','Home');
   const moving=await flower(page);
   assert.notEqual(moving.duration,'0s');
-  await page.waitForFunction(()=>document.querySelector('.sakura').getAnimations().length===0);
+  await page.waitForFunction(()=>document.querySelector('svg.visual').getAnimations().length===0);
   assert.ok((await flower(page)).rotation<0);
   await page.emulateMedia({reducedMotion:'reduce'});
   return neutral.shapes;
@@ -46,8 +76,20 @@ async function checkMood(page){
 
 async function checkBreath(page,now,shapes){
   const click=name=>action(page,name);
+  // The selection survived the intervening save, page reload and navigation.
+  assert.equal(await selected(page),'photinia');
   await page.clock.install({time:new Date(now)});
   await page.clock.pauseAt(new Date(now+5000));
+  for(const style of ['sakura','photinia']){
+    await choose(page,style);
+    await cycle(page,click,style,shapes[style]);
+  }
+  await page.clock.resume();
+  await page.emulateMedia({reducedMotion:'reduce'});
+  console.log('PASS classic, sakura and photinia, preference, 7 levels, light/dark, 4-7-8 and reduced motion');
+}
+
+async function cycle(page,click,style,shapes){
   for(const reducedMotion of ['reduce','no-preference']){
     await page.emulateMedia({reducedMotion});
     const reduced=reducedMotion==='reduce';
@@ -62,14 +104,28 @@ async function checkBreath(page,now,shapes){
     const start=await at(0,'吸气');
     assert.deepEqual(start.shapes,shapes);
     const mid=await at(2000,'吸气');
-    if(reduced)assert.deepEqual(mid,start);
+    if(reduced){
+      assert.deepEqual(mid,start);
+      await choose(page,'classic');
+      assert.equal(await page.locator('.v-orbit .classic').count(),1);
+      assert.equal(await page.innerText('#seconds'),'2 秒');
+      assert.equal(await page.innerText('[data-action=breathe]'),'暂停');
+      await choose(page,style);
+      assert.deepEqual(await flower(page),mid);
+    }
     else assert.ok(mid.scale>start.scale&&mid.rotation>start.rotation);
     await click('breathe');
-    assert.deepEqual(await at(5000,'吸气'),mid);
+    const paused=await at(5000,'吸气');
+    assert.equal(paused.scale,mid.scale);
+    assert.equal(paused.rotation,mid.rotation);
     await click('breathe');
     const full=await at(2000,'屏息');
     assert.equal(await page.innerText('#seconds'),'7 秒');
     assert.ok(full.scale>mid.scale);
+    if(style==='photinia'){
+      assert.ok(full.offset<mid.offset);
+      if(reduced)assert.ok(full.glow>0);
+    }
     const held=await at(6000,'屏息');
     assert.equal(held.scale,full.scale);
     assert.equal(held.rotation,full.rotation);
@@ -86,9 +142,6 @@ async function checkBreath(page,now,shapes){
     await click('restart');
     await at(1000,'准备');
   }
-  await page.clock.resume();
-  await page.emulateMedia({reducedMotion:'reduce'});
-  console.log('PASS five-petal SVG, 7 levels, light/dark, 4-7-8 timing, pause, reset and reduced motion');
 }
 
 module.exports={checkMood,checkBreath};

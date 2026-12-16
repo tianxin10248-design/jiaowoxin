@@ -1,7 +1,7 @@
 // Runs on the temporary server from competition-flow. Only model responses are simulated.
 const assert=require('node:assert/strict');
 const action=require('./chat-controls.cjs');
-const {checkMood,checkBreath}=require('./sakura-checks.cjs');
+const {checkMood,checkBreath}=require('./visual-checks.cjs');
 module.exports=async function exercise(page){
   const click=name=>action(page,name);
   const button=(action,id)=>page.locator(`[data-action="${action}"][data-id="${id}"]`).first();

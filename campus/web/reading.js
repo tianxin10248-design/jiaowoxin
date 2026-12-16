@@ -1,5 +1,5 @@
 'use strict';
-function createReading({app,state:s,button:b,go,icon,sakura}){
+function createReading({app,state:s,button:b,go,icon,visuals}){
   const sources=[
     "https://www.nimh.nih.gov/health/topics/caring-for-your-mental-health",
     "https://www.nimh.nih.gov/health/publications/so-stressed-out-fact-sheet",
@@ -82,7 +82,8 @@ function createReading({app,state:s,button:b,go,icon,sakura}){
     if(!relax)return tabs+`<div class="v-tags">${['全部',...new Set(articles.map(a=>a[0]))].map(t=>b(t,'topic',{id:t,active:t===topic})).join('')}</div>
       <div class="v-grid">${articles.map(([kind,title,,lead],i)=>topic==='全部'||topic===kind?b(cover(i)+`<small>${kind}</small><strong>${title}</strong><span>${lead}</span>`,'read',{id:String(i)}):'').join('')}</div>`;
     return tabs+`<div class="v-two"><section class="v-card breath"><h2>4-7-8 呼吸</h2>
-      <div class="v-orbit" data-stage="ready">${sakura('breath')}<div><strong id="phase" aria-live="polite">准备</strong><span id="seconds" role="timer">4 秒</span></div></div>
+      <div class="v-orbit" data-stage="ready" data-visual="${visuals.current()}">${visuals.graphic('breath')}<div><strong id="phase" aria-live="polite">准备</strong><span id="seconds" role="timer">4 秒</span></div></div>
+      ${visuals.picker()}
       <p>吸气 4 秒 · 屏息 7 秒 · 呼气 8 秒</p>
       <div class="row">${b('开始','breathe',{primary:true})+b('重置','restart')}</div><small>保持舒适，如有不适可随时停下，自然呼吸。</small></section>
       <section class="v-card sounds"><h2>${icon('audio')} 自然音景</h2><p>每段 30 分钟，可与呼吸引导同时播放。</p>

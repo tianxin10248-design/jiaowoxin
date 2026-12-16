@@ -154,7 +154,7 @@ async function run(){
       browser=await webkit.launch();
       const mobile=await open(375,'guest');
       await click(mobile,'checkin');
-      const {checkMood,checkBreath}=require('./sakura-checks.cjs');
+      const {checkMood,checkBreath}=require('./visual-checks.cjs');
       const shapes=await checkMood(mobile);
       await mobile.fill('[name=happyMoment]','临时测试');
       await mobile.click('#moment button[type=submit]');

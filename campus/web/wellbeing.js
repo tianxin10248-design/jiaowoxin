@@ -1,7 +1,7 @@
 'use strict';
 function createWellbeing(api){
   const {app,state:s,campus,esc,icon,button:b,go,modal,render,chatId,updateRecord,changeProfile,
-    localDay,profileTime,questionnaires,assessmentScore,assessmentResult,post,notice,empty,sakura}=api;
+    localDay,profileTime,questionnaires,assessmentScore,assessmentResult,post,notice,empty,visuals}=api;
   const device=campus.device,local=device.extras;
   const levels=['','非常不愉快','不愉快','略有不适','平静中性','略有愉悦','愉快','非常愉快'];
   const words=[
@@ -31,10 +31,11 @@ function createWellbeing(api){
   function checkin(){
     return `${message?notice(message):''}<div class="v-two"><form id="moment" class="v-card" autocomplete="off">
       <div class="v-tabs"><label><input type="radio" name="mode" value="now" checked>此刻感受</label><label><input type="radio" name="mode" value="day">今日整体</label></div>
-      <div class="feel" data-level="4">${sakura('mood')}
+      <div class="feel" data-level="4" data-visual="${visuals.current()}">${visuals.graphic('mood')}
       <output for="level">${levels[4]}</output>
       <input type="range" min="1" max="7" step="1" value="4" name="level" id="level" aria-label="感受程度" aria-valuetext="${levels[4]}">
       <div><small>非常不愉快</small><small>非常愉快</small></div></div>
+      ${visuals.picker()}
       <fieldset data-limit="2"><legend>哪些词最贴切？ <small>最多两项</small></legend><div class="v-tags" id="feelings">${chips('emotions',words[3])}</div><small role="status"></small></fieldset>
       <fieldset><legend>和什么有关？</legend><div class="v-tags">${chips('tags',tags)}
       <label><input type="checkbox" id="customToggle">＋ 自定义</label></div>
