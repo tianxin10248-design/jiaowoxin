@@ -249,7 +249,7 @@ function createStudio(api){
 
 // One device preference for both screens. Changing it leaves the form and breath clock mounted.
 function createVisuals(device){
-  const styles=[['classic','经典'],['sakura','樱花'],['photinia','石楠花']];
+  const styles=[['sakura','樱花'],['photinia','石楠花']];
   const current=()=>styles.some(([id])=>id===device.extras.visualStyle)?device.extras.visualStyle:'sakura';
   function picker(){
     return `<div class="visual-picker" role="radiogroup" aria-label="微打卡与呼吸图形样式">
@@ -304,10 +304,6 @@ function createVisuals(device){
   function graphic(id){
     const style=current();
     if(style==='photinia'&&id==='mood')return photiniaSpray();
-    if(style==='classic'){
-      const petals=id==='mood'?Array.from({length:6},(_,i)=>`<i style="--i:${i}"></i>`).join(''):'';
-      return `<span class="visual classic" aria-hidden="true">${petals}</span>`;
-    }
     const round=style==='photinia';
     const petal=round?'<ellipse cy="-48" rx="43" ry="57"/>':
       '<path d="M0 -90 C6 -90 10 -102 23 -102 C44 -102 55 -79 50 -55 C45 -31 21 -1 0 4 C-21 -1 -45 -31 -50 -55 C-55 -79 -44 -102 -23 -102 C-10 -102 -6 -90 0 -90Z"/>';

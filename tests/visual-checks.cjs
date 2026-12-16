@@ -18,13 +18,12 @@ const choose=(page,id)=>page.check(`.visual-picker input[value="${id}"]`);
 const selected=page=>page.inputValue('.visual-picker input:checked');
 async function checkMood(page){
   assert.equal(await selected(page),'sakura');
-  assert.equal(await page.locator('.visual-picker input').count(),3);
+  assert.deepEqual(await page.locator('.visual-picker input').evaluateAll(nodes=>nodes.map(n=>n.value)),['sakura','photinia']);
+  assert.ok((await page.locator('.visual-picker').boundingBox()).width<=152);
   const shapes={sakura:await checkLevels(page)};
   await page.fill('[name=note]','保留草稿');
   await page.press('#level','End');
   await page.click('#feelings label:first-child');
-  await choose(page,'classic');
-  assert.equal(await page.locator('.feel .classic i').count(),6);
   await choose(page,'photinia');
   assert.equal(await page.inputValue('#level'),'7');
   assert.equal(await page.inputValue('[name=note]'),'保留草稿');
@@ -103,7 +102,7 @@ async function checkBreath(page,now,shapes){
   }
   await page.clock.resume();
   await page.emulateMedia({reducedMotion:'reduce'});
-  console.log('PASS classic, sakura and photinia, preference, 7 levels, light/dark, 4-7-8 and reduced motion');
+  console.log('PASS sakura and photinia, preference, 7 levels, light/dark, 4-7-8 and reduced motion');
 }
 
 async function cycle(page,click,style,shapes){
@@ -123,8 +122,9 @@ async function cycle(page,click,style,shapes){
     const mid=await at(2000,'吸气');
     if(reduced){
       assert.deepEqual(mid,start);
-      await choose(page,'classic');
-      assert.equal(await page.locator('.v-orbit .classic').count(),1);
+      const alternate=style==='sakura'?'photinia':'sakura';
+      await choose(page,alternate);
+      assert.equal(await page.locator('.v-orbit .'+alternate).count(),1);
       assert.equal(await page.innerText('#seconds'),'2 秒');
       assert.equal(await page.innerText('[data-action=breathe]'),'暂停');
       await choose(page,style);
