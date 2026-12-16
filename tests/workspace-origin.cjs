@@ -69,8 +69,8 @@ const server=http.createServer((req,res)=>{
         assert.equal(await page.locator('.help-topic[open]').first().getAttribute('data-resource'),'housing');
         await page.click('.page-top button');
         await page.waitForSelector('#chat');
-        selection=['aid','study'];
-        await page.fill('#chat','生活费不够，还担心挂科');
+        selection=['aid','network'];
+        await page.fill('#chat','生活费不够，校园网也连不上');
         await page.click('#chatForm [type=submit]');
         await page.waitForSelector('#timeline [data-resource=aid]');
         assert.equal(await cards.count(),3);

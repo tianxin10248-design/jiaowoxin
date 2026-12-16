@@ -50,6 +50,15 @@ class CampusRecordsTests(unittest.TestCase):
                     validate(obj)
                 self.assertNotIn("不可回显", str(error.exception))
 
+    def test_daily_and_timestamped_messages(self):
+        entry = summary(daily=True, text="今天我去图书馆了。", concern="", nextStep="", suds=None,
+                        chatId=None, tags=[], emotions=[], sources=[[], [], []])
+        validate(profile(archive=[entry]))
+        turns = [{"who": "学生", "text": "我去图书馆了", "sentAt": NOW}, {"who": "助手", "text": "你好"}]
+        validate(chat(messages=turns))
+        self.reject(profile(archive=[dict(entry, text="")]), profile(archive=[dict(entry, concern="额外内容")]),
+                    chat(messages=[dict(turns[0], sentAt="未知"), turns[1]]))
+
     def test_new_and_normalized_snapshots(self):
         initial = profile(checkins=[checkin()], archive=[summary()], assessmentHistory=[score()])
         self.assertIsNone(validate({**initial, **chat()}))

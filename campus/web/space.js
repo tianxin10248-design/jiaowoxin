@@ -175,7 +175,7 @@
       headers.set('X-CSRF-Token',session.csrf);
     }
     const signals=[lifetime.signal,options.signal,AbortSignal.timeout(
-      ['/api/chat/stream','/api/title','/api/reflection','/api/assessment/explain','/api/review/generate','/api/guest-review/generate'].includes(url)?130000:15000
+      ['/api/chat/stream','/api/title','/api/daily','/api/reflection','/api/assessment/explain','/api/review/generate','/api/guest-review/generate','/api/care'].includes(url)?130000:15000
     )].filter(Boolean);
     // WebKit sends Origin: null on same-origin POSTs under the page's no-referrer policy.
     // Limit the override to this same-origin wrapper and never include the page path or query.
@@ -303,7 +303,7 @@
        (info.independent===true&&(typeof info.guest!=='boolean'||info.preview!==false))||
        (info.guest&&(info.independent!==true||info.revision!==0))||
        ![info.now,info.absolute,info.idle,info.expires].every(Number.isFinite)||
-       (session&&['binding','independent','guest','preview','model','modelAvailable','reviewAvailable','guides','csrf'].some(k=>session[k]!==info[k]))){
+       (session&&['binding','independent','guest','preview','model','modelAvailable','reviewAvailable','guides','csrf','careRole'].some(k=>session[k]!==info[k]))){
       stop(closed);
       return false;
     }
@@ -480,7 +480,7 @@
       transient=memory({'jiaowoxin-informed-consent-v6':'accepted'});
       const {model,modelAvailable,reviewAvailable,guides,preview,view,independent,guest,guestOnly,directoryAvailable}=session;
       campus={device,model,modelAvailable,reviewAvailable,guides,preview,view,independent,guest,guestOnly,directoryAvailable,
-        modelRecipient:session.modelRecipient,
+        careRole:session.careRole,modelRecipient:session.modelRecipient,
         reviews:snapshot.reviews||[],reviewRequest:guest?guestReview:reviewRequest};
       if(guestOnly){
         cover.querySelector('a[href="/"]').textContent='返回体验入口';

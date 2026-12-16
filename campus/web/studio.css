@@ -141,7 +141,7 @@ svg.visual{
 #moment textarea,#moment input[type=text]{width:100%;margin-block:10px;font-weight:400;border:1px solid var(--line);border-radius:14px;padding:12px}
 .v-file{display:inline-flex;gap:6px;align-items:center;margin-bottom:18px}
 #moment button[type=submit]{width:100%}
-.feel,.v-orbit{
+.feel,.v-orbit,.mood-board{
   --mood-1:#7088ac;--mood-2:#8979bb;--mood-3:#8c9ecf;--mood-4:#54b6b5;
   --mood-5:#da99b3;--mood-6:#ef839e;--mood-7:#f3a366;
 }
@@ -240,7 +240,7 @@ svg.photinia{--size:calc(.84 + .22 * var(--open))}
   :is(.feel,.v-orbit) .visual,:is(.feel,.v-orbit) .visual *{transition:none!important}
 }
 @media(prefers-color-scheme:dark){
-  .feel,.v-orbit{
+  .feel,.v-orbit,.mood-board{
     --mood-1:#91acd3;--mood-2:#af99e1;--mood-3:#a3b4ec;--mood-4:#6ad2ce;
     --mood-5:#e9acca;--mood-6:#ff97b4;--mood-7:#ffb578;
   }

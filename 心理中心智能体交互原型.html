@@ -2338,7 +2338,7 @@ const categoryIcons={'团辅活动':'group','功能室预约':'door','放松音�
 const categoryLabel=kind=>`<small class="category">${icon(categoryIcons[kind])}${esc(kind)}</small>`;
 // Resource selections live only on the current message. They never become saved chat fields.
 const helpMatches=new WeakMap();
-const helpIcons={aid:'bookmark',housing:'door',career:'compass',study:'book',counseling:'heart',rights:'shield'};
+const helpIcons={aid:'bookmark',housing:'door',career:'compass',network:'compass',counseling:'heart',rights:'shield'};
 let helpCatalog=[];
 function helpCard(item,matched=false,open=false){
   const {id,topic,office,example,first,steps,opening,phone,email,contact,url,entry,source,extra}=item;
@@ -2612,6 +2612,10 @@ async function sendToModel(text){
   const isActive=()=>state===session && session.chatController===request;
   session.draft='';session.pending=true;session.error='';session.streamText='';
   const index=message('学生',text);
+  if(studio){
+    session.messages[index].sentAt=Date.now();
+    studio.visit?.('chat');
+  }
   // Even with remote chat disabled, the campus server still handles urgent routing.
   // Only the current input is needed for this local check.
   const turns=onCampus&&!modelReady?[{id:index,role:'student',text}]:
@@ -2785,6 +2789,10 @@ function profileItem(raw,kind,index){
   item.nextStepHelpful=!!item.nextStep&&raw.nextStepHelpful===true;
   item.chatId=typeof raw.chatId==='string'&&/^[\da-f]{32}$/.test(raw.chatId)?raw.chatId:null;
   item.sources=labels.map((_,i)=>Array.isArray(raw.sources?.[i])?raw.sources[i].filter(n=>Number.isSafeInteger(n)&&n>0):[]);
+  if(raw.daily===true){
+    if(typeof raw.text!=='string'||!raw.text.trim())throw new Error();
+    return {...item,daily:true,text:raw.text};
+  }
   if(!profileSummaryText(item)&&typeof raw.text==='string')item.concern=raw.text;
   item.text=profileSummaryText(item);
   if(!item.text)throw new Error();

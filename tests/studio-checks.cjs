@@ -42,6 +42,17 @@ module.exports=async function exercise(page){
   const previous=await page.innerText('.warmth');await click('another');
   assert.notEqual(previous,await page.innerText('.warmth'));
   await shot('moment');
+  await page.click('#moment label:has([value=day])');
+  await page.press('#level','End');
+  await page.click('#moment label:has([name=tags][value=论文实验])');
+  await page.click('#moment [type=submit]');
+  await page.press('#level','Home');await page.click('#moment [type=submit]');
+  await click('mine');await click('myRecords');
+  await page.waitForSelector('.mood-stack');
+  assert.match(await page.innerText('.mood-board'),/论文实验 · 1 次/);
+  assert.equal(await page.locator('.mood-days [aria-label*="非常愉快"]').count(),new Date(now).getDate()===1?1:2);
+  await shot('mobile-month');
+  await click('checkin');
   await page.setViewportSize({width:1350,height:900});await shot('wide');
   await page.click('#railToggle');assert.equal(await page.isVisible('#rail'),false);await page.click('#railToggle');
   await click('schoolDirectory');await page.waitForSelector('.profile-links button');
@@ -53,8 +64,15 @@ module.exports=async function exercise(page){
   assert.doesNotMatch(await page.innerText('.v-page'),/期望时间/);
   await click('campusHelp');assert.equal(await page.locator('.help-topic').count(),6);
   await click('psychoEducation');assert.equal(await page.locator('[data-action=read]').count(),10);
+  await click('featured');await page.waitForSelector('.essay img');
+  assert.ok(await page.locator('.essay a[href^="https:"]').count()>=3);
+  await click('psychoEducation');
   await shot('library');await button('topic','学习').click();await click('read');await page.waitForSelector('.v-read footer');
-  await click('psychoEducation');await click('relaxAudio');await click('breathe');await click('breathe');
+  await click('psychoEducation');await click('relaxAudio');
+  await page.click('#pianoPlay');await page.waitForFunction(()=>document.querySelector('#piano').currentTime>0);
+  await page.click('#pianoLoop');await click('breathe');
+  assert.ok(await page.locator('#piano').evaluate(p=>!p.paused&&p.loop&&p.duration>=60&&p.duration<120));
+  await page.click('#pianoPlay');await click('breathe');
   assert.equal(await page.innerText('#phase'),'吸气');
   await click('restart');await click('sound');assert.match(await page.innerText('#soundStatus'),/正在播放/);
   await click('sound');await shot('breath');
@@ -85,6 +103,11 @@ module.exports=async function exercise(page){
   await page.route('**/api/status',r=>r.fulfill({json:{configured:true}}));
   await page.route('**/api/chat/stream',r=>r.fulfill({body:JSON.stringify({type:'final',result:{reply:'虚构回复',guidance:[]}})+'\n'}));
   await page.route('**/api/title',r=>r.fulfill({json:{title:'复习节奏与睡眠'}}));
+  const daily=[];
+  await page.route('**/api/daily',r=>{
+    daily.push(r.request().postDataJSON());
+    return r.fulfill({json:{text:'根据今天的发言整理的测试草稿'}});
+  });
   await page.route('**/api/reflection',r=>{
     delivered.push(r.request().postDataJSON());
     return r.fulfill({json:{sections:Object.fromEntries(['overview','pattern','growth','next','closing'].map(k=>[k,{text:'模拟报告段落',refs:[0,1]}]))}});
@@ -97,8 +120,14 @@ module.exports=async function exercise(page){
   await click('more');await click('renameChat');await page.fill('#historyName','我的标题');await page.click('#confirmButton');
   await click('more');await click('archiveChat');assert.equal(await page.locator('[data-action=openChat]').count(),0);
   await click('mine');await click('privacy');await click('archived');await click('archiveChat');
-  await click('openChat');await click('summary');await page.fill('[name=concern]','模拟小结');
-  await page.click('#summaryForm [type=submit]');await page.click('.v-summary summary');await click('editSummary');
+  await click('openChat');await click('summary');
+  await page.waitForFunction(()=>document.querySelector('[name=concern]')?.value==='根据今天的发言整理的测试草稿');
+  assert.deepEqual(daily,[{texts:['虚构的复习问题']}]);
+  await page.fill('[name=concern]','模拟小结');
+  await page.click('#summaryForm [type=submit]');assert.equal(await page.locator('.mood-days [aria-label*="有小结"]').count(),1);
+  await button('moveMonth','-1').click();await page.locator('.month-nav [data-action=pickDay]').click();
+  await page.locator('.mood-days [aria-label*="有小结"]').click();await shot('month');
+  await page.click('.v-summary summary');await click('editSummary');
   await page.fill('[name=concern]','更新后的小结');await page.click('#summaryForm [type=submit]');
   await page.check('[name=export]');const download=page.waitForEvent('download');await click('exportSummaries');
   assert.match(require('node:fs').readFileSync(await (await download).path(),'utf8'),/更新后的小结/);

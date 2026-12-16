@@ -68,7 +68,7 @@ class CampusGuestTests(TestCase):
         status = self.client.get("/api/status").json()
         self.assertFalse(status["configured"])
         self.assertEqual({row["id"] for row in status["resources"]},
-                         {"aid", "housing", "career", "study", "counseling", "rights"})
+                         {"aid", "housing", "career", "network", "counseling", "rights"})
         self.assertFalse(self.session()["model"])
 
     def test_official_flash_needs_new_consent(self):

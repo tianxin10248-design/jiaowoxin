@@ -9,18 +9,20 @@ function createStudio(api){
   const compact=matchMedia('(max-width:900px)');
   const nav=[
     ['plus','开启新对话','newChat'],['heart','30 秒微打卡','checkin'],
-    ['clipboard','心理测评','assessment'],['group','咨询师名录','schoolDirectory'],
+    ['clipboard','心理测评','assessment'],['group','心理咨询','schoolDirectory'],['heart','心理团辅','groups'],
     ['book','心理科普与放松','psychoEducation'],['compass','校内空间与求助','wellnessRooms']
   ];
+  const desk=campus.careRole==='admin'?'管理后台':campus.careRole==='counselor'?'咨询师工作台':'';
+
   const mine=['mine','我的','mine'];
   const titles=Object.fromEntries([...nav,mine].map(([,label,id])=>[id,label]));
-  Object.assign(titles,{myAssess:'我的测评',myRecords:'个人心理档案',privacy:'数据与隐私',
-    summary:'对话小结',recordEdit:'编辑对话小结',questionnaire:'填写问卷',assessmentResult:'测评结果',
+  Object.assign(titles,{feedback:'意见与问题反馈',myAssess:'我的测评',myRecords:'个人心理档案',privacy:'数据与隐私',
+    summary:'今日小结',recordEdit:'编辑今日小结',questionnaire:'填写问卷',assessmentResult:'测评结果',
     campusHelp:'校内空间与求助',relaxAudio:'心理科普与放松',report:'我的成长报告',archived:'已归档对话'});
-  const parents={summary:'home',recordEdit:'myRecords',myRecords:'mine',myAssess:'mine',privacy:'mine',
+  const parents={feedback:'mine',summary:'home',recordEdit:'myRecords',myRecords:'mine',myAssess:'mine',privacy:'mine',
     archived:'privacy',report:'myRecords',questionnaire:'assessment',assessmentResult:'assessment',
     scienceArticle:'psychoEducation'};
-  const group=()=>({campusHelp:'wellnessRooms',relaxAudio:'psychoEducation',scienceArticle:'psychoEducation',
+  const group=()=>({feedback:'mine',campusHelp:'wellnessRooms',relaxAudio:'psychoEducation',scienceArticle:'psychoEducation',
     questionnaire:'assessment',assessmentResult:'assessment',myAssess:'mine',myRecords:'mine',privacy:'mine',
     archived:'mine',report:'mine',recordEdit:'mine'})[s.screen]||s.screen;
   const notice=text=>`<p role="status" class="auto-note">${esc(text)}</p>`;
@@ -32,6 +34,18 @@ function createStudio(api){
   };
   const visuals=createVisuals(device);
   const tools={...api,post,notice,empty,go,visuals};
+  const care=typeof createCare==='function'&&campus.careRole?createCare(tools):null;
+  if(desk){
+    s.screen='careDesk';
+    titles.careDesk=care.heading();
+    const brand=document.querySelector('.bar .brand');
+    brand.textContent='交我心';
+    const suffix=document.createElement('span');
+    suffix.className='care-role';
+    suffix.textContent=desk;
+    brand.append(suffix);
+  }
+  const services=()=>care?.slot()||'';
   const reading=createReading(tools), wellbeing=createWellbeing(tools);
   let collapsed=false,menu='',dead=false,scoreNotice='',oldScreen='',historyTop=0;
   document.body.classList.add('v2');
@@ -64,6 +78,14 @@ function createStudio(api){
     if(el)el.innerHTML=history();
   }
   function rail(){
+    if(desk){
+      const icons={overview:'features',dashboard:'features',calendar:'clipboard',agenda:'history',
+        bookings:'bookmark',people:'mine',queue:'shield',events:'group',library:'book',notes:'chat'};
+      const links=Object.entries(care.pages).map(([id,label])=>
+        b(icon(icons[id])+label,'careDesk',{id,active:care.heading()===label})).join('');
+      return `<nav id="rail" aria-label="${desk}"><div class="v-links">${links}</div></nav>
+        <button class="v-scrim" aria-label="关闭侧栏" data-action="fold"></button>`;
+    }
     const link=([symbol,label,id])=>b(icon(symbol)+label,id,{active:group()===id});
     return `<nav id="rail" aria-label="主导航"><div class="v-links">${nav.map(link).join('')}</div>
       <small class="v-label">历史对话</small><div class="v-history">${history()}</div>
@@ -82,7 +104,7 @@ function createStudio(api){
       ${!blank&&!s.pending&&!s.suppressSuggestions?quickReplies():''}
       <form id="chatForm" class="v-compose">
         <textarea rows="2" id="chat" aria-label="输入想说的话" maxlength="600" autocomplete="off" spellcheck="false" placeholder="${ready()?'从一件小事说起…':'如需紧急支持，请说明当前情况'}" required>${esc(s.draft)}</textarea>
-        <div>${b(icon('book')+'对话小结','summary')}<button class="primary" type="submit" aria-label="发送" ${s.pending?'disabled':''}>${icon('up')}</button></div>
+        <div>${b(icon('book')+'今日小结','summary')}<button class="primary" type="submit" aria-label="发送" ${s.pending?'disabled':''}>${icon('up')}</button></div>
       </form>
       ${ready()?starterChips():`<small class="v-caption">AI 对话未开启，目前仅提供紧急求助提示。${campus.modelAvailable?'<a href="/account">前往设置</a>':''}</small>`}
       </section>`;
@@ -127,7 +149,7 @@ function createStudio(api){
     }
   }
   function minePage(){
-    return `<div class="v-mine">${[['book','myRecords','对话小结与成长报告'],['clipboard','myAssess','分数趋势与人格维度'],['lock','privacy','归档、清理与知情同意']].map(([i,k,desc])=>b(icon(i)+`<span><strong>${titles[k]}</strong><small>${desc}</small></span>`+icon('arrow'),k)).join('')}</div>`;
+    return `<div class="v-mine">${[['book','myRecords','情绪月历、今日小结与成长报告'],['clipboard','myAssess','分数趋势与人格维度'],['lock','privacy','归档、清理与知情同意'],['chat','feedback','提交功能建议或报告问题']].map(([i,k,desc])=>b(icon(i)+`<span><strong>${titles[k]}</strong><small>${desc}</small></span>`+icon('arrow'),k)).join('')}</div>`;
   }
   function privacy(){
     const mode=device.save?(campus.guest?'保存在当前浏览器。其他使用此浏览器的人也可能看到，退出后仍保留。':'本机加密保存，除图片及新报告外同步至账号。'):(campus.guest?'仅在本页暂存，刷新或退出即清空。':'同步至账号，本次不读写本机记录。图片和新报告仅在本页暂存。');
@@ -146,12 +168,14 @@ function createStudio(api){
       case 'assessment':return assessmentLibrary();
       case 'questionnaire':return questionnairePage();
       case 'assessmentResult':return notice(scoreNotice)+assessmentResult(s.assessmentResult);
-      case 'summary':return summary();
-      case 'recordEdit':return summary(s.archive.find(x=>x.uid===s.recordUid));
-      case 'schoolDirectory':return hasDirectory?'<div id="schoolData"></div>':campusLink('https://cps.sjtu.edu.cn/','前往学校预约平台');
+      case 'summary':return wellbeing.daily();
+      case 'recordEdit':return wellbeing.daily(s.archive.find(x=>x.uid===s.recordUid));
+      case 'careDesk':case 'groups':case 'feedback':return services();
+      case 'psychoEducation':case 'relaxAudio':return services()+reading.page();
+      case 'schoolDirectory':return services()+(hasDirectory?'<div id="schoolData"></div>':campusLink('https://cps.sjtu.edu.cn/','前往学校预约平台'));
       case 'campusHelp':case 'wellnessRooms':
         return `<div class="v-tabs">${b('校内功能空间','wellnessRooms',{active:s.screen==='wellnessRooms'})+b('求助导航','campusHelp',{active:s.screen==='campusHelp'})}</div>`+
-          (s.screen==='campusHelp'?helpPage():`<div class="v-grid">${campusRooms.map((x,i)=>`<article class="v-card room">${reading.cover(i,true)}<h2>${x.name}</h2><small>闵行校区 · 学生中心大楼四层 A 区</small><p>${x.detail}</p><p>在「交我办」搜索“心理咨询”，或前往心理中心前台预约。</p>${campusLink(schoolConsultSource,'校方预约指引')}</article>`).join('')}</div>`);
+          (s.screen==='campusHelp'?helpPage():`<p>闵行校区 · 学生中心大楼四层 A 区</p><p>在「交我办」搜索“心理咨询”，或前往心理中心前台预约。${campusLink(schoolConsultSource,'校方预约指引')}</p><div class="v-grid">${campusRooms.map((x,i)=>`<article class="v-card room">${reading.cover(i,true)}<h2>${x.name}</h2><p>${x.detail}</p></article>`).join('')}</div>`);
       default:return reading.page()??wellbeing.page();
     }
   }
@@ -169,9 +193,9 @@ function createStudio(api){
   }
   function mount(){
     drawer(false);
-    app.querySelector('.v-history').scrollTop=historyTop;
+    if(!desk)app.querySelector('.v-history').scrollTop=historyTop;
     if(s.screen==='schoolDirectory')renderSchoolData();
-    reading.mount();wellbeing.mount();visuals.mount(app);
+    care?.mount();reading.mount();wellbeing.mount();visuals.mount(app);
     document.title=(titles[s.screen]||'交我心')+' · 校园心理服务';
   }
   function go(screen){
@@ -231,7 +255,10 @@ function createStudio(api){
         if(!local.intro){
           modal('开始测评前','<p>自评用于了解近期状态，不作诊断。答案仅在本页计分，结果将自动保存。</p>','知道了',()=>{local.intro=true;device.persist()},false);
         }break;
-      case 'home':case 'summary':case 'privacy':case 'mine':case 'archived':case 'myRecords':
+      case 'careDesk':
+        if(desk && care.selectPage(id)){titles.careDesk=care.heading();go('careDesk')}
+        break;
+      case 'groups':case 'feedback':case 'home':case 'summary':case 'privacy':case 'mine':case 'archived':case 'myRecords':
       case 'myAssess':case 'checkin':case 'psychoEducation':case 'wellnessRooms':case 'campusHelp':
       case 'relaxAudio':case 'schoolDirectory':go(action);break;
       default:return reading.act(action,id,el)||wellbeing.act(action,id,el);
@@ -243,7 +270,7 @@ function createStudio(api){
     if(menu){menu='';refreshHistory()}
     else if(compact.matches){drawer(false);toggle.focus()}
   },{signal:s.controller.signal});
-  return {act,draw,mount,chat,sourcesChanged:wellbeing.removeStale,saveScore,localTitle,nameChat,refreshHistory,pages,directory,
+  return {act,draw,mount,chat,visit:care?.visit,sourcesChanged:wellbeing.removeStale,saveScore,localTitle,nameChat,refreshHistory,pages,directory,
     destroy(){dead=true;toggle.remove();compact.onchange=null;reading.stop();wellbeing.reset();device.close?.();local.photos={};local.reports=[]}};
 }
 
