@@ -97,9 +97,37 @@ body.v2{--side:258px;--wash:#f4f7f7;--line:#dfe8e7;--teal:#12665d;--soft:#deefeb
 .v-read footer{font-size:.875rem}
 .v-two{display:grid;grid-template-columns:minmax(0,1.52fr) minmax(0,1fr);gap:20px;align-items:start}
 .v-two>*{min-width:0}
-.v-orbit{position:relative;width:min(90%,300px);aspect-ratio:1;margin:25px auto;display:grid;place-items:center}
-.v-orbit i{position:absolute;inset:0;background:radial-gradient(circle,#effff8 18%,#92dbd6 56%,#469996);border-radius:50%;box-shadow:0 0 0 12px #7dbfb72b,0 0 0 24px #8edad321;transform:scale(.59)}
-.v-orbit div{position:relative;color:#123d3d}
+.visual-picker{
+  display:flex;width:min(100%,320px);margin:0 auto 22px;gap:3px;padding:4px;
+  background:color-mix(in srgb,var(--line) 62%,transparent);border-radius:16px;
+}
+.visual-picker label{flex:1;cursor:pointer;text-align:center;position:relative}
+.visual-picker input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;margin:0}
+.visual-picker span{display:block;padding:9px 2px;border-radius:12px;font-size:.9rem;color:var(--muted)}
+.visual-picker :checked+span{font-weight:600;background:var(--white);color:var(--teal);box-shadow:0 1px 4px #0c423419}
+.visual-picker :focus-visible+span{outline:3px solid var(--teal);outline-offset:1px}
+/* Mood levels and the breath clock both drive --open from 0 to 1. */
+svg.visual{
+  display:block;pointer-events:none;overflow:visible;
+  color:var(--feel);background:radial-gradient(closest-side,color-mix(in srgb,currentColor 16%,transparent),transparent);
+  --turn:calc(-7deg + 18deg * var(--open));
+  transform:rotate(var(--turn)) scale(var(--size,calc(.72 + .34 * var(--open))));
+}
+.sakura path{transform-box:fill-box;transform-origin:center bottom;transform:scaleX(calc(.96 - .11 * var(--open)))}
+.petal-fill stop{stop-color:var(--feel)}
+.petal-fill stop:first-child{stop-color:color-mix(in srgb,var(--feel) 62%,var(--white))}
+.petal-fill stop:last-child{stop-color:color-mix(in srgb,var(--feel) 86%,var(--white))}
+.v-orbit{
+  --open:var(--progress,0);--feel:var(--mood-4);
+  position:relative;width:min(100%,310px);aspect-ratio:1;margin:18px auto;display:grid;place-items:center;
+}
+.v-orbit[data-stage=hold]{--feel:var(--mood-5)}
+.v-orbit[data-stage=exhale]{--feel:var(--mood-3)}
+.v-orbit .visual{position:absolute;inset:0;width:100%;height:100%;transition:color 1.4s ease-in-out}
+.v-orbit stop{transition:stop-color 1.4s ease-in-out}
+.v-orbit .petal-fill stop:first-child{stop-color:color-mix(in srgb,var(--feel) 12%,var(--white))}
+.v-orbit .petal-fill stop:nth-child(2){stop-color:color-mix(in srgb,var(--feel) 32%,var(--white))}
+.v-orbit div{position:relative;color:var(--ink);font-variant-numeric:tabular-nums}
 .v-orbit strong,.feel output{display:block;font-size:1.5rem;font-weight:600}
 .breath,.feel{text-align:center}
 .breath .row{justify-content:center;margin-bottom:14px}
@@ -113,10 +141,52 @@ body.v2{--side:258px;--wash:#f4f7f7;--line:#dfe8e7;--teal:#12665d;--soft:#deefeb
 #moment textarea,#moment input[type=text]{width:100%;margin-block:10px;font-weight:400;border:1px solid var(--line);border-radius:14px;padding:12px}
 .v-file{display:inline-flex;gap:6px;align-items:center;margin-bottom:18px}
 #moment button[type=submit]{width:100%}
-.feel{margin:24px 0}
-.flower{position:relative;width:126px;height:126px;margin:0 auto 16px}
-.flower i{position:absolute;top:0;left:25%;width:50%;height:65%;transform:rotate(calc(var(--i)*60deg));transform-origin:50% 77%;background:linear-gradient(var(--feel),color-mix(in srgb,var(--feel) 42%,white));opacity:.56;border-radius:var(--round,34%) 72% 45% 72%;transition:background-color .4s,border-radius .5s;background-color:var(--feel);background-image:linear-gradient(transparent,#ffffff57)}
-.feel input{width:100%;height:30px;appearance:none;background:linear-gradient(90deg,#7863af,#618bc5,#47a5ac,#5db18d,#e5bf64,#ee8753) center/100% 9px no-repeat;cursor:pointer}
+.feel,.v-orbit{
+  --mood-1:#7088ac;--mood-2:#8979bb;--mood-3:#8c9ecf;--mood-4:#54b6b5;
+  --mood-5:#da99b3;--mood-6:#ef839e;--mood-7:#f3a366;
+}
+.feel{margin:20px 0 14px}
+.feel[data-level="1"]{--feel:var(--mood-1);--open:0}
+.feel[data-level="2"]{--feel:var(--mood-2);--open:.16}
+.feel[data-level="3"]{--feel:var(--mood-3);--open:.33}
+.feel[data-level="4"]{--feel:var(--mood-4);--open:.5}
+.feel[data-level="5"]{--feel:var(--mood-5);--open:.67}
+.feel[data-level="6"]{--feel:var(--mood-6);--open:.84}
+.feel[data-level="7"]{--feel:var(--mood-7);--open:1}
+.feel .visual{display:block;width:min(100%,190px);aspect-ratio:1;margin:0 auto 8px}
+.feel svg.visual,.feel .visual :is(path,ellipse){transition:transform .65s cubic-bezier(.22,.68,.28,1),color .55s ease}
+.feel stop{transition:stop-color .55s ease}
+/* The petals travel along their own radial axes as the bud opens. */
+svg.photinia{--size:calc(.84 + .22 * var(--open))}
+.photinia ellipse{
+  transform-box:fill-box;transform-origin:center;
+  transform:translateY(calc(15px - 21px * var(--open))) scale(calc(.86 + .14 * var(--open)));
+}
+.photinia circle{opacity:var(--glow,0);transition:opacity .65s ease}
+[data-visual=photinia]{
+  --mood-1:#738db4;--mood-2:#9180bc;--mood-3:#7da7c3;--mood-4:#51b3b0;
+  --mood-5:#7cbd9d;--mood-6:#efa672;--mood-7:#eeb44b;
+}
+.feel[data-level="6"]{--glow:.65}
+.feel[data-level="7"]{--glow:1}
+.v-orbit[data-visual=photinia][data-stage=hold]{--feel:var(--mood-7);--glow:.88}
+.v-orbit .photinia circle{transition-duration:1.4s}
+/* Original six-petal check-in and concentric breathing rings. */
+.feel[data-visual=classic]{
+  --mood-1:#7863af;--mood-2:#7670c1;--mood-3:#618bc5;--mood-4:#47a5ac;
+  --mood-5:#5db18d;--mood-6:#dbaa4e;--mood-7:#ee8753;
+}
+.feel .classic{position:relative;transform:scale(.67)}
+.classic i{
+  position:absolute;top:0;left:25%;width:50%;height:65%;transform:rotate(calc(var(--i)*60deg));transform-origin:50% 77%;
+  background:linear-gradient(transparent,#ffffff57),var(--feel);opacity:.56;
+  border-radius:calc(6% + 36% * var(--open)) 72% 45% 72%;transition:background-color .55s,border-radius .65s;
+}
+.v-orbit .classic{
+  border-radius:50%;background:radial-gradient(circle,#effff8 18%,#92dbd6 56%,#469996);
+  box-shadow:0 0 0 12px #7dbfb72b,0 0 0 24px #8edad321;transform:scale(calc(.54 + .36 * var(--open)));
+}
+.feel input{width:100%;height:30px;appearance:none;background:linear-gradient(90deg,var(--mood-1),var(--mood-2),var(--mood-3),var(--mood-4),var(--mood-5),var(--mood-6),var(--mood-7)) center/100% 9px no-repeat;cursor:pointer}
 .feel input::-webkit-slider-thumb{appearance:none;width:26px;height:26px;border-radius:50%;background:var(--feel);border:3px solid white;box-shadow:0 1px 6px #18333155}
 .feel>div:last-child{display:flex;justify-content:space-between}
 .v-card img{display:block;max-width:100%;max-height:270px;margin:12px auto;border-radius:14px}
@@ -154,10 +224,25 @@ body.v2{--side:258px;--wash:#f4f7f7;--line:#dfe8e7;--teal:#12665d;--soft:#deefeb
   .v-chart text{font-size:21px}
 }
 @media(prefers-reduced-motion:reduce){
-  .v-orbit i{transform:scale(.8)!important}
-  .flower i{transition:none}
+  .v-orbit{--open:0}
+  .v-orbit[data-stage=inhale]{--open:.5}
+  .v-orbit[data-stage=hold]{--open:1}
+  .v-orbit[data-stage=exhale]{--open:.15}
+  svg.visual{--turn:0deg}
+  :is(.feel,.v-orbit) .visual,:is(.feel,.v-orbit) .visual *{transition:none!important}
 }
 @media(prefers-color-scheme:dark){
+  .feel,.v-orbit{
+    --mood-1:#91acd3;--mood-2:#af99e1;--mood-3:#a3b4ec;--mood-4:#6ad2ce;
+    --mood-5:#e9acca;--mood-6:#ff97b4;--mood-7:#ffb578;
+  }
+  [data-visual=photinia]{
+    --mood-1:#94b4d9;--mood-2:#b5a1de;--mood-3:#93c0df;--mood-4:#77d7d4;
+    --mood-5:#93d9b7;--mood-6:#ffbc89;--mood-7:#ffcf75;
+  }
+  .feel .photinia .petal-fill stop:first-child{stop-color:color-mix(in srgb,var(--feel) 85%,var(--white))}
+  .v-orbit[data-visual=photinia][data-stage=hold]{--glow:.13}
+  .v-orbit .classic{background:radial-gradient(circle,#203537 18%,#397470 56%,#599e94)}
   body.v2{--wash:#181f20;--ink:#eff6f4;--white:#222b2a;--soft:#254841;--muted:#b5c6c3;--teal:#8bd6bf;--line:#394846;--on-accent:#122c26}
 }
 @media print{

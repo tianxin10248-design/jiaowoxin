@@ -1,5 +1,5 @@
 'use strict';
-function createReading({app,state:s,button:b,go,icon}){
+function createReading({app,state:s,button:b,go,icon,visuals}){
   const sources=[
     "https://www.nimh.nih.gov/health/topics/caring-for-your-mental-health",
     "https://www.nimh.nih.gov/health/publications/so-stressed-out-fact-sheet",
@@ -43,7 +43,8 @@ function createReading({app,state:s,button:b,go,icon}){
       '清单之外也有进展','今天没有写完计划的章节，却排除了一个错误、约好了访谈，还按时吃了晚饭。试着写下其中一件，补一句它需要怎样的耐心或勇气。',
       '为明天排一次顺序','圈出最需要处理的一件事，再写下可以往后放的两件。遇到新的请求时，先看自己的时间再答复。睡前也可以想想，今天谁或什么事让你感到一点支持。']
   ];
-  let topic='全部',selected=0,frame,elapsed=0,start=null,ctx=null,endTimer;
+  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+  let topic='全部',selected=0,frame,timerId,elapsed=0,start=null,ctx=null,endTimer;
   // Pictograms identify the seven spaces without presenting illustrations as site photos.
   const roomShapes=[
     'M160 25v-9m0 79v9m-35-44h-10m80 0h10m-69-24-7-7m55 55 7 7m-55-7-7 7m55-55 7-7M183 60a23 23 0 1 1-46 0a23 23 0 1 1 46 0',
@@ -81,23 +82,37 @@ function createReading({app,state:s,button:b,go,icon}){
     if(!relax)return tabs+`<div class="v-tags">${['全部',...new Set(articles.map(a=>a[0]))].map(t=>b(t,'topic',{id:t,active:t===topic})).join('')}</div>
       <div class="v-grid">${articles.map(([kind,title,,lead],i)=>topic==='全部'||topic===kind?b(cover(i)+`<small>${kind}</small><strong>${title}</strong><span>${lead}</span>`,'read',{id:String(i)}):'').join('')}</div>`;
     return tabs+`<div class="v-two"><section class="v-card breath"><h2>4-7-8 呼吸</h2>
-      <div class="v-orbit"><i></i><div><strong id="phase" aria-live="polite">准备</strong><span id="seconds" role="timer">4 秒</span></div></div>
+      <div class="v-orbit" data-stage="ready" data-visual="${visuals.current()}">${visuals.graphic('breath')}<div><strong id="phase" aria-live="polite">准备</strong><span id="seconds" role="timer">4 秒</span></div></div>
+      ${visuals.picker()}
       <p>吸气 4 秒 · 屏息 7 秒 · 呼气 8 秒</p>
       <div class="row">${b('开始','breathe',{primary:true})+b('重置','restart')}</div><small>保持舒适，如有不适可随时停下，自然呼吸。</small></section>
       <section class="v-card sounds"><h2>${icon('audio')} 自然音景</h2><p>每段 30 分钟，可与呼吸引导同时播放。</p>
       ${['轻柔白噪音','雨落窗边','远岸潮汐','林间低风','晚安和弦'].map((name,i)=>b(name,'sound',{id:String(i),active:false})).join('')}
       <label>音量<input type="range" id="volume" min="0" max="100" value="22"></label><small role="status" id="soundStatus"></small></section></div>`;
   }
+  function cancelTick(){
+    cancelAnimationFrame(frame);
+    clearTimeout(timerId);
+  }
   function tick(){
     const t=((elapsed+(start===null?0:performance.now()-start))/1000)%19;
-    const phase=t<4?'吸气':t<11?'屏息':'呼气';
-    const el=app.querySelector('#phase');
-    if(!el)return;
-    if(el.textContent!==phase)el.textContent=phase;
-    app.querySelector('#seconds').textContent=Math.ceil((t<4?4:t<11?11:19)-t)+' 秒';
+    const orbit=app.querySelector('.v-orbit');
+    if(!orbit)return;
+    const stage=start===null && elapsed===0?'ready':t<4?'inhale':t<11?'hold':'exhale';
+    if(orbit.dataset.stage!==stage){
+      orbit.dataset.stage=stage;
+      orbit.querySelector('#phase').textContent={ready:'准备',inhale:'吸气',hold:'屏息',exhale:'呼气'}[stage];
+    }
+    const timer=orbit.querySelector('#seconds'),seconds=Math.ceil((t<4?4:t<11?11:19)-t)+' 秒';
+    if(timer.textContent!==seconds)timer.textContent=seconds;
     const progress=t<4?t/4:t<11?1:(19-t)/8;
-    app.querySelector('.v-orbit i').style.transform=`scale(${.59+.41*(1-Math.cos(Math.PI*progress))/2})`;
-    if(start!==null)frame=requestAnimationFrame(tick);
+    const open=(1-Math.cos(Math.PI*progress))/2;
+    orbit.style.setProperty('--progress',open);
+    if(start===null)return;
+    // Static phases only need a refresh at the next countdown boundary.
+    if(reducedMotion.matches||stage==='hold'){
+      timerId=setTimeout(tick,Math.ceil((Math.floor(t)+1-t)*1000));
+    }else frame=requestAnimationFrame(tick);
   }
   function silence(){
     clearTimeout(endTimer);
@@ -140,7 +155,7 @@ function createReading({app,state:s,button:b,go,icon}){
     endTimer=setTimeout(silence,1800000);
   }
   function stop(){
-    cancelAnimationFrame(frame);start=null;elapsed=0;silence();
+    cancelTick();start=null;elapsed=0;silence();
     const btn=app.querySelector('[data-action=breathe]');
     if(btn){btn.textContent='开始';tick()}
   }
@@ -150,9 +165,9 @@ function createReading({app,state:s,button:b,go,icon}){
       case 'read':selected=Number(id);go('scienceArticle');break;
       case 'breathe':
         if(start===null){start=performance.now();el.textContent='暂停';tick()}
-        else{elapsed+=performance.now()-start;start=null;cancelAnimationFrame(frame);el.textContent='继续'}
+        else{elapsed+=performance.now()-start;start=null;cancelTick();el.textContent='继续'}
         break;
-      case 'restart':cancelAnimationFrame(frame);start=null;elapsed=0;tick();app.querySelector('[data-action=breathe]').textContent='开始';break;
+      case 'restart':cancelTick();start=null;elapsed=0;tick();app.querySelector('[data-action=breathe]').textContent='开始';break;
       case 'sound':try{sound(Number(id),el)}catch{silence();app.querySelector('#soundStatus').textContent='音频未能开始，请检查浏览器播放权限。'}break;
       default:return false;
     }

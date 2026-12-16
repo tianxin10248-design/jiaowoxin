@@ -1,6 +1,7 @@
 // Runs on the temporary server from competition-flow. Only model responses are simulated.
 const assert=require('node:assert/strict');
 const action=require('./chat-controls.cjs');
+const {checkMood,checkBreath}=require('./visual-checks.cjs');
 module.exports=async function exercise(page){
   const click=name=>action(page,name);
   const button=(action,id)=>page.locator(`[data-action="${action}"][data-id="${id}"]`).first();
@@ -18,6 +19,7 @@ module.exports=async function exercise(page){
   const now=Date.now();
   await page.clock.setFixedTime(new Date(now-86400000));
   await page.click('#moment label:has([value=day])');
+  const shapes=await checkMood(page);
   await page.press('#level','Home');
   assert.match(await page.innerText('#feelings'),/无助/);
   await page.press('#level','End');
@@ -56,11 +58,7 @@ module.exports=async function exercise(page){
   assert.equal(await page.innerText('#phase'),'吸气');
   await click('restart');await click('sound');assert.match(await page.innerText('#soundStatus'),/正在播放/);
   await click('sound');await shot('breath');
-  await page.clock.install({time:new Date(now)});
-  await click('breathe');await page.clock.fastForward(4100);assert.equal(await page.innerText('#phase'),'屏息');
-  await page.clock.fastForward(7000);assert.equal(await page.innerText('#phase'),'呼气');
-  await page.clock.fastForward(8000);assert.equal(await page.innerText('#phase'),'吸气');
-  await click('restart');
+  await checkBreath(page,now,shapes);
   for(const id of ['gad7','phq9','ipip50']){
     await click('assessment');
     if(id==='gad7')await page.click('#confirmButton');

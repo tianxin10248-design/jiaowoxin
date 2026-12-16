@@ -30,7 +30,8 @@ function createStudio(api){
     if(!response.ok)throw Error('服务暂不可用');
     return response.json();
   };
-  const tools={...api,post,notice,empty,go};
+  const visuals=createVisuals(device);
+  const tools={...api,post,notice,empty,go,visuals};
   const reading=createReading(tools), wellbeing=createWellbeing(tools);
   let collapsed=false,menu='',dead=false,scoreNotice='',oldScreen='',historyTop=0;
   document.body.classList.add('v2');
@@ -170,7 +171,7 @@ function createStudio(api){
     drawer(false);
     app.querySelector('.v-history').scrollTop=historyTop;
     if(s.screen==='schoolDirectory')renderSchoolData();
-    reading.mount();wellbeing.mount();
+    reading.mount();wellbeing.mount();visuals.mount(app);
     document.title=(titles[s.screen]||'交我心')+' · 校园心理服务';
   }
   function go(screen){
@@ -244,4 +245,55 @@ function createStudio(api){
   },{signal:s.controller.signal});
   return {act,draw,mount,chat,sourcesChanged:wellbeing.removeStale,saveScore,localTitle,nameChat,refreshHistory,pages,directory,
     destroy(){dead=true;toggle.remove();compact.onchange=null;reading.stop();wellbeing.reset();device.close?.();local.photos={};local.reports=[]}};
+}
+
+// One device preference for both screens. Changing it leaves the form and breath clock mounted.
+function createVisuals(device){
+  const styles=[['classic','经典'],['sakura','樱花'],['photinia','石楠花']];
+  const current=()=>styles.some(([id])=>id===device.extras.visualStyle)?device.extras.visualStyle:'sakura';
+  function picker(){
+    return `<div class="visual-picker" role="radiogroup" aria-label="微打卡与呼吸图形样式">
+      ${styles.map(([id,label])=>`<label><input type="radio" name="visualStyle" value="${id}" ${current()===id?'checked':''}>
+        <span>${label}</span></label>`).join('')}
+    </div>`;
+  }
+  function graphic(id){
+    const style=current();
+    if(style==='classic'){
+      const petals=id==='mood'?Array.from({length:6},(_,i)=>`<i style="--i:${i}"></i>`).join(''):'';
+      return `<span class="visual classic" aria-hidden="true">${petals}</span>`;
+    }
+    const round=style==='photinia';
+    const petal=round?'<ellipse cy="-48" rx="43" ry="57"/>':
+      '<path d="M0 -90 C6 -90 10 -102 23 -102 C44 -102 55 -79 50 -55 C45 -31 21 -1 0 4 C-21 -1 -45 -31 -50 -55 C-55 -79 -44 -102 -23 -102 C-10 -102 -6 -90 0 -90Z"/>';
+    return `<svg class="visual ${style}" viewBox="-120 -120 240 240" aria-hidden="true" focusable="false">
+      <defs><radialGradient class="petal-fill" id="petals-${id}" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="108">
+        <stop offset="0" stop-opacity=".84"/>
+        <stop offset=".27" stop-opacity=".72"/>
+        <stop offset=".59" stop-opacity=".59"/>
+        <stop offset="1" stop-opacity=".32"/>
+      </radialGradient>
+      ${round?`<radialGradient id="dawn-${id}">
+        <stop offset="0" stop-color="#fffbe0"/>
+        <stop offset=".38" stop-color="#ffe9a1" stop-opacity=".78"/>
+        <stop offset="1" stop-color="#ffc865" stop-opacity="0"/>
+      </radialGradient>`:''}</defs>
+      <g fill="url(#petals-${id})" stroke="none">
+        ${Array.from({length:5},(_,i)=>`<g transform="rotate(${72*i})">${petal}</g>`).join('')}
+      </g>
+      ${round?`<circle r="42" fill="url(#dawn-${id})"/>`:''}
+    </svg>`;
+  }
+  function mount(app){
+    const picker=app.querySelector('.visual-picker');
+    if(!picker)return;
+    const view=app.querySelector('.feel,.v-orbit');
+    picker.onchange=event=>{
+      device.extras.visualStyle=event.target.value;
+      view.dataset.visual=current();
+      view.querySelector('.visual').outerHTML=graphic(view.matches('.feel')?'mood':'breath');
+      device.persist();
+    };
+  }
+  return {current,picker,graphic,mount};
 }
