@@ -163,6 +163,17 @@ svg.photinia{--size:calc(.84 + .22 * var(--open))}
   background:radial-gradient(ellipse closest-side,currentColor,transparent);
   color:color-mix(in srgb,var(--feel) 20%,transparent);
 }
+.spray #spray-leaf{
+  --mint:clamp(0%,calc(var(--open) * 200%),100%);
+  --spring:clamp(0%,calc(var(--open) * 200% - 100%),100%);
+}
+.spray #spray-leaf stop{
+  --cool:color-mix(in srgb,var(--blue),var(--green) var(--mint));
+  stop-color:color-mix(in srgb,var(--cool),var(--warm) var(--spring));
+}
+.spray #spray-leaf stop:first-child{--blue:#7faecd;--green:#4eaa9b;--warm:#49aa88}
+.spray #spray-leaf stop:nth-child(2){--blue:#abd2ea;--green:#83cfbe;--warm:#90d596}
+.spray #spray-leaf stop:last-child{--blue:#d4ecf7;--green:#bcebd7;--warm:#f6e99b}
 .spray .foliage{
   transform-origin:155px 99px;
   transform:scale(calc(.43 + .57 * var(--open)));

@@ -259,23 +259,22 @@ function createVisuals(device){
   }
   function photiniaSpray(){
     // Local coordinates keep each flower anchored as the petals unfurl.
-    const leaves=[[151,98,-128,1.07],[144,93,-87,.93],[158,95,-62,1.24],
-      [177,99,-26,1.14],[181,104,12,1.22],[161,108,38,1.04],
-      [148,106,147,1.02],[142,99,176,1.21],[165,100,-112,1.02]];
+    const leaves=[[154,96,-106,1.02],[161,99,-55,1.14],[177,99,-26,1.12],
+      [178,105,12,1.18],[148,105,146,1.06],[143,96,181,1.13]];
     const flowers=[[75,113,21,16,.79],[234,76,24,-14,.61],[177,51,29,8,.43],
       [115,78,44,-19,.21],[178,114,55,12,-.5]];
     const repeat=(n,draw)=>Array.from({length:n},(_,i)=>draw(i)).join('');
     return `<svg class="visual photinia spray" viewBox="0 0 320 190" aria-hidden="true" focusable="false">
       <defs>
-        <linearGradient id="spray-leaf" x2="1" y2=".4">
-          <stop stop-color="#334764"/><stop offset="1" stop-color="#819ab0"/>
+        <linearGradient id="spray-leaf" x1="0" y1=".6" x2="1" y2=".4">
+          <stop/><stop offset=".64"/><stop offset="1"/>
         </linearGradient>
         <linearGradient id="spray-ivory" x1=".45" y1="1" x2=".65" y2="0">
           <stop stop-color="#f5db9f"/><stop offset=".38" stop-color="#fff9ea"/><stop offset="1" stop-color="#fffefa"/>
         </linearGradient>
         <g id="spray-blade">
-          <path d="M0 0Q25 -33 79 0Q33 27 0 0" fill="url(#spray-leaf)" stroke="#a7b6be"/>
-          <path d="M3 0Q37 -3 74 0M25 -1l13 -9M41 -1l10 8" fill="none" stroke="#e4d7b4" stroke-width="1.15"/>
+          <path d="M0 0Q25 -29 79 0Q33 24 0 0" fill="url(#spray-leaf)"/>
+          <path d="M3 0Q37 -3 74 0M25 -1l13 -9M41 -1l10 8" fill="none" stroke="#fffef0" stroke-opacity=".8" stroke-width="1.15"/>
         </g>
         <g id="spray-heart">
           <circle r="7" fill="#efb947"/>

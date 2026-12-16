@@ -35,15 +35,18 @@ async function checkMood(page){
   for(const colorScheme of ['dark','light']){
     await page.emulateMedia({colorScheme,reducedMotion:'reduce'});
     await page.press('#level','Home');
+    const tips=new Set();
     let previous=0;
     for(const n of [1,1,2,3,4,5,5]){
       const sizes=await page.locator('.spray .blossom').evaluateAll(nodes=>
         nodes.map(node=>new DOMMatrix(getComputedStyle(node).transform).a));
       assert.equal(sizes.filter(x=>x>0).length,n);
+      tips.add(await page.locator('#spray-leaf stop:last-child').evaluate(el=>getComputedStyle(el).stopColor));
       assert.ok(sizes.at(-1)>previous);
       previous=sizes.at(-1);
       await page.press('#level','ArrowRight');
     }
+    assert.equal(tips.size,7);
     await page.press('#level','Home');
     assert.equal(await page.locator('.spray .blossom').evaluateAll(nodes=>
       nodes.filter(node=>node.getBoundingClientRect().width>0).length),1);
