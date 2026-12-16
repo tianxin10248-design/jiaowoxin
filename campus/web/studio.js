@@ -259,22 +259,23 @@ function createVisuals(device){
   }
   function photiniaSpray(){
     // Local coordinates keep each flower anchored as the petals unfurl.
-    const leaves=[[154,96,-106,1.02],[161,99,-55,1.14],[177,99,-26,1.12],
-      [178,105,12,1.18],[148,105,146,1.06],[143,96,181,1.13]];
+    const leaves=[[151,98,-128,1.07],[144,93,-87,.93],[158,95,-62,1.24],
+      [177,99,-26,1.14],[181,104,12,1.22],[161,108,38,1.04],
+      [148,106,147,1.02],[142,99,176,1.21],[165,100,-112,1.02]];
     const flowers=[[75,113,21,16,.79],[234,76,24,-14,.61],[177,51,29,8,.43],
       [115,78,44,-19,.21],[178,114,55,12,-.5]];
     const repeat=(n,draw)=>Array.from({length:n},(_,i)=>draw(i)).join('');
     return `<svg class="visual photinia spray" viewBox="0 0 320 190" aria-hidden="true" focusable="false">
       <defs>
-        <linearGradient id="spray-leaf" x1="0" y1=".6" x2="1" y2=".4">
-          <stop/><stop offset=".64"/><stop offset="1"/>
+        <linearGradient id="spray-leaf" x2="1" y2=".4">
+          <stop stop-color="#354f89"/><stop offset=".62" stop-color="#567cb5"/><stop offset="1" stop-color="#82c1d2"/>
         </linearGradient>
         <linearGradient id="spray-ivory" x1=".45" y1="1" x2=".65" y2="0">
           <stop stop-color="#f5db9f"/><stop offset=".38" stop-color="#fff9ea"/><stop offset="1" stop-color="#fffefa"/>
         </linearGradient>
         <g id="spray-blade">
-          <path d="M0 0Q25 -29 79 0Q33 24 0 0" fill="url(#spray-leaf)"/>
-          <path d="M3 0Q37 -3 74 0M25 -1l13 -9M41 -1l10 8" fill="none" stroke="#fffef0" stroke-opacity=".8" stroke-width="1.15"/>
+          <path d="M0 0Q25 -33 79 0Q33 27 0 0" fill="url(#spray-leaf)" stroke="#98bbcf"/>
+          <path d="M3 0Q37 -3 74 0M25 -1l13 -9M41 -1l10 8" fill="none" stroke="#ffedd0" stroke-width="1.15"/>
         </g>
         <g id="spray-heart">
           <circle r="7" fill="#efb947"/>
@@ -290,7 +291,7 @@ function createVisuals(device){
         <g transform="translate(${x} ${y}) rotate(${a}) scale(${r/50})">
         <g class="blossom" style="--start:${start}">
           ${repeat(5,i=>`<g transform="rotate(${i*72})"><path class="floret" fill="url(#spray-ivory)" stroke="#c8b894" stroke-width="1"
-            d="M0 2C-8 -3 -22 -20 -18 -36C-15 -51 6 -55 15 -43C25 -29 11 -8 0 2Z"/></g>`)}
+            d="M0 2C-4 -9 -17 -22 -16 -36C-15 -46 -8 -50 1 -50C11 -50 17 -44 17 -35C17 -21 6 -12 0 2Z"/></g>`)}
           <use href="#spray-heart"/>
         </g>
       </g></g>`).join('')}

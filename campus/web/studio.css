@@ -163,17 +163,6 @@ svg.photinia{--size:calc(.84 + .22 * var(--open))}
   background:radial-gradient(ellipse closest-side,currentColor,transparent);
   color:color-mix(in srgb,var(--feel) 20%,transparent);
 }
-.spray #spray-leaf{
-  --mint:clamp(0%,calc(var(--open) * 200%),100%);
-  --spring:clamp(0%,calc(var(--open) * 200% - 100%),100%);
-}
-.spray #spray-leaf stop{
-  --cool:color-mix(in srgb,var(--blue),var(--green) var(--mint));
-  stop-color:color-mix(in srgb,var(--cool),var(--warm) var(--spring));
-}
-.spray #spray-leaf stop:first-child{--blue:#7faecd;--green:#4eaa9b;--warm:#49aa88}
-.spray #spray-leaf stop:nth-child(2){--blue:#abd2ea;--green:#83cfbe;--warm:#90d596}
-.spray #spray-leaf stop:last-child{--blue:#d4ecf7;--green:#bcebd7;--warm:#f6e99b}
 .spray .foliage{
   transform-origin:155px 99px;
   transform:scale(calc(.43 + .57 * var(--open)));
@@ -188,7 +177,7 @@ svg.photinia{--size:calc(.84 + .22 * var(--open))}
   transform:scale(min(var(--growth) * 1.8,.28 + .72 * var(--growth)));
   transition:transform .52s cubic-bezier(.2,.68,.28,1);
 }
-.spray .floret{transform:scaleX(calc(.52 + .48 * var(--growth)))}
+.spray .floret{transform:scaleX(calc(.66 + .24 * var(--growth)))}
 .spray .glints{opacity:clamp(0,(var(--open) - .63) * 3,1);transition:opacity .4s ease}
 .feel .spray .blossom{filter:drop-shadow(0 2px 2px #28365226)}
 
