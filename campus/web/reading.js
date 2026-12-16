@@ -68,8 +68,71 @@ function createReading({app,state:s,button:b,go,icon,visuals}){
       <path d="M0 107 Q105 68 195 105 T335 82V130H0" opacity=".86"/>
       <path d="M157 35q5 0 7 5q3-6 9-7m8-7q4 0 6 4q2-4 7-5" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"/></svg></div>`;
   }
+  const essayTitle='我们为什么会感到疲惫？从心理学看大学生的心理健康';
+  const essay=`<article class="v-read essay">
+    <img src="/assets/evening.svg" alt="夕阳落在校园的窗边，一位同学坐在书桌前休息">
+    <small>心理健康　/　科普综述　·　阅读约 4 分钟</small><h1>${essayTitle}</h1>
+    <p>晚自习结束，你合上电脑，回想今天，好像也没做多少事情。可走到寝室门口，连和室友聊两句的力气都没有了。躺下来，脑子里还转着明天要交的作业。</p>
+    <p>有时，累来自一件没做完的事。有时，累来自一整天都在担心自己落后。看见这种差别，或许能帮我们找到更合适的休息方式。</p>
+    <h2>01　心理健康意味着什么？</h2>
+    <p>很多人习惯用「有没有心理疾病」来判断一个人是否心理健康。我们还可以留意更具体的事。最近遇到压力时，能找到办法缓一缓吗？有可以放心说话的人吗？还能享受原本喜欢的事情吗？</p>
+    <p>心理状态良好的人也会经历焦虑、悲伤、愤怒和失落。适当的紧张有时提醒我们关注重要的事情，悲伤也可能让我们看见，自己多么珍惜一段关系。</p>
+    <strong>允许情绪存在，是认识自己的开始。</strong>
+    <h2>02　哪些因素在影响我们？</h2>
+    <p>Campbell 等人在 2022 年发表了一篇系统综述，纳入了 31 项有关英国高校学生的研究。个人经历、人际关系和社会支持都与学生的心理健康有关。多数研究只观察了特定时间点，无法据此断定某个人疲惫的原因。</p>
+    <h3>学业压力与自我评价</h3>
+    <p>室友拿到了实习，朋友圈里有人刚发了论文。你拿自己的整整一天，去和别人精心挑选的几分钟比较。再看手里刚被退回的报告，很容易把「这一段没写清楚」想成「我什么都做不好」。</p>
+    <p>试着把这两句话写下来。哪一句能让你知道下一步可以做什么？也许你只需要找助教确认一个概念，或者请同学帮你读一下开头。</p>
+    <h3>孤独感与归属感</h3>
+    <p>一天里回复了几十条消息，晚上仍然可能感到孤独。上面的综述发现，社会支持和归属感与较好的心理状态相关。有时候，我们需要的只是一个可以安心说「今天过得有点难」的地方。</p>
+    <h3>压力持续时，身体也会有反应</h3>
+    <p>赶进度时，有人睡不着，有人容易烦躁，也有人反复读同一页书却很难集中注意力。疲惫也可能有身体方面的原因。如果持续不缓解，或伴随身体不适，可以向医生咨询。</p>
+    <h2>03　我需要更多支持吗？</h2>
+    <ul><li><b>持续时间</b>　最近有多少天都这样？休息以后有变化吗？</li>
+    <li><b>情绪强度</b>　有没有一些时刻，已经很难独自承受？</li>
+    <li><b>生活影响</b>　学习、睡眠、饮食或与人相处受到影响了吗？</li></ul>
+    <p>如果困扰持续存在，或已经明显影响生活，可以考虑寻求专业支持。心理测评可以帮助你观察变化，不能代替专业诊断。</p>
+    <h2>04　今晚，从一件小事开始</h2>
+    <h3>给今天留下一句话</h3>
+    <p>「今天开完组会，我有点紧绷。回寝室的路上，和朋友一起走了一段，轻松了些。」不用每次都分析原因。积累一段时间后，可以看看哪些感受反复出现，什么时刻让你觉得自在。</p>
+    <h3>给自己一段真正的休息</h3>
+    <p>列出明早要做的第一件事，就先把清单合上。到楼下散散步，听一首完整的曲子，或者只是靠在椅背上，看看窗外的天色。</p>
+    <h3>让别人知道你需要什么</h3>
+    <p>想找人说话时，可以把请求说得很小、很具体。「你今晚方便陪我走十分钟吗？我想把最近的事讲一讲，先听听就好。」也可以在心理咨询中讨论学业压力、人际困扰和未来选择。</p>
+    <strong>你不必等到情况非常严重，才有资格寻求帮助。</strong>
+    <p>在关注自己走了多远的同时，也请记得关心一下，走到这里的自己，最近过得怎么样。</p>
+    <footer><h3>参考文献与延伸阅读</h3>
+    <a target="_blank" rel="noreferrer" href="https://doi.org/10.1186/s12889-022-13943-x">Campbell et al. (2022). Factors that influence mental health of university and college students in the UK. BMC Public Health, 22, 1778 ↗</a>
+    <a target="_blank" rel="noreferrer" href="${sources[1]}">NIMH · I’m So Stressed Out! Fact Sheet ↗</a>
+    <a target="_blank" rel="noreferrer" href="${sources[0]}">NIMH · Caring for Your Mental Health ↗</a>
+    <small>本文仅供自我了解和学习参考。</small></footer></article>`;
+  const player=`<section class="lake"><small>原创钢琴　/　01:36</small><h2>湖边的晚风</h2>
+    <audio preload="metadata" id="piano" src="/assets/lake.mp3"></audio>
+    <div class="lake-controls"><button id="pianoPlay" type="button">播放</button>
+    <label>音量 <input type="range" min="0" max="100" value="48" id="pianoVolume"></label>
+    <button type="button" aria-pressed="false" id="pianoLoop">循环</button></div>
+    <progress id="pianoProgress" max="96" value="0" aria-label="播放进度"></progress>
+    <small id="pianoStatus" role="status"></small></section>
+    <small class="credit">采样与混音 · <a href="https://github.com/sfzinstruments/SalamanderGrandPiano" target="_blank" rel="noreferrer">Alexander Holm · Salamander Grand Piano</a>（<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">CC BY 3.0</a>）</small>`;
+  function mount(){
+    const piano=app.querySelector('#piano');
+    if(!piano)return;
+    const play=app.querySelector('#pianoPlay'),loop=app.querySelector('#pianoLoop'),volume=app.querySelector('#pianoVolume');
+    const adjust=()=>{piano.volume=volume.valueAsNumber/100};
+    volume.oninput=adjust;adjust();
+    play.onclick=async()=>{
+      if(!piano.paused){piano.pause();return}
+      silence();
+      try{await piano.play()}catch{if(piano.isConnected)app.querySelector('#pianoStatus').textContent='请检查浏览器的音频权限。'}
+    };
+    piano.onplay=()=>play.textContent='暂停';
+    piano.onpause=()=>play.textContent=piano.ended?'播放':'继续';
+    piano.ontimeupdate=()=>{if(piano.isConnected)app.querySelector('#pianoProgress').value=piano.currentTime};
+    loop.onclick=()=>{piano.loop=!piano.loop;loop.setAttribute('aria-pressed',String(piano.loop))};
+  }
   function page(){
     if(s.screen==='scienceArticle'){
+      if(selected===-1)return essay;
       const [kind,title,ref,lead,h1,p1,h2,p2]=articles[selected];
       const url=sources[ref];
       return `<article class="v-read">${cover(selected)}<small>${kind} · 约 2 分钟</small><h1>${title}</h1><strong>${lead}</strong>
@@ -80,14 +143,15 @@ function createReading({app,state:s,button:b,go,icon,visuals}){
     if(!relax&&s.screen!=='psychoEducation')return;
     const tabs=`<div class="v-tabs">${b('心理科普','psychoEducation',{active:!relax})+b('呼吸与放松音频','relaxAudio',{active:relax})}</div>`;
     if(!relax)return tabs+`<div class="v-tags">${['全部',...new Set(articles.map(a=>a[0]))].map(t=>b(t,'topic',{id:t,active:t===topic})).join('')}</div>
+      ${topic==='全部'?b('<img src="/assets/evening.svg" alt=""><span><small>心理健康 · 本期精选 · 4 分钟</small><strong>'+essayTitle+'</strong>读一读 ↗</span>','featured'):''}
       <div class="v-grid">${articles.map(([kind,title,,lead],i)=>topic==='全部'||topic===kind?b(cover(i)+`<small>${kind}</small><strong>${title}</strong><span>${lead}</span>`,'read',{id:String(i)}):'').join('')}</div>`;
-    return tabs+`<div class="v-two"><section class="v-card breath"><h2>4-7-8 呼吸</h2>
+    return tabs+player+`<div class="v-two"><section class="v-card breath"><h2>4-7-8 呼吸</h2>
       <div class="v-orbit" data-stage="ready" data-visual="${visuals.current()}">${visuals.graphic('breath')}<div><strong id="phase" aria-live="polite">准备</strong><span id="seconds" role="timer">4 秒</span></div></div>
       ${visuals.picker()}
       <p>吸气 4 秒 · 屏息 7 秒 · 呼气 8 秒</p>
       <div class="row">${b('开始','breathe',{primary:true})+b('重置','restart')}</div><small>保持舒适，如有不适可随时停下，自然呼吸。</small></section>
       <section class="v-card sounds"><h2>${icon('audio')} 自然音景</h2><p>每段 30 分钟，可与呼吸引导同时播放。</p>
-      ${['轻柔白噪音','雨落窗边','远岸潮汐','林间低风','晚安和弦'].map((name,i)=>b(name,'sound',{id:String(i),active:false})).join('')}
+      ${['轻柔白噪音','雨落窗边','远岸潮汐','林间低风'].map((name,i)=>b(name,'sound',{id:String(i),active:false})).join('')}
       <label>音量<input type="range" id="volume" min="0" max="100" value="22"></label><small role="status" id="soundStatus"></small></section></div>`;
   }
   function cancelTick(){
@@ -122,6 +186,7 @@ function createReading({app,state:s,button:b,go,icon,visuals}){
     if(status)status.textContent='';
   }
   function sound(i,el){
+    app.querySelector('#piano')?.pause();
     const playing=el.ariaPressed==='true';
     silence();
     if(playing)return;
@@ -135,12 +200,7 @@ function createReading({app,state:s,button:b,go,icon,visuals}){
       osc.frequency.value=hz;amp.gain.value=amount;
       osc.connect(amp).connect(target);osc.start();
     };
-    if(i===4){
-      [130.81,196,246.94,293.66,392].forEach((hz,n)=>{
-        const amp=audio.createGain();amp.gain.value=.095;
-        wave(.046+n*.009,.085,amp.gain);wave(hz,1,amp);amp.connect(gain);
-      });
-    }else{
+    {
       const buffer=audio.createBuffer(1,audio.sampleRate*12,audio.sampleRate);
       const data=buffer.getChannelData(0);
       for(let j=0;j<data.length;j++)data[j]=Math.random()*2-1;
@@ -155,6 +215,7 @@ function createReading({app,state:s,button:b,go,icon,visuals}){
     endTimer=setTimeout(silence,1800000);
   }
   function stop(){
+    app.querySelector('#piano')?.pause();
     cancelTick();start=null;elapsed=0;silence();
     const btn=app.querySelector('[data-action=breathe]');
     if(btn){btn.textContent='开始';tick()}
@@ -162,6 +223,7 @@ function createReading({app,state:s,button:b,go,icon,visuals}){
   function act(action,id,el){
     switch(action){
       case 'topic':topic=id;go('psychoEducation');break;
+      case 'featured':selected=-1;go('scienceArticle');break;
       case 'read':selected=Number(id);go('scienceArticle');break;
       case 'breathe':
         if(start===null){start=performance.now();el.textContent='暂停';tick()}
@@ -173,5 +235,5 @@ function createReading({app,state:s,button:b,go,icon,visuals}){
     }
     return true;
   }
-  return {page,cover,stop,act,mount(){}};
+  return {page,cover,stop,act,mount};
 }

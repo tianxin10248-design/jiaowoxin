@@ -136,18 +136,115 @@ function createWellbeing(api){
       ${history(items.filter(r=>r.id==='ipip50'))}</div>
       ${history(items.filter(r=>!['gad7','phq9','ipip50'].includes(r.id)))}`;
   }
-  const kinds={mood:'打卡状态与情境',moment:'开心或感恩时刻',summary:'对话小结',score:'测评结果'};
+  const kinds={mood:'打卡状态与情境',moment:'开心或感恩时刻',summary:'今日小结',score:'测评结果'};
   const names={overview:'这段时间的你',pattern:'AI 发现的小规律',growth:'看见自己的成长',next:'下一步可以试试',closing:'写给你的一句话'};
   const dayNumber=t=>Date.parse(localDay(t))/86400000;
+  let selectedDay='',month='';
+  const onDay=(list,day)=>list.filter(x=>x.savedAt&&localDay(x.savedAt)===day).sort((a,b)=>b.savedAt-a.savedAt);
+  function daily(edit){
+    const today=localDay(Date.now());
+    const entry=edit||onDay(s.archive,today)[0];
+    const day=entry?localDay(entry.savedAt):today;
+    const canUpdate=!edit&&s.messages.some(x=>x.who==='学生'&&x.sentAt&&localDay(x.sentAt)===day);
+    return `<form id="summaryForm" class="v-card daily" data-day="${day}" data-uid="${entry?.uid||''}">
+      <small>${day} · 每天一份</small><h2>留给自己的几句话</h2>
+      <textarea name="concern" aria-label="小结内容" rows="9" maxlength="1800" required placeholder="今天，有什么想留下来？">${esc(entry?.text||'')}</textarea>
+      <p role="status">${canUpdate?'仅整理当前对话今天的发言，保存前可以自由修改。':entry?'':'今天还没有这段对话的发言，可以先写几句。'}</p>
+      <div class="row"><button type="submit" class="primary">保存小结</button>
+      ${canUpdate?'<button type="button" id="refreshDay">用本次对话更新</button>':''}
+      ${entry?b('删除','removeEntry',{id:entry.uid}):''}</div></form>`;
+  }
+  function wireDaily(form){
+    const {uid,day}=form.dataset, field=form.elements.concern,out=form.querySelector('[role=status]');
+    const refresh=form.querySelector('#refreshDay');
+    async function generate(){
+      const texts=s.messages.filter(x=>x.who==='学生'&&x.sentAt&&localDay(x.sentAt)===day).map(x=>x.text).slice(-16);
+      if(!texts.length)return;
+      refresh.disabled=true;
+      const before=field.value;
+      let text='',label='';
+      if(campus.model&&campus.modelAvailable&&!s.hotlineNotice){
+        out.textContent='正在整理今天的发言…';
+        try{
+          const answer=await post('/api/daily',{texts},s.controller.signal);
+          if(typeof answer.text==='string'&&answer.text.trim()){text=answer.text;label='AI 草稿 · 仅参考本次对话今天的发言，请核对后保存。'}
+        }catch{}
+      }
+      refresh.disabled=false;
+      if(!form.isConnected||field.value!==before)return;
+      if(!text&&before){out.textContent='暂时无法生成，已保留原文。';return}
+      field.value=text||texts.join('\n').slice(-1800);
+      out.textContent=label||'本地摘录 · 仅使用你今天在本次对话里的原话。';
+    }
+    if(refresh){
+      refresh.onclick=()=>{if(!field.value||confirm('用本次对话更新草稿？保存后将替换今日小结。'))generate()};
+      if(!uid)generate();
+    }
+    form.onsubmit=ev=>{
+      ev.stopPropagation();ev.preventDefault();
+      const text=field.value.trim();
+      if(!text){out.textContent='请先写下想保留的内容。';return}
+      if(!uid&&localDay(Date.now())!==day){out.textContent='日期已变化，请重新打开今日小结。';return}
+      const current=s.archive.find(x=>x.uid===uid);
+      if(uid&&!current){out.textContent='原小结已删除。';return}
+      const savedAt=current?.savedAt||Date.now();
+      const item={uid:uid||chatId(),daily:true,savedAt,updatedAt:Date.now(),text,emotions:[],tags:[],suds:null,
+        concern:'',impact:'',goal:'',thoughts:'',strengths:'',nextStep:'',editedByUser:true,nextStepHelpful:false,chatId:null,sources:[[],[],[]]};
+      try{
+        updateRecord('summary',item,!!uid);
+        selectedDay=day;month=day.slice(0,7);go('myRecords');
+      }catch(err){out.textContent=err.message}
+    };
+  }
+  function moodBoard(){
+    const today=localDay(Date.now());
+    if(!month)month=today.slice(0,7);
+    const start=new Date(month+'-01T12:00:00');
+    const n=new Date(start.getFullYear(),start.getMonth()+1,0).getDate();
+    let count=0;
+    const cells=Array.from({length:n},(_,i)=>{
+      const key=month+'-'+String(i+1).padStart(2,'0'), entries=onDay(s.checkins,key);
+      const entry=entries.find(x=>x.mode==='day')||entries[0];
+      const summary=onDay(s.archive,key).length,score=onDay(s.assessmentHistory,key).length;
+      if(entry)count++;
+      return `<button data-action="pickDay" data-id="${key}" aria-pressed="${key===selectedDay}" aria-label="${key} ${entry?levels[level(entry)]:''}${summary?' 有小结':''}${score?' 有测评':''}" ${entry?'style="--tint:var(--mood-'+level(entry)+')"':''}>
+        <span>${i+1}</span><small>${summary?'●':''}${score?'◆':''}</small></button>`;
+    }).join('');
+    const checks=s.checkins.filter(x=>dayNumber(Date.now())-dayNumber(x.savedAt)<30&&x.savedAt<=Date.now());
+    const tags=new Map();
+    for(const x of checks)for(const t of new Set([...x.tags,x.custom].filter(Boolean))){
+      if(!tags.has(t))tags.set(t,Array(8).fill(0));
+      tags.get(t)[level(x)]++;
+    }
+    const sum=arr=>arr.reduce((a,b)=>a+b,0);
+    const bars=[...tags].sort((a,b)=>sum(b[1])-sum(a[1])).slice(0,3).map(([tag,values])=>{
+      const total=sum(values);
+      return `<h3>${esc(tag)} · ${total} 次</h3><div class="mood-stack">${values.map((v,i)=>v?`<i style="flex:${v};background:var(--mood-${i})"></i>`:'').join('')}</div>
+      <small>${values.map((v,i)=>v?levels[i]+' '+v+' 次（'+Math.round(100*v/total)+'%）':'').filter(Boolean).join(' · ')}</small>`;
+    }).join('');
+    const detail=selectedDay?[
+      ...onDay(s.checkins,selectedDay).map(x=>`<p>${esc(describe(x))}</p><p>${esc([x.note,x.happyMoment].filter(Boolean).join(' · '))}</p>`),
+      ...onDay(s.archive,selectedDay).map(x=>`<h3>今日小结</h3><p>${esc(x.text)}</p>${b('编辑','editSummary',{id:x.uid})}`),
+      ...onDay(s.assessmentHistory,selectedDay).map(x=>`<p>${esc(questionnaires[x.id].title)} · ${esc(assessmentScore(x))}</p>`)
+    ].join(''):'';
+    return `<div class="mood-board" data-visual="${visuals.current()}"><section class="v-card"><h2>情绪月历</h2>
+      <div class="month-nav">${b('‹','moveMonth',{id:'-1'})}<strong>${month}</strong>${b('›','moveMonth',{id:'1'})+b('今天','pickDay',{id:today})}</div>
+      <div class="mood-days">${[...'一二三四五六日'].map(t=>'<small>'+t+'</small>').join('')}${'<i></i>'.repeat((start.getDay()+6)%7)}${cells}</div>
+      <small>打卡 ${count} 天　● 小结　◆ 测评</small>
+      <div class="mood-key">${levels.slice(1).map((label,i)=>`<small style="--tint:var(--mood-${i+1})">${label}</small>`).join('')}</div>
+      ${selectedDay?'<h3>'+selectedDay+'</h3>'+(detail||empty('当天没有记录')):''}</section>
+      <section class="v-card"><h2>情境与状态分布</h2><small>近 30 天 · 最常记录的三个情境</small>
+      ${checks.length>=3&&bars?bars:empty('近 30 天打卡满 3 次，并至少选过一个情境，就能看到分布。')}</section></div>`;
+  }
   function profile(){
-    return `<div class="v-card"><h2>生成我的成长报告</h2>
+    return moodBoard()+`<div class="v-card"><h2>生成我的成长报告</h2>
       <form id="range"><div class="v-tabs">${[7,14,30].map(n=>`<label><input type="radio" name="days" value="${n}" ${n===7?'checked':''}>近 ${n} 天</label>`).join('')}</div>
       <details><summary>参与分析的数据范围</summary>${Object.entries(kinds).map(([key,name])=>`<label class="v-choice"><input type="checkbox" checked name="scope" value="${key}">${name}</label>`).join('')}</details>
       ${campus.reviewAvailable?`<label class="v-choice"><input type="checkbox" name="authorized">我同意将所选类别的文字和分数发送至${esc(campus.modelRecipient||'已配置模型')}生成 AI 报告，不含图片、随记和聊天原文。</label>`:'<small>AI 未开启，可先查看本地回顾。</small>'}
       <button class="primary" type="submit">帮我回顾最近的状态</button><p role="alert"></p></form>
       ${local.reports.map(x=>`<div class="row">${b(profileTime(x.date)+' · '+x.days+' 天'+(x.sections?' AI 报告':'本地回顾'),'openReport',{id:x.uid})+b('删除','removeReport',{id:x.uid})}</div>`).join('')}
       ${campus.reviews.map(x=>`<details><summary>过往回顾 · ${esc(x.start)} 至 ${esc(x.end)}</summary>${x.invalid?'关联记录已更改':(x.parts||[]).map(p=>`<p>${esc(p.text)}</p>`).join('')}</details>`).join('')}</div>
-      <section class="v-card"><h2>对话小结</h2>${s.archive.map(x=>`<div class="v-summary"><label class="v-choice"><input type="checkbox" name="export" value="${x.uid}">选入导出 · ${profileTime(x.savedAt)}</label>
+      <section class="v-card"><h2>已保存的小结</h2>${s.archive.map(x=>`<div class="v-summary"><label class="v-choice"><input type="checkbox" name="export" value="${x.uid}">选入导出 · ${profileTime(x.savedAt)}</label>
         <details><summary>${esc(x.text.split('\n')[0].slice(0,40))}</summary><p>${esc(x.text)}</p>
         <div class="row">${b('编辑','editSummary',{id:x.uid})+b('删除','removeEntry',{id:x.uid})}</div></details></div>`).join('')||empty('在对话中整理的小结会出现在这里。')}
         ${s.archive.length?b(icon('backup')+' 导出所选小结','exportSummaries'):''}</section>`;
@@ -246,6 +343,7 @@ function createWellbeing(api){
     if(screen==='myAssess')filter='both';
   }
   function mount(){
+    const editor=app.querySelector('.daily');if(editor)wireDaily(editor);
     const form=app.querySelector('#moment');
     if(form)wireCheckin(form);
     const range=app.querySelector('#range');
@@ -258,6 +356,11 @@ function createWellbeing(api){
   }
   function act(action,id,el){
     switch(action){
+      case 'pickDay':case 'moveMonth':{
+        if(action==='pickDay'){selectedDay=id;month=id.slice(0,7)}
+        else{const date=new Date(month+'-01T12:00:00');date.setMonth(date.getMonth()+Number(id));month=localDay(+date).slice(0,7);selectedDay=''}
+        app.querySelector('.mood-board').outerHTML=moodBoard();break;
+      }
       case 'series':filter=id;render();break;
       case 'another':el.closest('.warmth').innerHTML=warm(report?getSamples(resolve(report),'moment'):s.checkins,!!report);break;
       case 'editSummary':s.recordUid=id;go('recordEdit');break;
@@ -266,6 +369,7 @@ function createWellbeing(api){
         modal('删除这条记录？','<p>关联的配图和本机成长报告也会移除，删除后无法恢复。</p>','确认删除',()=>{
           changeProfile({[key]:s[key].filter(x=>x.uid!==id)});
           removeStale();device.persist();message='';
+          if(['summary','recordEdit'].includes(s.screen))s.screen='myRecords';
         });break;
       }
       case 'exportSummaries':{
@@ -305,5 +409,5 @@ function createWellbeing(api){
     return true;
   }
   if(!s.profileError)removeStale();
-  return {page,mount,act,leave,removeStale,reset(){request?.abort();report=request=null;message='';last=''}};
+  return {daily,page,mount,act,leave,removeStale,reset(){request?.abort();report=request=null;message='';last=''}};
 }

@@ -13,7 +13,7 @@ async function chat({text = '你不能帮我做推荐吗？', tool = null, suppo
   const state = {controller:new AbortController(), messages: [], fields: [], draft: text, screen: 'home'};
   const visible = [];
   const context = vm.createContext({
-    state, serviceReady: true, modelReady: true, supportCards: {},
+    state, studio:{visit(){}}, serviceReady: true, modelReady: true, supportCards: {},
     AbortController, autoSaveChats:false, recordChatTurn(){},
     TextDecoder, TextEncoder, Error, JSON, Array,
     handleDirectService: async () => {throw new Error('Chat must not use keyword routing');},
@@ -41,6 +41,7 @@ async function chat({text = '你不能帮我做推荐吗？', tool = null, suppo
   });
   vm.runInContext(decline + handlers, context);
   await context.sendToModel(text);
+  assert.ok(Number.isSafeInteger(state.messages[0].sentAt));
   assert.equal(state.error, '');
   assert.equal(visible.at(-1), reply, 'streamed text must be shown');
   assert.equal(state.messages.at(-1).text, reply, 'final render must retain the generated reply');

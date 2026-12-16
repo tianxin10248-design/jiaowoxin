@@ -233,7 +233,7 @@ class Campus:
         if model:
             require(self.allowed(ctx, True), 403, "远程对话已关闭，可在账号与隐私中重新开启。")
         chat = req.url.path.startswith("/api/chat") or req.url.path in (
-            "/api/review/generate", "/api/guest-review/generate", "/api/reflection", "/api/title")
+            "/api/review/generate", "/api/guest-review/generate", "/api/reflection", "/api/title", "/api/daily")
         self.limit(req, ctx, "chat" if chat else "api", 20 if chat else 120)
         if model and self.independent and self.enabled():
             self.reserve_model()
@@ -250,8 +250,9 @@ class Campus:
         app.state.independent = self.independent
         app.state.store = store
         if self.independent:
-            from . import member_auth
+            from . import member_auth, care_api
             member_auth.install(app, self)
+            care_api.install(app, self, body)
         else:
             sync.install(app, store)
             install_auth(app, self)
@@ -343,9 +344,9 @@ class Campus:
                         raise RuntimeError
                     assets = ""
                     if self.independent:
-                        assets = ('<link rel="stylesheet" href="/assets/studio.css">' +
+                        assets = ('<link rel="stylesheet" href="/assets/studio.css"><link rel="stylesheet" href="/assets/care.css">' +
                                   "".join(f'<script defer src="/assets/{name}.js"></script>'
-                                          for name in ("device", "reading", "wellbeing", "studio")))
+                                          for name in ("device", "reading", "wellbeing", "care", "studio")))
                     bootstrap = (assets + '<link rel="stylesheet" href="/assets/space.css">'
                                  '<link rel="stylesheet" href="/assets/review.css">'
                                  f'<script nonce="{request.state.nonce}">function boot(localStorage,sessionStorage,fetch,campus){{\n')
@@ -362,9 +363,9 @@ class Campus:
         @app.get("/assets/{name}")
         def asset(name: str):
             require(not self.independent or not name.startswith("console."), 404, "文件不存在。")
-            names = {n + suffix for n in ("console", "gate", "space", "review", "studio")
+            names = {n + suffix for n in ("console", "gate", "space", "review", "studio", "care")
                      for suffix in (".js", ".css")}
-            require(name in names | {"reading.js", "wellbeing.js", "device.js"}, 404, "文件不存在。")
+            require(name in names | {"reading.js", "wellbeing.js", "device.js", "lake.mp3", "lake.svg", "evening.svg"}, 404, "文件不存在。")
             return FileResponse(SITE / name)
 
         @app.get("/api/status")
@@ -406,6 +407,9 @@ class Campus:
                         result["logoutUrl"] = self.origins["login"] + "/auth/school-logout"
                     return result
                 core = self.allowed(ctx)
+                if self.independent and core:
+                    from .care import role
+                    result["careRole"] = role(db, ctx)[0]
                 if self.independent and core and not ctx["shared"] and not self.guest_only:
                     owner = self.browser(request) if self.is_guest(ctx) else [ctx["id"], ctx["generation"]]
                     result["deviceKey"] = store.mac("local-v2", [owner, self.is_guest(ctx)])

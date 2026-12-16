@@ -149,6 +149,12 @@ async function run(){
       await click(again,'keepReport');
       await again.getByText('已保存',{exact:true}).waitFor();
     }
+    if(!live)await require('./care-flow.cjs')(open,async username=>{
+      const proc=spawn(process.env.JWX_PYTHON||'.venv/bin/python',
+        ['-m','campus.care_admin','grant',username,'--data-dir',dir],
+        {env:{...process.env,JWX_MASTER_KEY:''},stdio:'inherit'});
+      assert.equal((await once(proc,'exit'))[0],0);
+    });
     if(process.env.JWX_TEST_WEBKIT==='1'){
       await browser.close();
       browser=await webkit.launch();

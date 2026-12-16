@@ -89,7 +89,9 @@ def _chat(entry):
     messages = entry["messages"]
     _check(type(messages) is list and messages and len(messages) % 2 == 0)
     for index, msg in enumerate(messages):
-        _fields(msg, {"who", "text"}, {"schoolConsult"})
+        _fields(msg, {"who", "text"}, {"schoolConsult","sentAt"})
+        if "sentAt" in msg:
+            _timestamp(msg["sentAt"])
         _check(msg["who"] == ("助手" if index % 2 else "学生"))
         _check(type(msg.get("schoolConsult", False)) is bool)
         _string(msg["text"], 1200 if index % 2 else 600, required=True, js=index % 2 == 0)
@@ -126,6 +128,15 @@ def _checkin(item):
 
 
 def _summary(item):
+    if item.get("daily") is True:
+        _fields(item, _DIARY | _SUMMARY.keys() | {
+            "daily","suds","nextStepHelpful","chatId","sources","editedByUser","text"
+        }, {"updatedAt"})
+        _check(all(item[k]=="" for k in _SUMMARY) and item["suds"] is None and
+               item["nextStepHelpful"] is False and item["editedByUser"] is True and
+               item["chatId"] is None and item["sources"]==[[],[],[]] and not item["tags"] and not item["emotions"])
+        _string(item["text"], 1800, required=True)
+        return
     _fields(item, _DIARY | _SUMMARY.keys() | {
         "suds", "nextStepHelpful", "chatId", "sources", "editedByUser", "text"
     }, {"updatedAt"})

@@ -35,7 +35,7 @@ class CampusResourceTests(TestCase):
 
     def test_all_examples_without_structured_model_selection(self):
         for text, category in [("家庭经济压力很大", "aid"), ("我和室友关系不好", "housing"),
-                               ("对未来就业很迷茫", "career"), ("学业困难、担心挂科", "study"),
+                               ("对未来就业很迷茫", "career"), ("校园网连不上", "network"),
                                ("想找人聊聊", "counseling"), ("遇到权益受损的问题", "rights")]:
             with self.subTest(text=text):
                 result = self.generate(text)
@@ -50,7 +50,8 @@ class CampusResourceTests(TestCase):
                          ["housing", "aid"])
 
     def test_protect_refusal_crisis_and_existing_directory(self):
-        self.assertEqual(self.generate("没有经济压力，但我担心挂科", ["aid"])["resources"], ["study"])
+        self.assertNotIn("resources", self.generate("没有经济压力，但我担心挂科", ["aid"]))
+        self.assertNotIn("resources", self.generate("学业困难、担心挂科", ["study"]))
         for text in ["我只想吐槽，室友太吵了", "我没有经济压力", "我和室友没有矛盾", "担心挂科，我不想活了", "室友说想死"]:
             with self.subTest(text=text):
                 self.assertNotIn("resources", self.generate(text, ["housing"]))

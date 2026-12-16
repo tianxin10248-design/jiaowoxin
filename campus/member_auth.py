@@ -66,6 +66,8 @@ def _schema(store):
 
 
 def _close(store, db, ctx):
+    from .care import forget
+    forget(db, store, ctx)
     store.withdraw(db, ctx, closing=True)
     # Delete all generations in the same transaction, including pending withdrawals.
     db.execute("DELETE FROM vault.personal WHERE owner=?", (ctx["id"],))
